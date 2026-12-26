@@ -59,3 +59,8 @@ Pacman and dpkg keep their own databases. They cannot safely share one native pa
 This repository's helper scripts are not a substitute for the official LFS book. They do not partition disks or install a bootloader. Never point destructive disk operations at your everyday installation or data drive. Use a disposable VM disk and verify its identity before proceeding.
 
 Keep passwords, access tokens, private keys, and other secrets out of Git.
+
+
+## Building the cross-toolchain
+
+The repository now includes Chapter 5 build scripts for Binutils/GCC pass 1 and the Linux API headers, Glibc, and target Libstdc++ stages. Start with [the toolchain guide](docs/TOOLCHAIN.md). These scripts create an isolated sysroot under `$HOME/lfs/rootfs`; they do not install into CachyOS.
