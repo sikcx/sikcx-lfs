@@ -1,12 +1,12 @@
-# Make this Linux yours
+# Goon OS profile
 
-Fill this in after the minimal LFS system boots. Nothing here is locked in.
+Fill this in as the system takes shape. The project name is Goon OS.
 
 ## Identity
-- OS name:
-- Version:
-- Hostname:
-- Short description:
+- OS name: Goon OS
+- Version: To be decided
+- Hostname: To be decided
+- Short description: Custom Linux From Scratch distribution
 
 ## Base choices
 - LFS book edition:
@@ -14,7 +14,7 @@ Fill this in after the minimal LFS system boots. Nothing here is locked in.
 - Architecture: x86_64
 - Default shell:
 - Default editor:
-- Package-management approach:
+- Package-management approach: pacman/ALPM native; yay-style community build helper; isolated APT/dpkg compatibility (design stage)
 
 ## What is this system for?
 - [ ] Lightweight desktop
@@ -48,4 +48,4 @@ Fill this in after the minimal LFS system boots. Nothing here is locked in.
 - Essential applications:
 
 ## Notes
-Add any preferences, hardware constraints, or things you definitely do not want.
+Add preferences, hardware constraints, and things Goon OS should avoid.
