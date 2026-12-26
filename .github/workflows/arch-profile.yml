@@ -16,5 +16,8 @@ jobs:
           bash -n scripts/check-arch-host.sh
           bash -n scripts/validate-arch-profile.sh
           bash -n scripts/create-archiso-profile.sh
+          bash -n scripts/check-package-resolution.sh
+          bash -n scripts/audit-archiso-profile.sh
+          bash -n scripts/verify-iso.sh
       - name: Validate Archiso package profile
         run: bash scripts/validate-arch-profile.sh
