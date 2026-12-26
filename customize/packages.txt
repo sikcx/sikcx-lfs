@@ -1,0 +1,3 @@
+# One package per line. This is a planning list, not an install script.
+# Keep the base LFS system separate from optional BLFS software.
+# Add package names only after checking the matching BLFS book.
