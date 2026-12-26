@@ -36,10 +36,11 @@ Review `out/profile` before building. The ISO build is a separate, explicit oper
 sudo mkarchiso -v -w out/work -o out/iso out/profile
 ```
 
-Inspect the resulting artifact and print its SHA-256:
+Inspect the artifact and write a SHA-256 release manifest:
 
 ```bash
-bash scripts/verify-iso.sh out/iso/*.iso
+bash scripts/verify-iso.sh out/iso/goon-os.iso
+bash scripts/create-release-manifest.sh out/iso/goon-os.iso
 ```
 
 Boot-test only in a disposable virtual machine. A successful ISO build does not prove that hardware support, installation, upgrades, or recovery work.
@@ -69,7 +70,9 @@ Implemented in this branch:
 - Read-only build-host preflight and static profile validation.
 - Cached package-name resolution checker for Arch build hosts.
 - Generated-profile audit and ISO artifact inspection/checksum scripts.
-- GitHub Actions workflow for shell syntax and static profile checks.
+- Release artifact manifest generator.
+- Unprivileged, offline tests for package-resolution and profile-audit helpers.
+- GitHub Actions workflow for shell syntax and offline helper tests.
 - Documentation for performance policy, release testing, CachyOS integration gates, and package-manager isolation.
 
 Not implemented yet:
