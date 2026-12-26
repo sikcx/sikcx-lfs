@@ -1,3 +1,15 @@
-# One package per line. This is a planning list, not an install script.
-# Keep the base LFS system separate from optional BLFS software.
-# Add package names only after checking the matching BLFS book.
+# Goon OS package planning list.
+# One package or package group per line. This is NOT an install script.
+# Keep the minimal LFS base separate from optional BLFS software.
+
+# Native package-management stack (planned)
+# pacman       - native ALPM package manager
+# yay          - community build helper; requires a compatible makepkg/build workflow
+# goon-repo-tools - repository metadata, signing, and publishing tools (to be developed)
+
+# Debian compatibility (planned, isolated)
+# dpkg
+# apt
+
+# Add actual package names only after checking the matching BLFS book
+# and recording build dependencies, versions, and configuration.
