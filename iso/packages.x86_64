@@ -1,9 +1,15 @@
-# Goon OS KDE live environment — Arch package names
+# Goon OS KDE live environment — Arch repository package names
 base
 linux
 linux-firmware
 intel-ucode
 amd-ucode
+mesa
+vulkan-icd-loader
+vulkan-intel
+vulkan-radeon
+intel-media-driver
+libva-mesa-driver
 networkmanager
 sudo
 vim
@@ -13,10 +19,16 @@ curl
 openssh
 plasma-desktop
 plasma-workspace
+plasma-nm
+plasma-pa
+plasma-systemmonitor
 konsole
 dolphin
 ark
 kate
+spectacle
+partitionmanager
+discover
 sddm
 sddm-kcm
 kwallet
@@ -24,6 +36,9 @@ kwalletmanager
 kio-extras
 xdg-user-dirs
 xdg-utils
+xdg-desktop-portal
+xdg-desktop-portal-kde
+breeze-gtk
 pipewire
 pipewire-alsa
 pipewire-pulse
@@ -36,3 +51,9 @@ firefox
 flatpak
 arch-install-scripts
 reflector
+btrfs-progs
+snapper
+cups
+print-manager
+fwupd
+smartmontools
