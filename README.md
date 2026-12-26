@@ -1,10 +1,10 @@
 # Goon OS
 
-**A custom Linux From Scratch distribution.**
+**An experimental Arch-based, CachyOS-inspired Linux distribution.**
 
-Goon OS is a from-source Linux distribution project built on the Linux From Scratch (LFS) and Beyond Linux From Scratch (BLFS) books. This repository contains the project scaffold, host checks, workspace helpers, build notes, and customization plans.
+Goon OS is being developed in two directions: the original LFS work remains on `main`, while the `cachyos-inspired` branch prototypes an Archiso-based desktop edition. This is an independent project and is not affiliated with CachyOS.
 
-> This project is under active development. It is not yet a bootable distribution, and planned package-management features are not implemented.
+> The Archiso branch currently contains an initial live-image profile generator and package selection. It is not yet a finished installer or a boot-tested operating system.
 
 ## Project status
 
@@ -28,6 +28,20 @@ The current design proposal is:
 - A Goon OS ownership/conflict registry to coordinate and detect overlapping files.
 
 Pacman and dpkg keep their own databases. They cannot safely share one native package database, and APT must not install directly into the native Goon OS root. See [the package-management design](docs/PACKAGE-MANAGEMENT.md).
+
+## CachyOS-inspired Arch edition
+
+See [the Arch edition plan](docs/CACHYOS-INSPIRED-EDITION.md). On an Arch/CachyOS build host with `archiso` installed, prepare a copied live-image profile with:
+
+```bash
+bash scripts/create-archiso-profile.sh
+```
+
+Review `out/profile`, then build the live ISO explicitly using the command printed by the script. Test only in a disposable VM. The initial image uses the standard Arch kernel; official CachyOS repository and kernel integration is a later milestone.
+
+## Original LFS work
+
+The `main` branch retains the LFS toolchain experiment and its documentation.
 
 ## Getting started
 
