@@ -1,4 +1,4 @@
-# Visual customization
+# Goon OS visual customization
 
 Decide the look after the base system boots.
 
@@ -13,3 +13,4 @@ Decide the look after the base system boots.
 - Login / boot screen:
 - Wallpaper:
 - Panel / dock layout:
+- Goon OS logo / wordmark:
