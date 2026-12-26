@@ -19,5 +19,9 @@ jobs:
           bash -n scripts/check-package-resolution.sh
           bash -n scripts/audit-archiso-profile.sh
           bash -n scripts/verify-iso.sh
+          bash -n scripts/create-release-manifest.sh
+          bash -n tests/test-arch-profile-tools.sh
       - name: Validate Archiso package profile
         run: bash scripts/validate-arch-profile.sh
+      - name: Test helper scripts without root or network access
+        run: bash tests/test-arch-profile-tools.sh
