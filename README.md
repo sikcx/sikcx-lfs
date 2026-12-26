@@ -2,79 +2,79 @@
 
 **An experimental Arch-based, CachyOS-inspired Linux distribution.**
 
-Goon OS is being developed in two directions: the original LFS work remains on `main`, while the `cachyos-inspired` branch prototypes an Archiso-based desktop edition. This is an independent project and is not affiliated with CachyOS.
+Goon OS is an independent project. The original Linux From Scratch experiment remains on `main`; the `cachyos-inspired` branch develops an Archiso-based desktop edition. Goon OS is not affiliated with CachyOS.
 
-> The Archiso branch currently contains an initial live-image profile generator and package selection. It is not yet a finished installer or a boot-tested operating system.
+> Status: the Arch edition has an initial Archiso profile generator, a KDE-focused live package selection, static validation scripts, and design documents. It is not yet a finished installer or a boot-tested operating system.
 
-## Project status
+## Arch edition quick start
 
-- [x] LFS project scaffold and workspace preparation
-- [x] Host inspection helper
-- [x] Goon OS identity and customization profile
-- [x] Package-management architecture proposal
-- [ ] Complete minimal LFS base system
-- [ ] Boot and validate in a disposable virtual machine
-- [ ] Implement native package management
-- [ ] Build desktop, hardware support, and installer
+Build from an Arch Linux or CachyOS host. Install `archiso` and `git`, clone the repository, and switch to `cachyos-inspired`.
 
-## Package-management direction
+Run the read-only host preflight:
 
-The current design proposal is:
+```bash
+bash scripts/check-arch-host.sh
+```
 
-- **pacman / ALPM** as the native package manager.
-- **yay-compatible community build helper**, subject to Goon OS-specific build tooling and compatibility work.
-- **APT + dpkg** for Debian compatibility inside an isolated root.
-- Separate official, community, and Debian-compatibility repositories.
-- A Goon OS ownership/conflict registry to coordinate and detect overlapping files.
-
-Pacman and dpkg keep their own databases. They cannot safely share one native package database, and APT must not install directly into the native Goon OS root. See [the package-management design](docs/PACKAGE-MANAGEMENT.md).
-
-## CachyOS-inspired Arch edition
-
-See [the Arch edition plan](docs/CACHYOS-INSPIRED-EDITION.md). On an Arch/CachyOS build host with `archiso` installed, prepare a copied live-image profile with:
+Prepare a copied Archiso releng profile:
 
 ```bash
 bash scripts/create-archiso-profile.sh
 ```
 
-Review `out/profile`, then build the live ISO explicitly using the command printed by the script. Test only in a disposable VM. The initial image uses the standard Arch kernel; official CachyOS repository and kernel integration is a later milestone.
+Run static checks:
+
+```bash
+bash scripts/validate-arch-profile.sh
+```
+
+Review `out/profile` before building. The ISO build is a separate, explicit operation:
+
+```bash
+sudo mkarchiso -v -w out/work -o out/iso out/profile
+```
+
+Boot-test only in a disposable virtual machine. A successful ISO build does not prove that hardware support, installation, upgrades, or recovery work.
+
+## Architecture and roadmap
+
+- [CachyOS-class Arch edition plan](docs/CACHYOS-INSPIRED-EDITION.md)
+- [Performance and CPU compatibility policy](docs/PERFORMANCE-AND-COMPATIBILITY.md)
+- [Release and VM test plan](docs/RELEASE-AND-TEST-PLAN.md)
+- [Package-management architecture](docs/PACKAGE-MANAGEMENT.md)
+
+The intended architecture is:
+
+- Arch rolling-release base and native pacman/ALPM on the host.
+- KDE Plasma Wayland as the initial desktop.
+- A Goon-specific community recipe helper with a yay-like workflow, once implemented and security-reviewed.
+- APT/dpkg only inside a separately managed Debian compatibility root; never share the host package database.
+- Optional CachyOS kernel and repository integration only after signature, CPU compatibility, upgrade, and rollback testing.
+- Generic x86-64 support remains available even if optimized CPU tiers are added.
+
+## Current implementation status
+
+Implemented in this branch:
+- Archiso releng profile preparation script.
+- KDE-oriented package selection with common graphics, desktop, firmware, storage, and peripheral utilities.
+- Read-only build-host preflight script.
+- Static profile validation script.
+- GitHub Actions workflow for shell syntax and profile checks.
+- Design documentation for performance policy, compatibility, release testing, and package-manager boundaries.
+
+Not implemented yet:
+- CachyOS repository configuration or kernel packages.
+- Custom kernel build or CPU-tier package repositories.
+- Graphical installer.
+- Goon OS welcome/control-center application.
+- yay-compatible community helper.
+- Managed Debian APT compatibility environment.
+- VM boot-test evidence or a stable ISO release.
 
 ## Original LFS work
 
-The `main` branch retains the LFS toolchain experiment and its documentation.
+The `main` branch retains the original LFS toolchain experiment and documentation. Do not run the LFS toolchain scripts as part of the Archiso build.
 
-## Getting started
+## Safety and development
 
-1. Read [the build plan](docs/BUILD-PLAN.md).
-2. Read the official LFS book: https://www.linuxfromscratch.org/lfs/
-3. Use a disposable VM and virtual disk for partitioning and bootloader work.
-4. Run the host check as a normal user:
-
-   ```bash
-   bash scripts/check-host.sh
-   ```
-
-5. Initialize the workspace:
-
-   ```bash
-   bash scripts/init-workspace.sh
-   ```
-
-6. Follow one exact LFS book edition and variant from beginning to end.
-
-## Customization
-
-- [Goon OS profile](customize/PROFILE.md)
-- [Package planning list](customize/packages.txt)
-- [Visual customization](customize/THEMES.md)
-
-## Safety
-
-This repository's helper scripts are not a substitute for the official LFS book. They do not partition disks or install a bootloader. Never point destructive disk operations at your everyday installation or data drive. Use a disposable VM disk and verify its identity before proceeding.
-
-Keep passwords, access tokens, private keys, and other secrets out of Git.
-
-
-## Building the cross-toolchain
-
-The repository now includes Chapter 5 build scripts for Binutils/GCC pass 1 and the Linux API headers, Glibc, and target Libstdc++ stages. Start with [the toolchain guide](docs/TOOLCHAIN.md). These scripts create an isolated sysroot under `$HOME/lfs/rootfs`; they do not install into CachyOS.
+Use disposable VMs and virtual disks for installer, filesystem, and bootloader development. Never test destructive disk operations on your everyday installation or data drive. Keep credentials, access tokens, and private keys out of Git.
