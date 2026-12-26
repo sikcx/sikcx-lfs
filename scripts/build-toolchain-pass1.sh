@@ -61,7 +61,7 @@ fetch_verified "binutils-2.47.tar.xz" "$GNU/binutils/binutils-2.47.tar.xz"
 fetch_verified "gcc-16.2.0.tar.xz" "$GNU/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz"
 fetch_verified "mpfr-4.2.2.tar.xz" "$GNU/mpfr/mpfr-4.2.2.tar.xz"
 fetch_verified "gmp-6.3.0.tar.xz" "$GNU/gmp/gmp-6.3.0.tar.xz"
-fetch_verified "mpc-1.4.1.tar.gz" "$GNU/mpc/mpc-1.4.1.tar.gz"
+fetch_verified "mpc-1.4.1.tar.xz" "$GNU/mpc/mpc-1.4.1.tar.xz"
 
 extract_once() {
   local archive="$1" expected="$2"
@@ -77,15 +77,23 @@ extract_once "gcc-16.2.0.tar.xz" "$SOURCES/gcc-16.2.0"
 # LFS 13.1 expects these exact prerequisite versions, regardless of what the
 # host distro or GCC's convenience downloader happens to have installed.
 GCC_SRC="$SOURCES/gcc-16.2.0"
-for spec in "mpfr:mpfr-4.2.2.tar.xz" "gmp:gmp-6.3.0.tar.xz" "mpc:mpc-1.4.1.tar.gz"; do
+for spec in "mpfr:mpfr-4.2.2.tar.xz" "gmp:gmp-6.3.0.tar.xz" "mpc:mpc-1.4.1.tar.xz"; do
   name="${spec%%:*}"
   archive="${spec#*:}"
-  if [[ ! -d "$GCC_SRC/$name" ]]; then
-    tar -xf "$SOURCES/$archive" -C "$GCC_SRC"
-    mv "$GCC_SRC/${archive%.tar.xz}" "$GCC_SRC/$name" 2>/dev/null || true
-    mv "$GCC_SRC/${archive%.tar.gz}" "$GCC_SRC/$name" 2>/dev/null || true
+  version="${archive#"$name"-}"
+  version="${version%.tar.*}"
+  marker="$GCC_SRC/$name/.goon-lfs-version-$version"
+  if [[ ! -f "$marker" ]]; then
+    if [[ -d "$GCC_SRC/$name" && ! -e "$GCC_SRC/$name.host-prerequisite-backup" ]]; then
+      mv "$GCC_SRC/$name" "$GCC_SRC/$name.host-prerequisite-backup"
+    fi
+    if [[ ! -d "$GCC_SRC/$name" ]]; then
+      tar -xf "$SOURCES/$archive" -C "$GCC_SRC"
+      mv "$GCC_SRC/$name-$version" "$GCC_SRC/$name"
+    fi
+    [[ -d "$GCC_SRC/$name" ]] || die "Could not prepare GCC prerequisite: $name"
+    touch "$marker"
   fi
-  [[ -d "$GCC_SRC/$name" ]] || die "Could not prepare GCC prerequisite: $name"
 done
 
 run_logged() {
