@@ -14,15 +14,18 @@ jobs:
           bash -n scripts/*.sh
           bash -n tests/test-comatozze-hardware.sh
           bash -n tests/test-comatozze-maintenance.sh
+          bash -n tests/test-comatozze-first-boot.sh
           bash -n tests/test-comatozze-identity.sh
           bash -n tests/test-comatozze-status.sh
           bash -n bin/*
-          python -m py_compile bin/comatozze-maintenance
+          python -m py_compile bin/comatozze-maintenance bin/comatozze-first-boot
           bash -n tests/*.sh
       - name: Test Comatozze Hardware Center
         run: bash tests/test-comatozze-hardware.sh
       - name: Test Comatozze Maintenance Center
         run: bash tests/test-comatozze-maintenance.sh
+      - name: Test Comatozze First Boot Assistant
+        run: bash tests/test-comatozze-first-boot.sh
       - name: Test Comatozze OS live identity staging
         run: bash tests/test-comatozze-identity.sh
       - name: Test Comatozze OS status and support reports
