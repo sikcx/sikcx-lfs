@@ -74,7 +74,7 @@ class InstallerPlanTests(unittest.TestCase):
     def test_multiple_matching_devices_are_rejected(self):
         payload = fixture()
         payload["blockdevices"].append(dict(payload["blockdevices"][0]))
-        with self.assertRaisesRegex(PlanError, "exactly one"):
+        with self.assertRaisesRegex(PlanError, "ambiguous"):
             build_plan(payload, "/dev/vda")
 
     def test_non_object_inventory_rejected(self):
@@ -119,7 +119,7 @@ class InstallerPlanTests(unittest.TestCase):
             build_plan(fixture(), "/dev/../vda")
 
     def test_mismatched_path_and_name_rejected(self):
-        with self.assertRaisesRegex(PlanError, "does not match"):
+        with self.assertRaisesRegex(PlanError, "exactly one"):
             build_plan(fixture(path="/dev/sda"), "/dev/sda")
 
     def test_duplicate_path_inventory_rejected(self):
