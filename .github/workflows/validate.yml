@@ -33,6 +33,8 @@ jobs:
         run: bash tests/test-comatozze-network.sh
       - name: Test Comatozze Desktop Experience Center
         run: bash tests/test-comatozze-desktop.sh
+      - name: Test Comatozze System Monitor
+        run: bash tests/test-comatozze-system-monitor.sh
       - name: Test Comatozze OS live identity staging
         run: bash tests/test-comatozze-identity.sh
       - name: Test Comatozze OS status and support reports
