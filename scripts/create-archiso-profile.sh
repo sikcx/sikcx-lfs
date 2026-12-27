@@ -19,7 +19,7 @@ cp -a "$SOURCE_PROFILE" "$PROFILE"
 [[ -f "$PROFILE/profiledef.sh" && -f "$PROFILE/pacman.conf" ]] || { echo "Installed releng profile is missing expected files." >&2; exit 1; }
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
 install -d "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/goon-os" "$PROFILE/airootfs/usr/share/applications"
-for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center goon-install; do
+for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center goon-install goon-migrate; do
   install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
 done
 install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/goon-os/configure-cachyos-repos.sh"
@@ -42,6 +42,16 @@ Exec=konsole -e goon-pkg
 Icon=system-software-install
 Terminal=false
 Categories=System;PackageManager;
+DESKTOP
+cat > "$PROFILE/airootfs/usr/share/applications/goon-migration.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Goon OS Migration and Backup
+Comment=Back up CachyOS user data and restore it safely
+Exec=konsole --hold -e goon-migrate help
+Icon=drive-harddisk
+Terminal=false
+Categories=System;Utility;
 DESKTOP
 cat > "$PROFILE/airootfs/usr/share/applications/goon-installer.desktop" <<'DESKTOP'
 [Desktop Entry]
