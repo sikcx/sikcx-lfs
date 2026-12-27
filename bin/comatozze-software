@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Comatozze Software Center: search native repositories and launch explicit package transactions."""
+import re
+import shutil
+import subprocess
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, Gtk
+
+PACKAGE = re.compile(r"^[A-Za-z0-9@._+-]+$")
+
+
+class SoftwareCenter(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.comatozze.SoftwareCenter",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.output = None
+        self.query = None
+        self.package = None
+        self.window = None
+
+    def do_activate(self):
+        self.window = Gtk.ApplicationWindow(application=self, title="Comatozze Software Center")
+        self.window.set_default_size(820, 620)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        root.set_margin_top(20); root.set_margin_bottom(20)
+        root.set_margin_start(22); root.set_margin_end(22)
+        heading = Gtk.Label(label="Software Center", xalign=0)
+        heading.add_css_class("title-1")
+        root.append(heading)
+        root.append(Gtk.Label(
+            label="Search official configured pacman repositories. Transactions are reviewed in a terminal before changes are made.",
+            xalign=0, wrap=True
+        ))
+        self.query = Gtk.SearchEntry()
+        self.query.set_placeholder_text("Search package names and descriptions")
+        self.query.set_hexpand(True)
+        self.query.connect("activate", self.search)
+        root.append(self.query)
+        search_button = Gtk.Button(label="Search repositories")
+        search_button.connect("clicked", self.search)
+        root.append(search_button)
+        root.append(Gtk.Label(label="Exact package name for a transaction", xalign=0))
+        self.package = Gtk.Entry()
+        self.package.set_placeholder_text("e.g. firefox")
+        root.append(self.package)
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        for label, callback in (("Package details", self.info),
+                                ("Install…", self.install),
+                                ("Remove…", self.remove)):
+            button = Gtk.Button(label=label)
+            button.connect("clicked", callback)
+            actions.append(button)
+        root.append(actions)
+        self.output = Gtk.TextView(editable=False, cursor_visible=False, monospace=True,
+                                   wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        scroll = Gtk.ScrolledWindow(vexpand=True)
+        scroll.set_child(self.output)
+        root.append(scroll)
+        footer = Gtk.Label(
+            label="Official repositories only • no background installs • no AUR build execution",
+            xalign=0, wrap=True
+        )
+        footer.add_css_class("dim-label")
+        root.append(footer)
+        self.window.set_child(root)
+        self.window.present()
+        self.show("Search for a package to get started.")
+
+    def show(self, message):
+        self.output.get_buffer().set_text(message)
+
+    def run_query(self, argv):
+        try:
+            result = subprocess.run(argv, text=True, capture_output=True,
+                                    timeout=30, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            self.show(f"Could not run package query: {exc}")
+            return
+        text = result.stdout.strip()
+        if result.stderr.strip():
+            text += "\n\n" + result.stderr.strip()
+        if result.returncode:
+            text += f"\n\nCommand exited with status {result.returncode}."
+        self.show(text or "No matching packages were returned.")
+
+    def search(self, *_):
+        query = self.query.get_text().strip()
+        if not query:
+            self.show("Enter a search term first.")
+            return
+        self.run_query(["pacman", "-Ss", "--", query])
+
+    def package_name(self):
+        name = self.package.get_text().strip()
+        if not PACKAGE.fullmatch(name):
+            self.show("Enter one exact package name using letters, numbers, dots, underscores, plus or hyphen.")
+            return None
+        return name
+
+    def info(self, *_):
+        name = self.package_name()
+        if name:
+            self.run_query(["pacman", "-Si", name])
+
+    def transaction(self, operation):
+        name = self.package_name()
+        if not name:
+            return
+        if not shutil.which("konsole"):
+            self.show(f"Konsole is unavailable. Run manually: comatozze-pkg {operation} {name}")
+            return
+        warning = ("Install" if operation == "install" else "Remove") + f" package '{name}'?"
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window, modal=True,
+            message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.OK_CANCEL,
+            text=warning
+        )
+        dialog.set_secondary_text(
+            "The package manager will show its transaction summary and ask for confirmation in the terminal."
+        )
+        dialog.connect("response", self.confirm_transaction, operation, name)
+        dialog.present()
+
+    def confirm_transaction(self, dialog, response, operation, name):
+        dialog.destroy()
+        if response != Gtk.ResponseType.OK:
+            self.show("Package transaction cancelled.")
+            return
+        try:
+            subprocess.Popen(["konsole", "--hold", "-e", "comatozze-pkg", operation, name])
+            self.show(f"Opened a terminal for: comatozze-pkg {operation} {name}\nReview the package manager's proposed transaction before confirming.")
+        except OSError as exc:
+            self.show(f"Could not open terminal: {exc}")
+
+    def install(self, *_):
+        self.transaction("install")
+
+    def remove(self, *_):
+        self.transaction("remove")
+
+
+if __name__ == "__main__":
+    SoftwareCenter().run([])

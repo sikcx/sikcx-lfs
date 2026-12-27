@@ -64,3 +64,8 @@ See docs/INSTALLATION-AND-UPDATES.md, docs/CACHYOS-INSPIRED-EDITION.md, docs/PAC
 ## Safety
 
 Installer and filesystem development must use disposable VMs and virtual disks. Never test destructive disk operations on an everyday installation or data drive. Keep credentials and signing secrets out of Git.
+
+
+### Software Center
+
+The GTK4 Software Center searches configured official pacman repositories and displays package details. Install/remove actions require a separate confirmation and open the existing `comatozze-pkg` CLI in Konsole; pacman presents its own transaction summary and confirmation. The GUI does not elevate itself, execute shell strings, or build AUR recipes.
