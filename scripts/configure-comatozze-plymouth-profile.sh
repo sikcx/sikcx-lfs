@@ -18,9 +18,9 @@ if ! grep -Eq '^HOOKS=.*(^|[[:space:]])plymouth([[:space:]]|\))' "$mkinitcpio_co
     echo "ERROR: cannot safely place Plymouth before block/filesystems hooks." >&2
     exit 1
   }
-  sed -i 's/ block filesystems/ plymouth block filesystems/' "$mkinitcpio_conf"
+  sed -i 's/ block filesystems/ block plymouth filesystems/' "$mkinitcpio_conf"
 fi
-grep -Eq '^HOOKS=.* plymouth block filesystems' "$mkinitcpio_conf" || {
+grep -Eq '^HOOKS=.* block plymouth filesystems' "$mkinitcpio_conf" || {
   echo "ERROR: Plymouth hook is not in the expected initramfs position." >&2
   exit 1
 }
