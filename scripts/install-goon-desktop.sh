@@ -25,7 +25,8 @@ sudo install -d /usr/share/gtk-4.0 /usr/local/bin /usr/local/lib/goon-os /usr/sh
 for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center goon-install goon-migrate; do
   sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
 done
-sudo install -m 0644 "$ROOT/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css\nsudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/goon-os/configure-cachyos-repos.sh
+sudo install -m 0644 "$ROOT/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
+sudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/goon-os/configure-cachyos-repos.sh
 
 sudo tee /usr/share/applications/goon-control-center.desktop >/dev/null <<'DESKTOP'
 [Desktop Entry]
