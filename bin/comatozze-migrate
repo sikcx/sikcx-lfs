@@ -31,7 +31,8 @@ safe_archive() {
   [[ -d "$archive" ]] || die "Backup directory not found: $archive"
   [[ -f "$archive/manifest.txt" && -f "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" ]] || die "Not a complete Comatozze migration backup."
   [[ -s "$archive/SHA256SUMS" ]] || die "Backup checksum manifest is empty."
-  grep -Eq '^[a-f0-9]{64}[[:space:]][[:space:]](\./)?manifest\.txt
+  grep -Eq '^[a-f0-9]{64}[[:space:]][[:space:]](\./)?manifest\.txt$' "$archive/SHA256SUMS" || die "Checksum manifest does not cover manifest.txt."
+  grep -Eq '^[a-f0-9]{64}[[:space:]][[:space:]](\./)?home-data\.tar\.gz$' "$archive/SHA256SUMS" || die "Checksum manifest does not cover home-data.tar.gz."
     [[ "$checksum_file" =~ ^[a-f0-9]{64}[[:space:]][[:space:]](\./)?[A-Za-z0-9._-]+$ ]] || die "Unsafe or malformed checksum entry."
     checksum_name="${checksum_file#*  }"
     checksum_name="${checksum_name#./}"
