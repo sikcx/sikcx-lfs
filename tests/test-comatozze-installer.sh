@@ -18,3 +18,8 @@ if grep -Eq 'archinstall|wipefs|mkfs\.|sgdisk|parted|dd if=|sfdisk|partprobe|sub
   exit 1
 fi
 echo "Comatozze graphical installer planning UI checks passed."
+
+grep -q 'FSTYPE,MOUNTPOINTS' "$APP"
+grep -q 'verify_review(self.plan, fresh_payload' "$APP"
+grep -q 'review_entry.get_text()' "$APP"
+grep -q 'review_phrase(self.plan)' "$APP"
