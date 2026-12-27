@@ -28,6 +28,8 @@ jobs:
           bash -n tests/test-comatozze-artwork.sh
           bash -n tests/test-comatozze-google-shortcut.sh
           bash -n bin/comatozze
+          bash -n scripts/update-comatozze.sh
+          bash -n tests/test-comatozze-self-update.sh
           bash -n bin/comatozze-doctor
           bash -n tests/test-comatozze-toolkit.sh
           bash -n bin/goon-pkg
@@ -59,6 +61,8 @@ jobs:
         run: bash tests/test-goon-tools.sh
       - name: Test CachyOS configurator in isolated temporary paths
         run: bash tests/test-cachyos-configurator.sh
+      - name: Test Comatozze GitHub self-updater
+        run: bash tests/test-comatozze-self-update.sh
       - name: Test Comatozze system toolkit
         run: bash tests/test-comatozze-toolkit.sh
       - name: Test CachyOS migration backup and staged restore
