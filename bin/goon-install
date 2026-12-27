@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+[[ $EUID -ne 0 ]] || die "Run from the live desktop as a normal user; this launcher handles sudo."
+command -v archinstall >/dev/null 2>&1 || die "archinstall is not installed in this image."
+command -v sudo >/dev/null 2>&1 || die "sudo is required."
+cat <<'EOF'
+GOON OS EXPERIMENTAL INSTALLER HANDOFF
+
+This opens the upstream Archinstall interactive TUI. It does not yet apply
+Goon OS branding or the complete Goon OS desktop package profile. A separate
+post-install step is required after booting into the installed Arch system.
+
+Disk partitioning and formatting are destructive. Test only in a disposable
+virtual machine with a virtual disk. Do not select your everyday computer's
+disk while testing this experimental image.
+EOF
+read -r -p "Type INSTALL to open the interactive installer: " answer
+[[ "$answer" == "INSTALL" ]] || { echo "Cancelled."; exit 1; }
+exec sudo archinstall
