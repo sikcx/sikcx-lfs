@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Comatozze Storage Center — read-only disks, filesystems and mount inventory."""
+import shutil, subprocess
+import gi
+gi.require_version("Gtk","4.0")
+from gi.repository import Gio,Gtk
+COMMANDS=[
+ ("Block devices",["lsblk","-e7","-o","NAME,PATH,SIZE,TYPE,FSTYPE,FSVER,LABEL,UUID,MOUNTPOINTS,MODEL"]),
+ ("Mounted filesystems",["df","-hT"]),
+ ("Mount options",["findmnt","-o","TARGET,SOURCE,FSTYPE,OPTIONS"]),
+ ("Btrfs filesystem inventory",["btrfs","filesystem","show"]),
+ ("SMART device discovery",["smartctl","--scan"]),
+]
+def collect():
+ out=[]
+ for label,argv in COMMANDS:
+  out.append("## "+label+"\n$ "+" ".join(argv))
+  if not shutil.which(argv[0]): out.append("Not installed: "+argv[0]); continue
+  try:
+   p=subprocess.run(argv,capture_output=True,text=True,timeout=20,check=False)
+   out.append(p.stdout.strip() or p.stderr.strip() or "(No output)")
+   if p.returncode: out.append(f"Exit status: {p.returncode}")
+  except (OSError,subprocess.TimeoutExpired) as exc: out.append(f"Inspection failed: {exc}")
+ out.append("\nRead-only inventory only. No partitions are mounted, formatted, repaired, or changed.")
+ return "\n\n".join(out)
+class StorageCenter(Gtk.Application):
+ def __init__(self):
+  super().__init__(application_id="org.comatozze.StorageCenter",flags=Gio.ApplicationFlags.DEFAULT_FLAGS); self.output=None
+ def do_activate(self):
+  win=Gtk.ApplicationWindow(application=self,title="Comatozze Storage Center"); win.set_default_size(1020,720)
+  box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=12)
+  for side in ("top","bottom","start","end"): getattr(box,"set_margin_"+side)(24 if side in ("top","bottom") else 26)
+  title=Gtk.Label(label="Storage Center",xalign=0); title.add_css_class("title-1"); box.append(title)
+  box.append(Gtk.Label(label="Inspect disks, partitions, filesystem types, mount options, Btrfs volumes and SMART-capable devices.",xalign=0,wrap=True))
+  btn=Gtk.Button(label="Refresh storage inventory"); btn.connect("clicked",self.refresh); box.append(btn)
+  self.output=Gtk.TextView(editable=False,monospace=True,cursor_visible=False); scroll=Gtk.ScrolledWindow(vexpand=True); scroll.set_child(self.output); box.append(scroll)
+  win.set_child(box); win.present(); self.refresh()
+ def refresh(self,*_): self.output.get_buffer().set_text(collect())
+if __name__=="__main__": StorageCenter().run([])
