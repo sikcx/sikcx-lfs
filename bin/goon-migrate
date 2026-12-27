@@ -127,8 +127,9 @@ stage_restore() {
   safe_archive "$archive"
   local base="$HOME/.local/share/goon-migration"
   mkdir -p -m 0700 "$base"
-  local stage="$base/restore-$(date +%Y%m%d-%H%M%S)"
-  mkdir -m 0700 "$stage"
+  local stage
+  stage="$(mktemp -d "$base/restore-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
+  chmod 0700 "$stage"
   mkdir -p "$stage/metadata"
   tar --extract --gzip --file="$archive/home-data.tar.gz" --directory="$stage" --no-same-owner --no-same-permissions
   cp -a "$archive"/. "$stage/metadata/"
