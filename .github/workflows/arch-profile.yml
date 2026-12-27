@@ -26,6 +26,7 @@ jobs:
           bash -n bin/goonctl
           bash -n bin/goon-cachyos
           bash -n bin/goon-detect-cpu-tier
+          python -m py_compile bin/goon-center
           bash -n tests/test-arch-profile-tools.sh
           bash -n tests/test-goon-tools.sh
       - name: Validate Archiso package profile
