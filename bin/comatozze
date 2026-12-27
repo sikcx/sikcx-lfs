@@ -8,7 +8,6 @@ Comatozze OS system toolkit
   comatozze info
   comatozze doctor
   comatozze update [--check|--apply]
-  comatozze self-update [--check|--apply]
   comatozze diagnostics
   comatozze performance [show|set PROFILE]
   comatozze kernels
@@ -27,9 +26,6 @@ case "$cmd" in
  doctor)
   [[ -r "$D/comatozze-doctor" ]] || die "Comatozze Doctor is not installed."
   exec bash "$D/comatozze-doctor" ;;
- self-update)
-  [[ -x /usr/local/lib/comatozze/update-comatozze.sh ]] || die "GitHub updater is not installed. Re-run the Comatozze desktop installer first."
-  exec bash /usr/local/lib/comatozze/update-comatozze.sh "$@" ;;
  update)
   need pacman; mode="${1:---check}"
   [[ $# -le 1 ]] || die "Usage: comatozze update [--check|--apply]"
