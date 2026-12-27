@@ -12,7 +12,6 @@ vulkan-icd-loader
 vulkan-intel
 vulkan-radeon
 intel-media-driver
-libva-mesa-driver
 networkmanager
 sudo
 vim
@@ -45,6 +44,8 @@ sddm-kcm
 kwallet
 kwalletmanager
 kio-extras
+xdg-user-dirs
+xdg-utils
 xdg-user-dirs
 xdg-utils
 xdg-desktop-portal
