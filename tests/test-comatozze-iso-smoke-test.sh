@@ -5,6 +5,7 @@ APP="$ROOT/scripts/comatozze-iso-smoke-test.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 bash -n "$APP"
+bash "$APP" --help >/dev/null
 help="$(bash "$APP" --help)"
 grep -q 'does not install the OS' <<<"$help"
 mkdir -p "$TMP/mock-bin"
