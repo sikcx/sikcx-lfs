@@ -28,4 +28,20 @@ if bash "$ROOT/bin/comatozze" status unexpected >/dev/null 2>&1; then
   echo "status accepted an invalid argument" >&2
   exit 1
 fi
+# Symlink destinations must be rejected before canonicalization.
+printf 'preserve me\n' > "$TMP/real-report.txt"
+ln -s "$TMP/real-report.txt" "$TMP/report-link.txt"
+if bash "$ROOT/bin/comatozze" support-bundle "$TMP/report-link.txt" >/dev/null 2>&1; then
+  echo "support-bundle followed a symlink destination" >&2
+  exit 1
+fi
+grep -q 'preserve me' "$TMP/real-report.txt"
+if bash "$ROOT/bin/comatozze" info unexpected >/dev/null 2>&1; then
+  echo "info accepted an invalid argument" >&2
+  exit 1
+fi
+if bash "$ROOT/bin/comatozze" diagnostics unexpected >/dev/null 2>&1; then
+  echo "diagnostics accepted an invalid argument" >&2
+  exit 1
+fi
 echo "Comatozze OS status and support-bundle tests passed."
