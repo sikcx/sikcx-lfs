@@ -2,7 +2,6 @@
 """Comatozze System Monitor: read-only live resource and process overview."""
 import os
 import shutil
-import time
 from pathlib import Path
 
 import gi
@@ -81,6 +80,24 @@ def fmt_bytes(value):
     return f"{value / 1024:.0f} KiB"
 
 
+def hardware_sensors():
+    readings = []
+    for card in sorted(Path("/sys/class/drm").glob("card[0-9]")):
+        busy = read_text(card / "device/gpu_busy_percent").strip()
+        if busy.isdigit():
+            readings.append(f"{card.name} GPU: {busy}%")
+    for sensor in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+        for temp in sorted(sensor.glob("temp*_input")):
+            raw = read_text(temp).strip()
+            if raw.isdigit():
+                label_path = temp.with_name(temp.name.replace("_input", "_label"))
+                label = read_text(label_path).strip() or temp.stem
+                value = int(raw) / 1000
+                if -20 <= value <= 150:
+                    readings.append(f"{label}: {value:.1f} °C")
+    return readings[:8]
+
+
 class SystemMonitor(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="org.comatozze.SystemMonitor",
@@ -142,7 +159,10 @@ class SystemMonitor(Gtk.Application):
         cpu_line = "CPU usage: sampling…" if cpu is None else f"CPU usage: {cpu:.1f}%"
         mem_line = f"Memory: {fmt_bytes(used)} used / {fmt_bytes(total)} total"
         swap_line = f"Swap: {fmt_bytes(swap_total - swap_free)} used / {fmt_bytes(swap_total)} total"
-        self.summary.set_text("\n".join((cpu_line, mem_line, swap_line, disk_line)))
+        sensor_lines = hardware_sensors()
+        summary_lines = [cpu_line, mem_line, swap_line, disk_line]
+        summary_lines.extend(sensor_lines if sensor_lines else ["GPU/temperature sensors: unavailable"])
+        self.summary.set_text("\n".join(summary_lines))
         lines = ["PID      RSS       PROCESS", "-" * 76]
         for rss, pid, name in processes():
             lines.append(f"{pid:<8} {fmt_bytes(rss):<9} {name}")
