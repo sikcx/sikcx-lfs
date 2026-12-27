@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-APP="$ROOT/bin/comatozze-installer"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-[[ -x "$APP" ]] || { echo "Installer GUI must be executable." >&2; exit 1; }
+APP="$ROOT/bin/comatozze-installer"
+[[ -x "$APP" ]] || { echo "Comatozze installer must be executable." >&2; exit 1; }
 PYTHONPYCACHEPREFIX="$TMP/pycache" python -m py_compile "$APP"
-grep -q 'def disk_inventory' "$APP"
-grep -q 'lsblk' "$APP"
-grep -q 'Type INSTALL' "$APP"
-grep -q 'sudo.*archinstall' "$APP"
-grep -q 'No disk is selected' "$APP"
-for forbidden in 'wipefs' 'mkfs\.' 'sgdisk' 'parted' 'dd if='; do
-  if grep -Eq "$forbidden" "$APP"; then
-    echo "Installer preflight unexpectedly contains disk-writing command: $forbidden" >&2
-    exit 1
-  fi
-done
-echo "Comatozze graphical installer preflight checks passed."
+python "$ROOT/tests/test-comatozze-install-plan.py"
+grep -q 'class Installer(Gtk.Application)' "$APP"
+grep -q 'build_plan(self.payload' "$APP"
+grep -q 'Review installation plan' "$APP"
+grep -q 'Generate dry-run blueprint' "$APP"
+grep -q 'No disk operations were performed' "$APP"
+grep -q 'DEVELOPMENT BUILD' "$APP"
+if grep -Eq 'archinstall|wipefs|mkfs\.|sgdisk|parted|dd if=|sfdisk|partprobe|subprocess\.Popen' "$APP"; then
+  echo "Installer GUI must not launch an external installer or perform disk operations." >&2
+  exit 1
+fi
+echo "Comatozze graphical installer planning UI checks passed."

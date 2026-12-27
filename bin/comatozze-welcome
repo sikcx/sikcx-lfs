@@ -51,7 +51,7 @@ class Welcome(Gtk.Application):
         actions = [
             ("System status", ["comatozze", "status"]),
             ("Open Control Center", ["comatozze-center"]),
-            ("Installer preflight", ["comatozze-installer"]),
+            ("Graphical installer", ["comatozze-installer"]),
             ("Migration and backup guide", ["comatozze-migrate", "help"]),
             ("Package manager help", ["comatozze-pkg", "help"]),
             ("Diagnostics", ["comatozze", "doctor"]),
@@ -69,7 +69,7 @@ class Welcome(Gtk.Application):
         outer.append(info_heading)
         info = Gtk.Label(
             label=("Comatozze OS is an independent Arch-based distribution in active development. "
-                   "The live desktop, utilities and installer preflight are prototypes. "
+                   "The live desktop, utilities and installer planning wizard is a prototype. "
                    "Clean-drive installation, signed package repositories, and full recovery "
                    "are still under development."),
             xalign=0, wrap=True
