@@ -22,6 +22,15 @@ case "$1" in
 esac
 SH
 chmod +x "$TMP/bin/pacman"
+cat > "$TMP/bin/flatpak" <<'SH'
+#!/usr/bin/env bash
+case "$1" in
+  list) printf 'org.mozilla.firefox\\norg.kde.Platform\\n' ;;
+  remotes) printf 'flathub\\n' ;;
+  *) exit 2 ;;
+esac
+SH
+chmod +x "$TMP/bin/flatpak"
 
 printf 'keep this document\n' > "$TMP/source-home/Documents/notes.txt"
 printf 'do not overwrite me\n' > "$TMP/source-home/Documents/conflict.txt"
