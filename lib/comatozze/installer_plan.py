@@ -4,6 +4,7 @@ This module never partitions, formats, mounts, or writes to block devices.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import Counter
@@ -171,6 +172,61 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
     return results
 
 
+def inventory_fingerprint(payload: dict[str, Any]) -> str:
+    """Hash the complete lsblk snapshot so a reviewed plan cannot silently go stale."""
+    _walk_disks(payload)
+    try:
+        encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                             ensure_ascii=True, allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise PlanError("lsblk inventory cannot be fingerprinted safely") from exc
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def review_phrase(plan: dict[str, Any]) -> str:
+    """Return a non-destructive phrase for confirming the displayed target."""
+    if not isinstance(plan, dict) or plan.get("schema") != SCHEMA:
+        raise PlanError("unsupported installation plan")
+    target = plan.get("target")
+    if not isinstance(target, dict) or not isinstance(target.get("path"), str):
+        raise PlanError("plan has no valid target")
+    path = target["path"]
+    if not _DEVICE_PATH.fullmatch(path):
+        raise PlanError("plan target is not a canonical /dev path")
+    return "REVIEW " + path
+
+
+def verify_review(plan: dict[str, Any], payload: dict[str, Any], typed_phrase: str) -> dict[str, Any]:
+    """Verify a human review against the exact current inventory; never authorizes writes."""
+    if not isinstance(plan, dict) or plan.get("schema") != SCHEMA:
+        raise PlanError("unsupported installation plan")
+    if plan.get("mode") != "DRY_RUN_ONLY":
+        raise PlanError("only dry-run plans can be reviewed by this interface")
+    if plan.get("safety", {}).get("destructive_operations_performed") is not False:
+        raise PlanError("plan safety state is invalid")
+    expected = plan.get("inventory_sha256")
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise PlanError("plan has no valid inventory fingerprint")
+    if inventory_fingerprint(payload) != expected:
+        raise PlanError("device inventory changed; discard this plan and rescan")
+    phrase = review_phrase(plan)
+    if not isinstance(typed_phrase, str) or typed_phrase != phrase:
+        raise PlanError("typed review phrase does not match the selected target")
+    targets = [entry for entry in inspect_targets(payload)
+               if entry["path"] == plan["target"]["path"]]
+    if len(targets) != 1 or not targets[0]["eligible_for_dry_run"]:
+        raise PlanError("selected target is no longer eligible")
+    if targets[0]["size_bytes"] != plan["target"].get("size_bytes"):
+        raise PlanError("target size changed; discard this plan and rescan")
+    return {
+        "schema": "comatozze.install-review.v1",
+        "reviewed_target": plan["target"]["path"],
+        "inventory_sha256": expected,
+        "review_phrase_matched": True,
+        "destructive_operations_authorized": False,
+    }
+
+
 def build_plan(payload: dict[str, Any], target: str, firmware: str = "uefi") -> dict[str, Any]:
     """Build a non-executable layout proposal for a discovered whole disk."""
     if not isinstance(target, str) or not _DEVICE_PATH.fullmatch(target):
@@ -223,6 +279,7 @@ def build_plan(payload: dict[str, Any], target: str, firmware: str = "uefi") -> 
 
     return {
         "schema": SCHEMA,
+        "inventory_sha256": inventory_fingerprint(payload),
         "product": "Comatozze OS",
         "mode": "DRY_RUN_ONLY",
         "target": {"path": target, "size_bytes": size,
