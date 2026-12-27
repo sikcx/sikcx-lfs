@@ -73,6 +73,14 @@ A release is eligible for stable only after package signatures, ISO checksum/sig
 
 The current branch contains an Archiso live-profile prototype and utilities. It still uses an experimental Archinstall handoff, has no complete Comatozze graphical installer, has no Comatozze-owned signed package repository, and has no tested system rollback. The existing comatozze update command delegates to pacman; it is the correct foundation for system package updates. The old GitHub source-copy updater is not an OS updater and must not be presented as one.
 
+### Implemented release-metadata foundation
+
+The ISO build now emits a JSON `comatozze.release.v1` manifest. It records product identity, version, channel, architecture, source commit, UTC build time, ISO filename/size/SHA-256, and the package profile digest and package list. The version defaults to `0.1.0-dev`; channel defaults to `nightly`. Release builds should set `COMATOZZE_VERSION` and `COMATOZZE_CHANNEL` explicitly.
+
+A build can sign the manifest with minisign by setting `COMATOZZE_MINISIGN_SECRET_KEY` to a protected secret-key file. The matching public key must be distributed through a trusted installation path, not downloaded from the same untrusted release location. `scripts/verify-release-manifest.sh` validates the manifest structure, signature (unless the explicit development-only `--allow-unsigned` option is used), and the local ISO's size and digest.
+
+This is release-artifact integrity plumbing, not yet an over-the-air updater. The manifest verifier does not install packages, change boot files, or update the installed OS. Production release publication, public-key provisioning, signed package repositories, staged transactions, and tested rollback remain unfinished.
+
 ## Required release gates
 
 1. Build the ISO in a pinned Arch/archiso environment.
