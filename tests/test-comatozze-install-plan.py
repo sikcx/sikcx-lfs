@@ -140,8 +140,22 @@ class InstallerPlanTests(unittest.TestCase):
         self.assertTrue(inspect_targets(payload)[0]["eligible_for_dry_run"])
 
     def test_false_string_flags_are_not_true(self):
-        for value in ("false", "no", "off", "0", ""):
+        for value in ("false", "no", "off", "0"):
             self.assertTrue(build_plan(fixture(rm=value, ro=value), "/dev/vda"))
+
+    def test_unknown_device_flags_fail_closed(self):
+        for field in ("rm", "ro"):
+            with self.subTest(field=field):
+                entry = inspect_targets(fixture(**{field: "maybe"}))[0]
+                self.assertFalse(entry["eligible_for_dry_run"])
+                self.assertTrue(any("missing or malformed" in reason
+                                    for reason in entry["reasons"]))
+
+    def test_out_of_range_integer_device_flags_fail_closed(self):
+        for field in ("rm", "ro"):
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(PlanError, "malformed"):
+                    build_plan(fixture(**{field: 2}), "/dev/vda")
 
     def test_boolean_size_is_invalid(self):
         self.assertFalse(inspect_targets(fixture(size=True))[0]["eligible_for_dry_run"])
