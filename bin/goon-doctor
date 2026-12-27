@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+usage() {
+  cat <<'EOF'
+Comatozze OS Doctor — read-only system health report
+
+Usage:
+  goon-doctor [--help]
+
+Checks package tools, systemd health, root filesystem space, memory,
+network name resolution, and package database consistency. It does not
+install, remove, or change anything.
+EOF
+}
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  "") ;;
+  *) usage >&2; exit 2 ;;
+esac
+
+ok=0
+warn=0
+fail=0
+report() {
+  local state="$1" label="$2" detail="$3"
+  printf '%-5s %-24s %s\n' "$state" "$label" "$detail"
+  case "$state" in OK) ((ok+=1)) ;; WARN) ((warn+=1)) ;; FAIL) ((fail+=1)) ;; esac
+}
+
+printf 'Comatozze OS Doctor\n'
+printf 'Host: %s | Kernel: %s | Arch: %s\n\n' "$(hostname 2>/dev/null || printf unknown)" "$(uname -r)" "$(uname -m)"
+
+if command -v pacman >/dev/null 2>&1; then
+  report OK pacman "available"
+  if pacman -Dk >/dev/null 2>&1; then report OK package-database "local database checks passed"; else report WARN package-database "pacman -Dk reported a problem"; fi
+else
+  report FAIL pacman "not found"
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+  if systemctl is-system-running --quiet 2>/dev/null; then
+    report OK systemd "running normally"
+  else
+    state="$(systemctl is-system-running 2>/dev/null || true)"
+    case "$state" in degraded) report WARN systemd "state is degraded; inspect failed units" ;; *) report WARN systemd "${state:-status unavailable}" ;; esac
+  fi
+  failed_units="$(systemctl --failed --no-legend --plain 2>/dev/null | wc -l | tr -d ' ')"
+  if [[ "$failed_units" == 0 ]]; then report OK failed-units "none"; else report WARN failed-units "$failed_units unit(s) failed"; fi
+else
+  report WARN systemd "systemctl not found"
+fi
+
+if command -v df >/dev/null 2>&1; then
+  usage_pct="$(df -P / 2>/dev/null | awk 'NR==2 {gsub(/%/, "", $5); print $5}')"
+  if [[ "$usage_pct" =~ ^[0-9]+$ ]]; then
+    if (( usage_pct >= 95 )); then report FAIL root-space "${usage_pct}% used"
+    elif (( usage_pct >= 85 )); then report WARN root-space "${usage_pct}% used"
+    else report OK root-space "${usage_pct}% used"; fi
+  else report WARN root-space "could not read usage"; fi
+else
+  report WARN root-space "df not found"
+fi
+
+if command -v free >/dev/null 2>&1; then
+  mem="$(free -h | awk '/^Mem:/ {print $3 " used of " $2}')"
+  report OK memory "${mem:-available}"
+else
+  report WARN memory "free not found"
+fi
+
+if command -v getent >/dev/null 2>&1 && getent ahosts archlinux.org >/dev/null 2>&1; then
+  report OK network-dns "archlinux.org resolved"
+else
+  report WARN network-dns "DNS lookup failed or unavailable"
+fi
+
+printf '\nSummary: %d OK, %d warning(s), %d failure(s)\n' "$ok" "$warn" "$fail"
+printf 'This report is advisory; review warnings before changing system settings.\n'
+(( fail == 0 ))
