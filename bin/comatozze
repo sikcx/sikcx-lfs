@@ -6,6 +6,8 @@ need(){ command -v "$1" >/dev/null 2>&1 || die "Missing command: $1"; }
 usage(){ cat <<'EOF'
 Comatozze OS system toolkit
   comatozze info
+  comatozze status
+  comatozze support-bundle [OUTPUT_FILE]
   comatozze doctor
   comatozze update [--check|--apply]
   comatozze diagnostics
@@ -23,6 +25,60 @@ case "$cmd" in
   echo "Comatozze OS"; [[ -r /etc/os-release ]] && . /etc/os-release && echo "OS: ${PRETTY_NAME:-unknown}"
   echo "Kernel: $(uname -r)"; echo "Architecture: $(uname -m)"
   command -v free >/dev/null && free -h || true ;;
+ status)
+  [[ $# -eq 0 ]] || die "Usage: comatozze status"
+  echo "COMATOZZE OS — SYSTEM STATUS"
+  echo "============================"
+  if [[ -r /etc/os-release ]]; then . /etc/os-release; printf 'System: %s\n' "${PRETTY_NAME:-unknown}"; fi
+  printf 'Kernel: %s\nArchitecture: %s\n' "$(uname -r)" "$(uname -m)"
+  printf '\nHARDWARE\n'
+  cpu="$(awk -F: '/^(model name|Hardware)[[:space:]]*:/ {sub(/^[[:space:]]+/, "", $2); print $2; exit}' /proc/cpuinfo 2>/dev/null || true)"
+  printf 'CPU: %s\n' "${cpu:-not reported}"
+  if command -v free >/dev/null 2>&1; then free -h | sed -n '1,2p'; fi
+  if command -v lspci >/dev/null 2>&1; then
+   gpu="$(lspci 2>/dev/null | grep -Ei 'VGA compatible controller|3D controller|Display controller' || true)"
+   [[ -n "$gpu" ]] && printf 'Graphics: %s\n' "$gpu" || echo "Graphics: not reported"
+  else echo "Graphics: install pciutils for detailed detection"; fi
+  printf '\nSTORAGE\n'; df -hP / 2>/dev/null || true
+  printf '\nNETWORK\n'
+  if command -v nmcli >/dev/null 2>&1; then nmcli -t -f RUNNING general 2>/dev/null | sed 's/^/NetworkManager: /' || true
+  elif command -v systemctl >/dev/null 2>&1; then systemctl is-active NetworkManager 2>/dev/null | sed 's/^/NetworkManager: /' || true
+  else echo "Network status: unavailable"; fi
+  printf '\nFAILED SYSTEM SERVICES\n'
+  if command -v systemctl >/dev/null 2>&1; then
+   failed="$(systemctl --failed --no-legend --plain 2>/dev/null | head -n 12 || true)"
+   [[ -n "$failed" ]] && printf '%s\n' "$failed" || echo "No failed services reported."
+  else echo "systemd is unavailable."; fi
+  if command -v pacman >/dev/null 2>&1; then
+   printf '\nPACKAGE COUNT: '; pacman -Q 2>/dev/null | wc -l
+  fi
+  echo "\nThis is a read-only summary. No system settings were changed." ;;
+ support-bundle)
+  [[ $# -le 1 ]] || die "Usage: comatozze support-bundle [OUTPUT_FILE]"
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  dest="${1:-$HOME/Documents/comatozze-support-$stamp.txt}"
+  dest="$(realpath -m -- "$dest")"
+  mkdir -p "$(dirname -- "$dest")"
+  [[ ! -d "$dest" ]] || die "Output path is a directory."
+  umask 077
+  tmp="$(mktemp "${dest}.tmp.XXXXXX")"
+  trap 'rm -f "$tmp"' EXIT
+  {
+   echo "COMATOZZE OS SUPPORT REPORT"
+   echo "Generated UTC: $stamp"
+   echo "Privacy: excludes journal contents, usernames, home paths, network addresses, MAC addresses, and hardware serial numbers."
+   echo
+   "$0" status
+   echo "\nINSTALLED PACKAGE VERSIONS"
+   if command -v pacman >/dev/null 2>&1; then pacman -Q 2>/dev/null || true; fi
+   echo "\nBOOT STATUS"
+   if command -v bootctl >/dev/null 2>&1; then bootctl status --no-pager 2>&1 | sed -n '1,35p' || true; else echo "systemd-boot status unavailable"; fi
+  } > "$tmp"
+  chmod 600 "$tmp"
+  mv -f -- "$tmp" "$dest"
+  trap - EXIT
+  echo "Support report saved: $dest"
+  echo "Review it before sharing; installed package names and hardware model information are included." ;;
  doctor)
   [[ -r "$D/comatozze-doctor" ]] || die "Comatozze Doctor is not installed."
   exec bash "$D/comatozze-doctor" ;;

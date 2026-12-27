@@ -46,16 +46,18 @@ class ComatozzeCenter(Gtk.Application):
         grid = Gtk.Grid(column_spacing=10, row_spacing=10)
         actions = [
             ("System overview", self.show_info),
+            ("Live system status", self.show_status),
             ("Diagnostics", self.show_diagnostics),
             ("Native packages", lambda *_: self.open_terminal(["comatozze-pkg"])),
             ("Debian environment", lambda *_: self.open_terminal(["comatozze-deb"])),
-            ("CachyOS repositories", lambda *_: self.open_terminal(["comatozze-cachyos"])),
+            ("Repository compatibility", lambda *_: self.open_terminal(["comatozze-cachyos"])),
             ("Experimental installer", lambda *_: self.open_terminal(["comatozze-install"])),
             ("Comatozze migration / backup", lambda *_: self.open_terminal(["comatozze-migrate", "help"])),
             ("Comatozze Update Center", lambda *_: self.open_terminal(["comatozze", "update", "--check"])),
             ("Kernel information", lambda *_: self.open_terminal(["comatozze", "kernels"])),
             ("Backup scheduling", lambda *_: self.open_terminal(["comatozze", "backup"])),
             ("Recovery inspection", lambda *_: self.open_terminal(["comatozze", "recovery", "inspect"])),
+            ("Create support report", lambda *_: self.open_terminal(["comatozze", "support-bundle"])),
         ]
         for index, (label, callback) in enumerate(actions):
             button = Gtk.Button(label=label)
@@ -118,6 +120,9 @@ class ComatozzeCenter(Gtk.Application):
 
     def show_info(self, *_):
         self.run_readonly(["comatozze", "info"])
+
+    def show_status(self, *_):
+        self.run_readonly(["comatozze", "status"])
 
     def show_diagnostics(self, *_):
         self.run_readonly(["comatozze", "diagnostics"])

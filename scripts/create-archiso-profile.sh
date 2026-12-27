@@ -25,6 +25,7 @@ done
 install -m 0644 "$ROOT/customize/comatozze.css" "$PROFILE/airootfs/usr/share/gtk-4.0/comatozze.css"
 install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/comatozze/configure-cachyos-repos.sh"
 DESTDIR="$PROFILE/airootfs" bash "$ROOT/scripts/install-comatozze-artwork.sh"
+bash "$ROOT/scripts/install-comatozze-identity.sh" "$PROFILE/airootfs"
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
 cat > "$PROFILE/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]

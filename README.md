@@ -40,7 +40,8 @@ ISO builds now emit a structured JSON release manifest containing the version, c
 
 ## Included development utilities
 
-- comatozze info and comatozze doctor: system summary and read-only health report.
+- comatozze info, status, and doctor: system summary, hardware/storage/service overview, and read-only health report.
+- comatozze support-bundle: create a private-by-default diagnostic report without journal contents, network addresses, MAC addresses, home paths, or hardware serials; review it before sharing.
 - comatozze update --check|--apply: inspect updates or apply a full pacman upgrade after typed confirmation.
 - comatozze kernels: inspect installed kernel packages and boot-loader status.
 - comatozze backup schedule DESTINATION [daily|weekly]: configure versioned home backups.

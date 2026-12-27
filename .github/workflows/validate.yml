@@ -12,8 +12,14 @@ jobs:
       - name: Check shell syntax
         run: |
           bash -n scripts/*.sh
+          bash -n tests/test-comatozze-identity.sh
+          bash -n tests/test-comatozze-status.sh
           bash -n bin/*
           bash -n tests/*.sh
+      - name: Test Comatozze OS live identity staging
+        run: bash tests/test-comatozze-identity.sh
+      - name: Test Comatozze OS status and support reports
+        run: bash tests/test-comatozze-status.sh
       - name: Audit Comatozze OS branding
         run: bash tests/test-comatozze-branding.sh
       - name: Run Comatozze doctor tests
