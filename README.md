@@ -31,19 +31,20 @@ Review `out/profile` before building. A successful ISO build does not prove that
 
 ## Included Comatozze OS utilities
 
-- `goon-center`: GTK4 desktop control center for system information, diagnostics, power profiles, and launching package/Debian/installer tools.
-- `goon-pkg`: native pacman front end and reviewed AUR source builds. AUR recipes remain untrusted community input.
-- `goon-deb`: isolated Debian stable container managed with rootless Podman; APT/dpkg never share the host package database.
-- `goonctl`: system information, diagnostics, updates, and reversible power-profile selection. Run `goonctl doctor` for a read-only health report.
-- `goon-doctor`: checks pacman database consistency, systemd health, failed units, root filesystem space, memory availability, and DNS resolution. It never installs, removes, or changes system settings.
-- `goon-detect-cpu-tier`: reports generic, x86-64-v3, or x86-64-v4 CPU capability.
-- `goon-cachyos enable|disable`: opt-in configuration of matching CachyOS optimized repositories after the official keyring and mirrorlists have been installed and reviewed.
-- `goon-install`: explicit-confirmation launcher for the upstream Archinstall TUI. It is not yet a Goon-specific graphical installer.
-- `goon-migrate`: backs up user files, selected KDE/GTK preferences, user scripts, fonts, icons, themes, wallpapers, desktop launchers, native/AUR package inventories, cached foreign-package archives and available yay/paru build recipes, Flatpak IDs, enabled services and hardware summaries; verifies checksums; stages restores; and previews native package reinstalls.
-- `scripts/install-goon-desktop.sh`: post-install package setup after an Archinstall-created Arch system.
-- `scripts/configure-comatozze-plymouth-profile.sh`: adds the Plymouth initramfs hook and `splash` parameter to the generated BIOS/UEFI ISO boot templates.
+The canonical user-facing command is `comatozze`; the older `goon-*` command names remain installed only as compatibility aliases while scripts are migrated.
 
-## Installation prototype
+- `comatozze info` and `comatozze doctor`: system summary and read-only health report.
+- `comatozze update --check|--apply`: inspect available updates or apply a full pacman upgrade after typed confirmation.
+- `comatozze kernels`: inspect installed kernel packages and boot-loader status. It does not remove kernels or edit boot entries.
+- `comatozze backup schedule DESTINATION [daily|weekly]`: configure a user-level systemd timer for versioned home backups. `comatozze backup run` runs one snapshot; `unschedule` disables future runs without deleting snapshots. SSH keys, GPG keys, keyrings, and caches are excluded.
+- `comatozze recovery inspect`: read-only filesystem, Snapper, package-log, and boot-error inspection. It never performs rollback or repair.
+- `goon-center`: GTK4 desktop control center (legacy executable name; displayed as Comatozze OS).
+- `goon-pkg`, `goon-deb`, `goon-cachyos`, `goon-install`, and `goon-migrate`: existing package, Debian-container, repository, installer, and migration tools; legacy command names retained for compatibility.
+- `goon-detect-cpu-tier`: reports generic, x86-64-v3, or x86-64-v4 CPU capability.
+- `scripts/install-goon-desktop.sh`: post-install package setup (legacy script filename).
+- `scripts/configure-comatozze-plymouth-profile.sh`: adds the Plymouth initramfs hook and `splash` parameter to generated BIOS/UEFI ISO boot templates.
+
+
 
 The current prototype uses a two-stage process:
 1. Boot the live ISO and use the experimental Archinstall launcher only in a disposable VM.
@@ -62,7 +63,8 @@ This flow has not been VM-tested. It does not yet configure a custom Comatozze b
 On the existing CachyOS system, connect a separate backup drive and run:
 
 ~~~
-goon-migrate backup /path/to/external-drive
+comatozze backup schedule /path/to/external-drive weekly
+comatozze backup run
 ~~~
 
 Copy the complete goon-migration-* folder to a second safe location. On the new Comatozze OS system:
