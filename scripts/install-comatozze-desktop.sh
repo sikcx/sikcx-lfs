@@ -22,7 +22,7 @@ mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES")
 sudo pacman -Syu --needed "${packages[@]}"
 
 sudo install -d /usr/share/gtk-4.0 /usr/local/bin /usr/local/lib/comatozze /usr/share/applications
-for tool in comatozze-pkg comatozze-deb comatozzectl comatozze-doctor comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze; do
+for tool in comatozze-pkg comatozze-deb comatozzectl comatozze-doctor comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze; do
   sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
 done
 sudo ln -sfn comatozze-detect-cpu-tier /usr/local/bin/comatozze-cpu-tier
@@ -137,4 +137,24 @@ Icon=utilities-system-monitor
 Terminal=false
 Categories=System;Monitor;
 DESKTOP
+don
+for tool in audio bluetooth display boot logs; do
+  case "$tool" in
+    audio) name="Audio Center"; comment="Read-only audio server and ALSA diagnostics" ;;
+    bluetooth) name="Bluetooth Center"; comment="Read-only Bluetooth controller and service diagnostics" ;;
+    display) name="Display Center"; comment="Read-only monitor and graphics diagnostics" ;;
+    boot) name="Boot Center"; comment="Read-only boot and kernel diagnostics" ;;
+    logs) name="Log Center"; comment="Review recent system warnings and errors" ;;
+  esac
+  sudo tee "/usr/share/applications/comatozze-$tool.desktop" >/dev/null <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Comatozze $name
+Comment=$comment
+Exec=comatozze-$tool
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+DESKTOP
 done
+e
