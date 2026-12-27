@@ -15,36 +15,40 @@ and the Comatozze OS wallpaper, SDDM background, and Plymouth theme.
 It does not partition disks, change bootloader configuration, or enable
 CachyOS repositories. Review the package list before continuing.
 EOF
-read -r -p "Type GOON-OS to install this desktop profile: " answer
-[[ "$answer" == "GOON-OS" ]] || die "Cancelled."
+read -r -p "Type COMATOZZE to install this desktop profile: " answer
+[[ "$answer" == "COMATOZZE" ]] || die "Cancelled."
 mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES")
 (("${#packages[@]}" > 0)) || die "Package list is empty."
 sudo pacman -Syu --needed "${packages[@]}"
 
-sudo install -d /usr/share/gtk-4.0 /usr/local/bin /usr/local/lib/goon-os /usr/share/applications
-for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center goon-install goon-migrate; do
+sudo install -d /usr/share/gtk-4.0 /usr/local/bin /usr/local/lib/comatozze /usr/share/applications
+for tool in goon-pkg goon-deb goonctl goon-doctor goon-detect-cpu-tier goon-cachyos goon-center goon-install goon-migrate comatozze comatozze-doctor; do
   sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
+done
+for pair in "comatozze-pkg:goon-pkg" "comatozze-deb:goon-deb" "comatozze-center:goon-center" "comatozze-cachyos:goon-cachyos" "comatozze-install:goon-install" "comatozze-migrate:goon-migrate" "comatozze-cpu-tier:goon-detect-cpu-tier"; do
+  name="${pair%%:*}"; target="${pair#*:}"
+  sudo ln -sfn "$target" "/usr/local/bin/$name"
 done
 sudo install -m 0644 "$ROOT/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
 sudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/goon-os/configure-cachyos-repos.sh
 sudo bash "$ROOT/scripts/install-comatozze-artwork.sh"
 
-sudo tee /usr/share/applications/goon-control-center.desktop >/dev/null <<'DESKTOP'
+sudo tee /usr/share/applications/comatozze-control-center.desktop >/dev/null <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Comatozze OS Control Center
 Comment=System information, diagnostics, package tools and performance profiles
-Exec=goon-center
+Exec=comatozze-center
 Icon=preferences-system
 Terminal=false
 Categories=System;Settings;
 DESKTOP
-sudo tee /usr/share/applications/goon-packages.desktop >/dev/null <<'DESKTOP'
+sudo tee /usr/share/applications/comatozze-packages.desktop >/dev/null <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Comatozze OS Package Manager
 Comment=Manage native packages and review community build recipes
-Exec=konsole -e goon-pkg
+Exec=konsole -e comatozze-pkg
 Icon=system-software-install
 Terminal=false
 Categories=System;PackageManager;
