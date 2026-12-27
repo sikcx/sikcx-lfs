@@ -78,7 +78,7 @@ class HardwareCenter(Gtk.Application):
         output = []
         for argv in COMMANDS[section]:
             if not shutil.which(argv[0]):
-                output.append(f"$ {' '.join(argv)}\\nNot installed: {argv[0]}\\n")
+                output.append(f"$ {' '.join(argv)}\nNot installed: {argv[0]}\n")
                 continue
             try:
                 result = subprocess.run(
@@ -86,13 +86,13 @@ class HardwareCenter(Gtk.Application):
                 )
                 body = result.stdout.strip()
                 if result.stderr.strip():
-                    body += "\\n" + result.stderr.strip()
+                    body += "\n" + result.stderr.strip()
                 if result.returncode:
-                    body += f"\\nCommand exited with status {result.returncode}."
-                output.append(f"$ {' '.join(argv)}\\n{body or '(No output)'}\\n")
+                    body += f"\nCommand exited with status {result.returncode}."
+                output.append(f"$ {' '.join(argv)}\n{body or '(No output)'}\n")
             except (OSError, subprocess.TimeoutExpired) as exc:
-                output.append(f"$ {' '.join(argv)}\\nInspection failed: {exc}\\n")
-        self.output.get_buffer().set_text("\\n".join(output))
+                output.append(f"$ {' '.join(argv)}\nInspection failed: {exc}\n")
+        self.output.get_buffer().set_text("\n".join(output))
         self.status.set_text(f"{section} · read-only inspection · refresh to update")
 
 if __name__ == "__main__":
