@@ -16,7 +16,15 @@ class GoonCenter(Gtk.Application):
 
     def do_activate(self):
         window = Gtk.ApplicationWindow(application=self, title="Comatozze OS Control Center")
-        window.set_default_size(900, 660)\n        css_path = Path("/usr/share/gtk-4.0/comatozze.css")\n        if css_path.is_file():\n            self.css_provider = Gtk.CssProvider()\n            self.css_provider.load_from_path(str(css_path))\n            Gtk.StyleContext.add_provider_for_display(window.get_display(), self.css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        window.set_default_size(900, 660)
+        css_path = Path("/usr/share/gtk-4.0/comatozze.css")
+        if css_path.is_file():
+            self.css_provider = Gtk.CssProvider()
+            self.css_provider.load_from_path(str(css_path))
+            Gtk.StyleContext.add_provider_for_display(
+                window.get_display(), self.css_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         outer.set_margin_top(18)
         outer.set_margin_bottom(18)
