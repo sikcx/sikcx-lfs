@@ -1,0 +1,47 @@
+name: Build Comatozze OS ISO (development)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Development version label
+        required: true
+        default: 0.1.0-dev
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Install Archiso build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed archiso base-devel git sudo python rsync
+          pacman -Scc --noconfirm
+      - uses: actions/checkout@v4
+      - name: Prepare unprivileged builder
+        run: |
+          useradd --create-home --shell /bin/bash builder
+          printf 'builder ALL=(ALL) NOPASSWD: /usr/bin/mkarchiso\n' > /etc/sudoers.d/comatozze-builder
+          chmod 0440 /etc/sudoers.d/comatozze-builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+      - name: Build development ISO and metadata
+        env:
+          COMATOZZE_VERSION: ${{ inputs.version }}
+          COMATOZZE_CHANNEL: nightly
+        run: |
+          su - builder -c "cd '$GITHUB_WORKSPACE' && COMATOZZE_VERSION='$COMATOZZE_VERSION' COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh"
+      - name: Upload ISO, checksum, and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: comatozze-os-${{ inputs.version }}-nightly
+          path: |
+            out/iso/*.iso
+            out/iso/*.sha256
+            out/iso/*.manifest.*.json
+          if-no-files-found: error
+          retention-days: 14
