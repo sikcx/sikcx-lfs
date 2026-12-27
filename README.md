@@ -14,7 +14,7 @@ Build from an Arch Linux or CachyOS host with archiso installed. Review the pack
 bash scripts/build-comatozze-iso.sh
 ~~~
 
-The driver runs preflight checks, validates package names against the local pacman sync databases, prepares or audits `out/profile`, then invokes `mkarchiso` through sudo. It writes an ISO, SHA-256 checksum, and release manifest under `out/iso`. If your sync databases are unavailable or you deliberately need to skip package resolution, use `--skip-package-check` and review the package list yourself.
+The driver runs preflight checks, validates package names against the local pacman sync databases, prepares or audits `out/profile`, then invokes `mkarchiso` through sudo. It writes an ISO, SHA-256 checksum, and release manifest under `out/iso`. If you already have `out/profile` and want to apply newer repository profile changes, use `bash scripts/build-comatozze-iso.sh --refresh-profile`; the old profile is kept as a timestamped backup. If your sync databases are unavailable or you deliberately need to skip package resolution, use `--skip-package-check` and review the package list yourself.
 
 For manual control, the individual steps remain available:
 
