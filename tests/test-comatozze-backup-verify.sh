@@ -8,7 +8,7 @@ mkdir -p "$backup/input"
 printf 'test file\\n' > "$backup/input/example.txt"
 tar -czf "$backup/home-data.tar.gz" -C "$backup/input" .
 printf 'Comatozze test backup\\n' > "$backup/manifest.txt"
-(cd "$backup" && sha256sum manifest.txt home-data.tar.gz > SHA256SUMS)
+(cd "$backup" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 output="$("$ROOT/bin/comatozze-migrate" verify "$backup")"
 grep -q 'verification: PASS' <<<"$output"
 printf 'corruption' >> "$backup/home-data.tar.gz"
