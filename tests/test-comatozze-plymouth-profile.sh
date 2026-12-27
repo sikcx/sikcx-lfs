@@ -14,7 +14,7 @@ printf 'APPEND archisobasedir=arch %%KERNEL_PARAMS%%\n' > "$PROFILE/syslinux/arc
 printf 'options archisobasedir=arch %%KERNEL_PARAMS%%\n' > "$PROFILE/efiboot/loader/entries/01-comatozze.conf"
 
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
-grep -q 'plymouth block filesystems' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+grep -q 'block plymouth filesystems' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 grep -q 'splash %KERNEL_PARAMS%' "$PROFILE/grub/grub.cfg"
 grep -q 'splash %KERNEL_PARAMS%' "$PROFILE/syslinux/archiso_sys-linux.cfg"
 grep -q 'splash %KERNEL_PARAMS%' "$PROFILE/efiboot/loader/entries/01-comatozze.conf"
