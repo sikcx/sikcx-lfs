@@ -62,7 +62,7 @@ backup_system() {
   for item in .config/gtk-3.0 .config/gtk-4.0 .config/fontconfig \
       .local/bin .local/share/applications .local/share/fonts \
       .local/share/icons .local/share/themes .local/share/wallpapers; do
-    if [[ -d "$HOME/$item" ]]; then printf '%s\\0' "$item" >> "$tmp/home-files"; fi
+    if [[ -d "$HOME/$item" ]]; then printf '%s\0' "$item" >> "$tmp/home-files"; fi
   done
   [[ -s "$tmp/home-files" ]] || die "No user files found."
   tr '\0' '\n' < "$tmp/home-files" > "$backup_dir/home-files.txt"
