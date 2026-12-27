@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Comatozze OS - Open Comatozze Porn
-Comment=Open Comatozze with the Comatozze global keyboard shortcut
-Exec=xdg-open https://www.pat.com/Comatozze
+Name=Comatozze OS - Open Google
+Comment=Open Google with the Comatozze global keyboard shortcut
+Exec=xdg-open https://www.google.com
 Icon=web-browser
 Terminal=false
 Categories=Network;WebBrowser;
