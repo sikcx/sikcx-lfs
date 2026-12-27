@@ -12,7 +12,7 @@ Goon OS migration utility — CachyOS/Arch to Goon OS
   goon-migrate packages BACKUP_DIRECTORY [--apply]
   goon-migrate help
 
-Backs up visible home folders, selected KDE preferences, package inventories,
+Backs up visible home folders, selected KDE/GTK preferences, user scripts,\ninstalled fonts/icons/themes/wallpapers and desktop launchers, package inventories,
 Flatpak app IDs, enabled services and hardware/storage summaries.
 It excludes hidden application profiles, browser sessions, credentials,
 SSH keys, Wi-Fi secrets, /etc, bootloader data, package databases, kernel
@@ -58,6 +58,12 @@ backup_system() {
     if [[ -f "$HOME/.config/$item" ]]; then printf '.config/%s\0' "$item" >> "$tmp/home-files"; fi
   done
   if [[ -d "$HOME/.local/share/konsole" ]]; then printf '.local/share/konsole\0' >> "$tmp/home-files"; fi
+  # Portable desktop customizations and user-installed assets; never archive whole hidden profiles.
+  for item in .config/gtk-3.0 .config/gtk-4.0 .config/fontconfig \
+      .local/bin .local/share/applications .local/share/fonts \
+      .local/share/icons .local/share/themes .local/share/wallpapers; do
+    if [[ -d "$HOME/$item" ]]; then printf '%s\\0' "$item" >> "$tmp/home-files"; fi
+  done
   [[ -s "$tmp/home-files" ]] || die "No user files found."
   tr '\0' '\n' < "$tmp/home-files" > "$backup_dir/home-files.txt"
   pacman -Qqe 2>/dev/null | sort -u > "$backup_dir/packages-explicit.txt"
