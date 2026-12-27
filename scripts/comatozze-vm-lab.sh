@@ -12,7 +12,7 @@ Create disposable qcow2 test disks for a future automated installer test lab.
 Defaults: temporary output directory, 8G virtual disks, automatic cleanup.
 
 Options:
-  --output DIR       Use this directory (must not already exist).
+  --output DIR       Use this new directory (retained after success).
   --keep             Keep a temporary output directory after successful run.
   --disk-size SIZE   qemu-img size, e.g. 8G (default: 8G).
   -h, --help         Show this help.
@@ -27,10 +27,12 @@ say() { printf '[comatozze-vm-lab] %s\n' "$*"; }
 
 OUT=""
 KEEP=0
+EXPLICIT_OUT=0
+SUCCESS=0
 SIZE=8G
 while (($#)); do
   case "$1" in
-    --output) (($# >= 2)) || die "--output needs a directory"; OUT=$2; shift 2 ;;
+    --output) (($# >= 2)) || die "--output needs a directory"; OUT=$2; EXPLICIT_OUT=1; shift 2 ;;
     --keep) KEEP=1; shift ;;
     --disk-size) (($# >= 2)) || die "--disk-size needs a value"; SIZE=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -50,7 +52,7 @@ fi
 OUT=$(cd -- "$OUT" && pwd -P)
 CREATED=0
 cleanup() {
-  if ((KEEP == 0)) && [[ -n "$OUT" && -d "$OUT" ]]; then
+  if ((SUCCESS == 0 || (EXPLICIT_OUT == 0 && KEEP == 0))) && [[ -n "$OUT" && -d "$OUT" ]]; then
     rm -rf -- "$OUT"
   fi
 }
@@ -104,7 +106,8 @@ PY
 
 say "created $CREATED disposable disk fixtures"
 say "manifest: $OUT/manifest.json"
-if ((KEEP)); then
+SUCCESS=1
+if ((EXPLICIT_OUT || KEEP)); then
   say "artifacts retained at $OUT"
 else
   say "temporary artifacts will be removed when this command exits; use --keep to retain them"
