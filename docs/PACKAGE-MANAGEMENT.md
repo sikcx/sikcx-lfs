@@ -1,64 +1,52 @@
 # Goon OS package-management architecture
 
-Status: design proposal — not implemented yet.
+Status: native package helper and isolated Debian container wrapper implemented on the experimental Arch branch; project-owned repositories and a signed package build pipeline are not implemented.
 
-Goon OS is being built from Linux From Scratch. LFS does not provide a package manager, so package management is a separate distribution-engineering project. Do not treat the names below as installed or working commands until their implementations and tests exist.
+## Native system: pacman / ALPM
 
-## Goals
+The installed Goon OS system uses pacman's local database as the single owner of host packages. goon-pkg provides a small front end for repository search, package information, install, remove, and full upgrades. All host transactions are delegated to pacman; the helper does not write package database files itself.
 
-- Keep official Goon OS packages in a signed, versioned native repository.
-- Keep community packages in a separate repository with review and build policies.
-- Provide a compatible community build workflow for a `yay`-style helper.
-- Offer Debian package compatibility without allowing two package managers to silently overwrite one another's files.
-- Track package ownership, versions, dependencies, and file conflicts.
+## Community packages: AUR source builds
 
-## Proposed components
+goon-pkg aur-search, aur-info, and aur-install provide an explicitly community-maintained source-build path.
 
-| Component | Intended role | Status |
-|---|---|---|
-| pacman / libalpm | Native package manager and package database | Planned |
-| Goon OS core repository | Official packages | Planned |
-| Goon OS community repository | Community-maintained packages | Planned |
-| yay | Community build helper, if the Goon OS build tools support its expected interfaces | Compatibility work required |
-| dpkg | Debian package database and installer inside an isolated compatibility root | Planned |
-| APT | Repository/dependency frontend for that isolated dpkg environment | Planned |
-| Goon OS ownership/compatibility registry | Cross-environment conflict reporting and policy | Design required |
+- AUR checkouts are restricted to the canonical https://aur.archlinux.org/<package>.git origin.
+- The helper displays the complete PKGBUILD and any .install scripts before asking for the exact word BUILD.
+- makepkg runs as the unprivileged user and never as root.
+- The source checkout and build directory are retained for inspection.
+- Dependency installation is delegated to makepkg/pacman after review.
 
-## Important database rule
+AUR recipes are not official Goon OS packages, are not audited by Goon OS, and may contain malicious or unsafe build instructions. Review them yourself; a review prompt is not a guarantee of safety. Arch AUR recipes may also be incompatible with future Goon OS-specific package versions.
 
-Pacman and dpkg do not share a native package database. Pacman uses ALPM metadata and package archives; APT is a frontend that relies on dpkg for installation and package state. A single shared database cannot safely replace those native databases.
+## Debian compatibility: rootless Podman container
 
-Goon OS should therefore maintain separate native databases and use an additional ownership/compatibility registry to detect overlapping paths and incompatible dependencies. That registry is coordination metadata; it must not pretend to make pacman and dpkg interchangeable.
+goon-deb manages a Debian stable container using rootless Podman. It supports create, start, stop, status, shell, apt-get, install, export, and reset.
 
-## Installation policy
+The wrapper deliberately:
+- creates a separate container filesystem and dpkg database;
+- mounts no host directories or devices;
+- does not use privileged mode or host networking;
+- runs APT as root only inside Podman's container user namespace;
+- requires an explicit DELETE confirmation before reset;
+- refuses to overwrite an existing export file.
 
-1. The base Goon OS system is owned by pacman/ALPM.
-2. Official and community pacman repositories remain distinct, with repository priority and signing policy documented.
-3. A yay-compatible helper may build community recipes, but recipes must target Goon OS package versions and dependencies. The Arch User Repository must not be assumed compatible.
-4. APT and dpkg run in a dedicated Debian compatibility root (for example, a managed chroot or container root). They must not install files over the native Goon OS root.
-5. Shared host paths are exposed only through explicit, reviewed integration points. Never allow two package databases to claim ownership of the same live system path.
-6. Package removal and upgrades must check reverse dependencies and file ownership before changing the filesystem.
+This is a containerized Debian environment, not direct execution of .deb packages on the host. Software installed inside it is not automatically integrated into the KDE desktop. Users should avoid adding host bind mounts without understanding the security boundary.
 
-## Repository layout proposal
+## Performance controls
 
-- `goon-core`: signed packages maintained by the Goon OS project.
-- `goon-community`: reviewed community packages.
-- `goon-debian-compat`: Debian packages consumed only inside the isolated compatibility root.
+goonctl performance reports power profiles and goonctl performance set selects a power-profiles-daemon mode when the daemon is installed and active. This is a reversible power policy, not a CPU overclock or a guarantee of higher performance.
 
-Repository names and URLs are placeholders until infrastructure is created.
+goon-detect-cpu-tier reports generic x86-64, x86-64-v3, or x86-64-v4 capability based on Linux CPU flags. The generic package set remains mandatory. The detector does not compile optimized packages or prove that a third-party repository is safe.
 
-## Implementation phases
+## Repository ownership and future work
 
-1. Define package metadata, versioning, signing keys, reproducible build expectations, and repository metadata.
-2. Build and test pacman/libalpm against the Goon OS base system.
-3. Implement safe package build tooling and verify whether yay can be adapted cleanly.
-4. Implement the isolated Debian root and configure dpkg/APT to operate only inside it.
-5. Add ownership/conflict reporting, integration tests, rollback strategy, and recovery documentation.
-6. Test installs, upgrades, removals, interrupted transactions, and conflicting files in disposable virtual machines.
+The future Goon OS core repository must use signed packages, versioned metadata, reproducible build records, and staged promotion. Community packages must remain separately identified. A future ownership/conflict registry may report overlapping paths, but it must not pretend that pacman and dpkg are interchangeable.
 
-## Non-goals
+## Rules
 
-- No shared mutable pacman/dpkg database.
-- No direct APT installation into the native Goon OS root.
-- No assumption that Arch packages or AUR recipes are binary/source compatible with Goon OS.
-- No package-manager bootstrap during the early LFS toolchain stages.
+1. Pacman owns the host operating system.
+2. AUR source builds are untrusted community inputs and run as the normal user.
+3. APT/dpkg operate only inside the isolated Debian container.
+4. Never share /usr, /etc, /var/lib/dpkg, or /var/lib/pacman between environments.
+5. Never install a .deb into the host root or a pacman package into the Debian root.
+6. Test installs, upgrades, removals, interrupted transactions, and recovery in disposable VMs before release.
