@@ -41,7 +41,7 @@ jobs:
           useradd --create-home --shell /bin/bash builder
           printf 'builder ALL=(root) NOPASSWD: /usr/bin/mkarchiso\n' > /etc/sudoers.d/comatozze-builder
           chmod 0440 /etc/sudoers.d/comatozze-builder
-          visudo --check --file=/etc/sudoers.d/comatozze-builder
+          visudo -cf /etc/sudoers.d/comatozze-builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
       - name: Build development ISO and metadata
         env:
