@@ -136,7 +136,7 @@ inspect_backup() {
   printf '\n--- Backup manifest ---\n'
   cat "$archive/manifest.txt"
   printf '\n--- Inventory counts ---\n'
-  for item in packages-native.txt packages-foreign-review.txt packages-explicit.txt flatpak-apps.txt; do
+  for item in packages-native.txt packages-foreign-review.txt packages-explicit.txt flatpak-apps.txt foreign-package-info.txt; do
     [[ -f "$archive/$item" ]] && printf '%-30s %s\n' "$item" "$(grep -cve '^[[:space:]]*$' "$archive/$item" || true)"
   done
   printf '\n--- First 30 archived paths ---\n'
@@ -190,7 +190,7 @@ restore_packages() {
   [[ -s "$available_file" ]] || die "No saved native packages are available in current repositories."
   printf '\nAvailable native packages:\n'
   cat "$available_file"
-  printf '\nForeign/AUR packages are excluded; review packages-foreign-review.txt manually.\n'
+  printf '\nForeign/AUR packages are not installed by this command. Review their saved metadata and artifacts with: goon-migrate foreign BACKUP_DIRECTORY\n'
   [[ "$mode" == "--apply" ]] || { note "Preview only. Add --apply to install."; return 0; }
   read -r -p 'Type INSTALL NATIVE PACKAGES to continue: ' answer
   [[ "$answer" == "INSTALL NATIVE PACKAGES" ]] || die "Package installation cancelled."
