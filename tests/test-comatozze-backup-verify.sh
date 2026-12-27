@@ -24,4 +24,17 @@ if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
   echo 'Unreadable archive with matching checksum unexpectedly passed verification' >&2
   exit 1
 fi
+
+# A checksum manifest must cover both mandatory payloads, not merely exist.
+tar -czf "$backup/home-data.tar.gz" -C "$backup/input" .
+(cd "$backup" && sha256sum manifest.txt > SHA256SUMS)
+if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
+  echo 'Backup missing its home archive checksum unexpectedly passed verification' >&2
+  exit 1
+fi
+: > "$backup/SHA256SUMS"
+if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
+  echo 'Empty checksum manifest unexpectedly passed verification' >&2
+  exit 1
+fi
 echo 'Comatozze backup verification tests passed.'
