@@ -22,6 +22,7 @@ cmd="${1:-help}"; [[ $# -eq 0 ]] || shift
 case "$cmd" in
  help|-h|--help) usage ;;
  info)
+  [[ $# -eq 0 ]] || die "Usage: comatozze info"
   echo "Comatozze OS"; [[ -r /etc/os-release ]] && . /etc/os-release && echo "OS: ${PRETTY_NAME:-unknown}"
   echo "Kernel: $(uname -r)"; echo "Architecture: $(uname -m)"
   command -v free >/dev/null && free -h || true ;;
@@ -57,6 +58,7 @@ case "$cmd" in
   [[ $# -le 1 ]] || die "Usage: comatozze support-bundle [OUTPUT_FILE]"
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
   dest="${1:-$HOME/Documents/comatozze-support-$stamp.txt}"
+  [[ ! -L "$dest" ]] || die "Refusing to write through a symbolic link."
   dest="$(realpath -m -- "$dest")"
   mkdir -p "$(dirname -- "$dest")"
   [[ ! -d "$dest" ]] || die "Output path is a directory."
@@ -94,6 +96,7 @@ case "$cmd" in
    *) die "Usage: comatozze update [--check|--apply]" ;;
   esac ;;
  diagnostics)
+  [[ $# -eq 0 ]] || die "Usage: comatozze diagnostics"
   for tool in pacman systemctl NetworkManager nmcli podman makepkg; do
    if command -v "$tool" >/dev/null 2>&1; then printf 'OK      %s\\n' "$tool"; else printf 'MISSING %s\\n' "$tool"; fi
   done
@@ -103,7 +106,7 @@ case "$cmd" in
   need powerprofilesctl
   action="${1:-show}"
   case "$action" in
-   show) powerprofilesctl get; powerprofilesctl list ;;
+   show) [[ $# -eq 1 ]] || die "Usage: comatozze performance [show|set PROFILE]"; powerprofilesctl get; powerprofilesctl list ;;
    set) [[ $# -eq 2 ]] || die "Usage: comatozze performance set balanced|power-saver|performance"
     case "$2" in balanced|power-saver|performance) powerprofilesctl set "$2" ;; *) die "Invalid power profile." ;; esac ;;
    *) die "Usage: comatozze performance [show|set PROFILE]" ;;
@@ -126,7 +129,9 @@ case "$cmd" in
     [[ "$cadence" == daily || "$cadence" == weekly ]] || die "Cadence must be daily or weekly."
     [[ "$dest" != "$HOME" && "$dest" != "$HOME/"* ]] || die "Destination must be outside home."
     mkdir -p "$(dirname "$cfg")" "$units" "$dest"; [[ -w "$dest" ]] || die "Destination is not writable."
-    printf '%s\n' "$dest" > "$cfg"
+    [[ ! -L "$cfg" ]] || die "Refusing a symlinked backup configuration file."
+    (umask 077; printf '%s\n' "$dest" > "$cfg")
+    chmod 600 "$cfg"
     cat > "$units/comatozze-backup.service" <<'UNIT'
 [Unit]
 Description=Comatozze OS versioned home backup
@@ -147,17 +152,21 @@ UNIT
     systemctl --user daemon-reload; systemctl --user enable --now comatozze-backup.timer
     echo "Comatozze $cadence backups scheduled to $dest" ;;
    run)
-    need rsync; [[ -r "$cfg" ]] || die "No target configured; run comatozze backup schedule first."
+    [[ $# -eq 0 ]] || die "Usage: comatozze backup run"
+    need rsync; [[ -f "$cfg" && ! -L "$cfg" && -r "$cfg" ]] || die "No target configured; run comatozze backup schedule first."
     dest="$(<"$cfg")"; [[ -d "$dest" && -w "$dest" ]] || die "Backup destination unavailable."
     [[ "$dest" != "$HOME" && "$dest" != "$HOME/"* ]] || die "Refusing destination inside home."
     stamp="$(date -u +%Y%m%dT%H%M%SZ)"; root="$dest/comatozze-home-backups"; mkdir -p "$root"
     target="$root/$stamp"; [[ ! -e "$target" ]] || die "Snapshot already exists."
     args=(-a --exclude=.cache/ --exclude=.ssh/ --exclude=.gnupg/ --exclude=.pki/ --exclude=.local/share/keyrings/ --exclude='*/Cache/' --exclude='*/cache/')
     if [[ -L "$root/latest" && -d "$root/latest" ]]; then args+=(--link-dest="$(readlink -f "$root/latest")"); fi
-    mkdir "$target"; rsync "${args[@]}" "$HOME/" "$target/"
-    ln -s "$stamp" "$root/latest.new"; mv -Tf "$root/latest.new" "$root/latest"
+    mkdir "$target"
+    if ! rsync "${args[@]}" "$HOME/" "$target/"; then rm -rf -- "$target"; die "Backup sync failed; incomplete snapshot removed."; fi
+    latest_tmp="$root/latest.new.$stamp.$"
+    ln -s "$stamp" "$latest_tmp"; mv -Tf "$latest_tmp" "$root/latest"
     echo "Comatozze backup complete: $target" ;;
    unschedule)
+    [[ $# -eq 0 ]] || die "Usage: comatozze backup unschedule"
     need systemctl; systemctl --user disable --now comatozze-backup.timer 2>/dev/null || true
     rm -f "$units/comatozze-backup.timer" "$units/comatozze-backup.service"
     systemctl --user daemon-reload; echo "Schedule disabled; existing snapshots kept." ;;
