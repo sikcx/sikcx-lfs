@@ -4,10 +4,12 @@ usage() {
   cat <<'EOF'
 Goon OS system utility
 
-  goonctl info          Show OS, kernel, CPU and memory summary
-  goonctl cpu-tier      Detect safe x86-64 capability tier
-  goonctl diagnostics   Check core desktop and package-manager commands
-  goonctl update        Request an interactive full system update
+  goonctl info                    Show OS, kernel, CPU and memory summary
+  goonctl cpu-tier                Detect safe x86-64 capability tier
+  goonctl diagnostics             Check core desktop and package-manager commands
+  goonctl performance             Show available power profiles
+  goonctl performance set PROFILE Set balanced, power-saver or performance
+  goonctl update                  Request an interactive full system update
 EOF
 }
 case "${1:-help}" in
@@ -22,13 +24,27 @@ case "${1:-help}" in
     ;;
   cpu-tier)
     SCRIPT="$(dirname -- "$(readlink -f -- "$0")")/goon-detect-cpu-tier"
-    if [[ -x "$SCRIPT" ]]; then "$SCRIPT"; else echo "CPU detector is not installed." >&2; exit 1; fi
+    [[ -x "$SCRIPT" ]] || { echo "CPU detector is not installed." >&2; exit 1; }
+    "$SCRIPT"
     ;;
   diagnostics)
-    for cmd in pacman systemctl NetworkManager nmcli; do
+    for cmd in pacman systemctl NetworkManager nmcli podman makepkg; do
       if command -v "$cmd" >/dev/null 2>&1; then printf 'OK      %s\n' "$cmd"; else printf 'MISSING %s\n' "$cmd"; fi
     done
     systemctl is-active --quiet NetworkManager && echo "OK      NetworkManager active" || echo "WARN    NetworkManager not active"
+    ;;
+  performance)
+    shift || true
+    if [[ "${1:-}" == "set" ]]; then
+      [[ $# -eq 2 ]] || { echo "Usage: goonctl performance set balanced|power-saver|performance" >&2; exit 2; }
+      case "$2" in balanced|power-saver|performance) ;; *) echo "Invalid profile: $2" >&2; exit 2 ;; esac
+      command -v powerprofilesctl >/dev/null 2>&1 || { echo "power-profiles-daemon is not installed." >&2; exit 1; }
+      exec powerprofilesctl set "$2"
+    fi
+    [[ $# -eq 0 ]] || { echo "Usage: goonctl performance [set PROFILE]" >&2; exit 2; }
+    command -v powerprofilesctl >/dev/null 2>&1 || { echo "power-profiles-daemon is not installed." >&2; exit 1; }
+    powerprofilesctl get
+    powerprofilesctl list
     ;;
   update)
     command -v goon-pkg >/dev/null 2>&1 || { echo "goon-pkg is not installed." >&2; exit 1; }
