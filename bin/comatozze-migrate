@@ -161,7 +161,7 @@ catalog_backups() {
     [[ ! -L "$path" ]] || continue
     name="${path##*/}"
     size="$(du -sh -- "$path" 2>/dev/null | awk '{print $1}')"
-    if verify_backup "$path" >/dev/null 2>&1; then
+    if (verify_backup "$path") >/dev/null 2>&1; then
       status="VERIFIED"
       ((valid+=1))
     else
