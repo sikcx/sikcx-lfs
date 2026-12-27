@@ -66,7 +66,6 @@ fi
 mkdir -p "$WORK" "$ISO_DIR"
 echo
 echo "Starting Archiso build. sudo may ask for your password."
-sudo -v
 build_started="$(date +%s.%N)"
 sudo mkarchiso -v -w "$WORK" -o "$ISO_DIR" "$PROFILE"
 
