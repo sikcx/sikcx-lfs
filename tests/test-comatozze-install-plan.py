@@ -122,6 +122,16 @@ class InstallerPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(PlanError, "exactly one"):
             build_plan(fixture(path="/dev/sda"), "/dev/sda")
 
+    def test_duplicate_disk_paths_invalidate_every_matching_entry(self):
+        payload = fixture()
+        payload["blockdevices"].append(dict(payload["blockdevices"][0]))
+        entries = inspect_targets(payload)
+        self.assertEqual(len(entries), 2)
+        self.assertTrue(all(not entry["eligible_for_dry_run"] for entry in entries))
+        self.assertTrue(all("duplicate device path" in entry["reasons"][0]
+                            or "duplicate device path" in entry["reasons"]
+                            for entry in entries))
+
     def test_duplicate_path_inventory_rejected(self):
         payload = fixture()
         payload["blockdevices"].append(dict(payload["blockdevices"][0]))
