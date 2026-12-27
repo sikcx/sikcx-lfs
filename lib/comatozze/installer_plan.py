@@ -158,7 +158,9 @@ def build_plan(payload: dict[str, Any], target: str, firmware: str = "uefi") -> 
             continue
         if path == target:
             matches.append(disk)
-    if len(matches) != 1:
+    if len(matches) > 1:
+        raise PlanError("target path is ambiguous in the current lsblk inventory")
+    if not matches:
         raise PlanError("target must match exactly one whole disk in the current lsblk inventory")
     disk = matches[0]
     _device_path({"path": target, "name": disk.get("name")})
