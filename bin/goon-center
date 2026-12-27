@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Goon OS GTK4 control center. All system changes are delegated to explicit CLI tools."""
+import shutil
+import subprocess
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, Gtk
+
+
+class GoonCenter(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.goonos.ControlCenter",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.output = None
+
+    def do_activate(self):
+        window = Gtk.ApplicationWindow(application=self, title="Goon OS Control Center")
+        window.set_default_size(820, 620)
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        outer.set_margin_top(18)
+        outer.set_margin_bottom(18)
+        outer.set_margin_start(18)
+        outer.set_margin_end(18)
+
+        title = Gtk.Label(label="Goon OS", xalign=0)
+        title.add_css_class("title-1")
+        subtitle = Gtk.Label(
+            label="System tools • package management • performance • compatibility",
+            xalign=0
+        )
+        subtitle.add_css_class("dim-label")
+        outer.append(title)
+        outer.append(subtitle)
+
+        grid = Gtk.Grid(column_spacing=10, row_spacing=10)
+        actions = [
+            ("System overview", self.show_info),
+            ("Diagnostics", self.show_diagnostics),
+            ("Native packages", lambda *_: self.open_terminal(["goon-pkg"])),
+            ("Debian environment", lambda *_: self.open_terminal(["goon-deb"])),
+            ("CachyOS repositories", lambda *_: self.open_terminal(["goon-cachyos"])),
+            ("Refresh status", self.show_info),
+        ]
+        for index, (label, callback) in enumerate(actions):
+            button = Gtk.Button(label=label)
+            button.set_hexpand(True)
+            button.connect("clicked", callback)
+            grid.attach(button, index % 2, index // 2, 1, 1)
+        outer.append(grid)
+
+        profile_label = Gtk.Label(label="Power profile (reversible)", xalign=0)
+        profile_label.add_css_class("heading")
+        outer.append(profile_label)
+        profiles = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        for profile in ("power-saver", "balanced", "performance"):
+            button = Gtk.Button(label=profile.replace("-", " ").title())
+            button.connect("clicked", self.set_power_profile, profile)
+            profiles.append(button)
+        outer.append(profiles)
+
+        output_label = Gtk.Label(label="Output", xalign=0)
+        output_label.add_css_class("heading")
+        outer.append(output_label)
+        self.output = Gtk.TextView()
+        self.output.set_editable(False)
+        self.output.set_cursor_visible(False)
+        self.output.set_monospace(True)
+        self.output.get_buffer().set_text(
+            "Welcome to Goon OS. Choose a tool above to inspect your system.\n"
+            "Package and repository changes always open in a terminal for review."
+        )
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_vexpand(True)
+        scroller.set_child(self.output)
+        outer.append(scroller)
+
+        footer = Gtk.Label(
+            label="Experimental build • test in a virtual machine before installing",
+            xalign=0
+        )
+        footer.add_css_class("dim-label")
+        outer.append(footer)
+        window.set_child(outer)
+        window.present()
+        self.show_info()
+
+    def write_output(self, text):
+        if self.output is not None:
+            self.output.get_buffer().set_text(text)
+
+    def run_readonly(self, argv):
+        try:
+            result = subprocess.run(argv, text=True, capture_output=True, timeout=20, check=False)
+            output = result.stdout
+            if result.stderr:
+                output += "\n" + result.stderr
+            if result.returncode:
+                output += f"\nCommand exited with status {result.returncode}."
+            self.write_output(output or "(No output)")
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            self.write_output(f"Could not run {' '.join(argv)}: {exc}")
+
+    def show_info(self, *_):
+        self.run_readonly(["goonctl", "info"])
+
+    def show_diagnostics(self, *_):
+        self.run_readonly(["goonctl", "diagnostics"])
+
+    def set_power_profile(self, _button, profile):
+        self.run_readonly(["goonctl", "performance", "set", profile])
+
+    def open_terminal(self, argv):
+        if not shutil.which("konsole"):
+            self.write_output("Konsole is not installed; run this command from a terminal: "
+                              + " ".join(argv))
+            return
+        try:
+            subprocess.Popen(["konsole", "-e", *argv])
+            self.write_output("Opened a terminal for: " + " ".join(argv))
+        except OSError as exc:
+            self.write_output(f"Could not open terminal: {exc}")
+
+
+if __name__ == "__main__":
+    GoonCenter().run(None)
