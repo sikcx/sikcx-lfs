@@ -10,8 +10,8 @@ command -v pacman >/dev/null 2>&1 || die "This script requires an Arch-based sys
 cat <<'EOF'
 Comatozze OS post-install setup
 
-This installs the Comatozze OS desktop package profile onto the current Arch system,
-then installs the Comatozze OS command-line and GTK control-center utilities.
+This installs the Comatozze OS desktop package profile, desktop utilities,
+and the Comatozze OS wallpaper, SDDM background, and Plymouth theme.
 It does not partition disks, change bootloader configuration, or enable
 CachyOS repositories. Review the package list before continuing.
 EOF
@@ -27,6 +27,7 @@ for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-cen
 done
 sudo install -m 0644 "$ROOT/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
 sudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/goon-os/configure-cachyos-repos.sh
+sudo bash "$ROOT/scripts/install-comatozze-artwork.sh"
 
 sudo tee /usr/share/applications/goon-control-center.desktop >/dev/null <<'DESKTOP'
 [Desktop Entry]
@@ -53,5 +54,6 @@ for service in NetworkManager.service sddm.service bluetooth.service cups.servic
     sudo systemctl enable "$service" || printf 'WARNING: could not enable %s\n' "$service" >&2
   fi
 done
-printf '\nComatozze OS desktop packages and utilities are installed.\n'
-printf 'Reboot when ready. Review the kernel boot entries and keep a recovery option.\n'
+printf '\nComatozze OS desktop packages, utilities, and artwork are installed.\n'
+printf 'Plymouth theme files are installed, but initramfs/bootloader splash activation is not changed automatically.\n'
+printf 'Review the kernel boot entries and keep a recovery option before enabling Plymouth.\n'

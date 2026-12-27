@@ -24,6 +24,7 @@ for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-cen
 done
 install -m 0644 "$ROOT/customize/comatozze.css" "$PROFILE/airootfs/usr/share/gtk-4.0/comatozze.css"
 install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/goon-os/configure-cachyos-repos.sh"
+DESTDIR="$PROFILE/airootfs" bash "$ROOT/scripts/install-comatozze-artwork.sh"
 cat > "$PROFILE/airootfs/usr/share/applications/goon-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
@@ -71,7 +72,7 @@ sed -i \
   -e 's/^iso_application=.*/iso_application="Comatozze OS Live"/' \
   "$PROFILE/profiledef.sh"
 echo "Prepared profile: $PROFILE"
-echo "Installed Comatozze OS utilities and desktop launchers into the live overlay."
+echo "Installed Comatozze OS utilities, artwork, and desktop launchers into the live overlay."
 echo "Review the profile before building. Then build explicitly with:"
 printf 'sudo mkarchiso -v -w %q -o %q %q\n' "$OUT/work" "$OUT/iso" "$PROFILE"
 echo "This creates a live ISO only; it does not install or repartition your host."

@@ -1,4 +1,4 @@
-# Goon OS KDE live environment — Arch repository package names
+# Comatozze OS KDE live environment — Arch repository package names
 base
 linux
 linux-lts
@@ -50,6 +50,7 @@ xdg-utils
 xdg-desktop-portal
 xdg-desktop-portal-kde
 breeze-gtk
+plymouth
 pipewire
 pipewire-alsa
 pipewire-pulse
