@@ -35,3 +35,13 @@ The output directory must not already exist and is retained after a successful r
 - The manifest explicitly records that no host block devices were touched and no VM was started.
 
 These fixtures are infrastructure for a later QEMU integration harness. They do not prove that the installer works. Before a real backend is introduced, add VM tests that verify partition tables, filesystem UUIDs, bootloader installation, first boot, interruption handling, and recovery against disposable images only.
+
+## Verify fixtures
+
+After retaining a fixture directory, verify its manifest, metadata hashes, image paths, qcow2 format, virtual capacities, and QEMU integrity checks:
+
+```bash
+python3 scripts/verify-comatozze-vm-lab.py /tmp/comatozze-vm-fixtures/manifest.json
+```
+
+The verifier rejects duplicate JSON keys, unexpected or duplicate scenarios, altered metadata, symlinked fixtures, path substitutions, and QEMU integrity failures. It is read-only and does not launch a VM.
