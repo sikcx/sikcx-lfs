@@ -16,7 +16,7 @@ The VM lab creates disposable qcow2 fixtures for future installer integration te
 bash scripts/comatozze-vm-lab.sh --keep
 ```
 
-The command creates five independently named images for UEFI, BIOS, interrupted-install, and recovery test scenarios, validates each image with `qemu-img check`, and writes a JSON manifest with image metadata hashes. By default it uses a temporary directory and removes it on exit.
+The command creates five independently named images for UEFI, BIOS, interrupted-install, and recovery test scenarios, validates each image with `qemu-img check`, and writes a JSON manifest with image metadata hashes. By default it uses a temporary directory and removes it on exit. Pass `--keep` to retain a temporary directory; an explicitly supplied `--output` directory is retained automatically after success.
 
 To choose a new output directory:
 
@@ -24,7 +24,7 @@ To choose a new output directory:
 bash scripts/comatozze-vm-lab.sh --output /tmp/comatozze-vm-fixtures --keep --disk-size 8G
 ```
 
-The output directory must not already exist. The requested size is the virtual capacity; qcow2 images are sparse and initially consume much less physical storage.
+The output directory must not already exist and is retained after a successful run. If fixture creation fails, the partial directory is removed. The requested size is the virtual capacity; qcow2 images are sparse and initially consume much less physical storage.
 
 ## Safety boundary
 
