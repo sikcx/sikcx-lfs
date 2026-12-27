@@ -49,6 +49,16 @@ class InstallerPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(PlanError, "read-only"):
             build_plan(fixture(ro=True), "/dev/vda")
 
+    def test_string_boolean_flags_are_normalized(self):
+        for field in ("rm", "ro"):
+            with self.subTest(field=field):
+                with self.assertRaises(PlanError):
+                    build_plan(fixture(**{field: "true"}), "/dev/vda")
+
+    def test_noncanonical_device_path_is_rejected(self):
+        with self.assertRaisesRegex(PlanError, "canonical"):
+            build_plan(fixture(path="/dev/../sda"), "/dev/../sda")
+
     def test_small_disk_is_rejected(self):
         with self.assertRaisesRegex(PlanError, "20 GiB"):
             build_plan(fixture(size=MINIMUM_BYTES - 1), "/dev/vda")
