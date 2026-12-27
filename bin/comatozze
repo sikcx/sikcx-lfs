@@ -160,7 +160,10 @@ UNIT
     need rsync; [[ -f "$cfg" && ! -L "$cfg" && -r "$cfg" ]] || die "No target configured; run comatozze backup schedule first."
     dest="$(<"$cfg")"; [[ -d "$dest" && -w "$dest" ]] || die "Backup destination unavailable."
     [[ "$dest" != "$HOME" && "$dest" != "$HOME/"* ]] || die "Refusing destination inside home."
-    stamp="$(date -u +%Y%m%dT%H%M%SZ)"; root="$dest/comatozze-home-backups"; mkdir -p "$root"
+    stamp="$(date -u +%Y%m%dT%H%M%SZ)"; root="$dest/comatozze-home-backups"
+    [[ ! -L "$root" ]] || die "Refusing a symlinked backup snapshot directory."
+    mkdir -p "$root"
+    root="$(realpath -e -- "$root")"
     target="$root/$stamp"; [[ ! -e "$target" ]] || die "Snapshot already exists."
     args=(-a --exclude=.cache/ --exclude=.ssh/ --exclude=.gnupg/ --exclude=.pki/ --exclude=.local/share/keyrings/ --exclude='*/Cache/' --exclude='*/cache/')
     if [[ -L "$root/latest" && -d "$root/latest" ]]; then
@@ -172,7 +175,7 @@ UNIT
     fi
     mkdir "$target"
     if ! rsync "${args[@]}" "$HOME/" "$target/"; then rm -rf -- "$target"; die "Backup sync failed; incomplete snapshot removed."; fi
-    latest_tmp="$root/latest.new.$stamp.$(printf '%s' "$")"
+    latest_tmp="$root/latest.new.$(date +%s%N)"
     ln -s "$stamp" "$latest_tmp"; mv -Tf "$latest_tmp" "$root/latest"
     echo "Comatozze backup complete: $target" ;;
    unschedule)
