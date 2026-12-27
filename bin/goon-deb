@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+NAME="${GOON_DEBIAN_CONTAINER:-goon-debian}"
+IMAGE="${GOON_DEBIAN_IMAGE:-docker.io/library/debian:stable-slim}"
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+need_podman() { command -v podman >/dev/null 2>&1 || die "Podman is required. Install it with your system package manager."; }
+usage() {
+  cat <<'EOF'
+Goon OS isolated Debian compatibility environment (rootless Podman)
+
+  goon-deb create             Create Debian container (no host bind mounts)
+  goon-deb start              Start the container
+  goon-deb stop               Stop the container
+  goon-deb status             Show container status
+  goon-deb shell              Open a root shell inside the container
+  goon-deb apt-get ARGS...    Run apt-get inside the container
+  goon-deb install PACKAGE... Update indexes, then install packages inside it
+  goon-deb export FILE.tar    Export the container filesystem
+  goon-deb reset              Delete the container after explicit confirmation
+
+The Debian root has its own filesystem and dpkg database. It is not the host.
+No host directories or devices are mounted into this container by this helper.
+EOF
+}
+[[ $EUID -ne 0 ]] || die "Run rootless Podman as your normal user; do not run this helper as root."
+need_podman
+cmd="${1:-help}"
+[[ $# -gt 0 ]] && shift || true
+exists() { podman container exists "$NAME"; }
+running() { [[ "$(podman inspect --format '{{.State.Running}}' "$NAME" 2>/dev/null || true)" == "true" ]]; }
+exec_deb() { podman exec --user 0 "$NAME" "$@"; }
+
+case "$cmd" in
+  help|-h|--help) usage ;;
+  create)
+    if exists; then die "Container $NAME already exists."; fi
+    podman run --detach --name "$NAME" --hostname goon-debian --pids-limit 256 --security-opt=no-new-privileges "$IMAGE" sleep infinity
+    printf 'Created %s from %s. No host directories were mounted.\n' "$NAME" "$IMAGE"
+    ;;
+  start)
+    exists || die "No Debian container. Run: goon-deb create"
+    podman start "$NAME"
+    ;;
+  stop)
+    exists || die "No Debian container."
+    podman stop "$NAME"
+    ;;
+  status)
+    if exists; then podman ps --all --filter "name=^$NAME$"; else echo "Debian container has not been created."; fi
+    ;;
+  shell)
+    exists || die "No Debian container. Run: goon-deb create"
+    running || podman start "$NAME" >/dev/null
+    podman exec --interactive --tty --user 0 "$NAME" /bin/bash
+    ;;
+  apt-get)
+    [[ $# -gt 0 ]] || die "Usage: goon-deb apt-get ARGS..."
+    exists || die "No Debian container. Run: goon-deb create"
+    running || podman start "$NAME" >/dev/null
+    exec_deb apt-get "$@"
+    ;;
+  install)
+    [[ $# -gt 0 ]] || die "Usage: goon-deb install PACKAGE..."
+    exists || die "No Debian container. Run: goon-deb create"
+    running || podman start "$NAME" >/dev/null
+    exec_deb apt-get update
+    exec_deb apt-get install --yes --no-install-recommends "$@"
+    ;;
+  export)
+    [[ $# -eq 1 ]] || die "Usage: goon-deb export FILE.tar"
+    exists || die "No Debian container."
+    [[ ! -e "$1" ]] || die "Refusing to overwrite existing file: $1"
+    podman export "$NAME" --output "$1"
+    ;;
+  reset)
+    exists || die "No Debian container."
+    printf 'This permanently deletes the Debian compatibility container %s.\n' "$NAME"
+    read -r -p "Type DELETE to confirm: " answer
+    [[ "$answer" == "DELETE" ]] || die "Reset cancelled."
+    podman rm --force "$NAME"
+    ;;
+  *) usage; die "Unknown command: $cmd" ;;
+esac
