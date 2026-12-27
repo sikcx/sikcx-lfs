@@ -21,10 +21,12 @@ jobs:
           bash -n tests/test-comatozze-identity.sh
           bash -n tests/test-comatozze-status.sh
           bash -n bin/*
-          python -m py_compile bin/comatozze-center bin/comatozze-software bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor bin/comatozze-driver bin/comatozze-gaming bin/comatozze-theme bin/comatozze-security bin/comatozze-storage bin/comatozze-audio bin/comatozze-bluetooth bin/comatozze-display bin/comatozze-boot bin/comatozze-logs
+          python -m py_compile bin/comatozze-center bin/comatozze-software bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor bin/comatozze-driver bin/comatozze-gaming bin/comatozze-theme bin/comatozze-security bin/comatozze-storage bin/comatozze-audio bin/comatozze-bluetooth bin/comatozze-display bin/comatozze-boot bin/comatozze-logs bin/comatozze-recovery
           bash -n tests/*.sh
       - name: Test Comatozze release manifest validation
         run: bash tests/test-comatozze-release-manifest.sh
+      - name: Test Comatozze Recovery Center
+        run: bash tests/test-comatozze-recovery.sh
       - name: Test Comatozze backup verification
         run: bash tests/test-comatozze-backup-verify.sh
       - name: Test Comatozze Software Center
