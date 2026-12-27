@@ -61,8 +61,8 @@ DESKTOP
 cat > "$PROFILE/airootfs/usr/share/applications/comatozze-installer.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Comatozze OS Installer (Experimental)
-Comment=Hardware and storage preflight, then experimental Archinstall handoff
+Name=Comatozze OS Installer (Preview)
+Comment=Graphical drive inspection and read-only installation plan
 Exec=comatozze-installer
 Icon=system-software-install
 Terminal=false
