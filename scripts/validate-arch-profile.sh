@@ -17,5 +17,5 @@ duplicates="$(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES" | sort | uniq -d || tr
 for required in base linux linux-lts linux-firmware networkmanager plasma-desktop sddm base-devel python python-gobject gtk4 podman archinstall rsync; do
   grep -Fxq "$required" "$PACKAGES" || fail "Required live-image package missing: $required"
 done
-echo "Archiso package list and Goon OS utility scripts passed static checks."
+echo "Archiso package list and Comatozze OS utility scripts passed static checks."
 echo "This is not a package-resolution, ISO-build, or boot test."
