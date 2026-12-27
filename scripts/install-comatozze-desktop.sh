@@ -22,7 +22,7 @@ mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES")
 sudo pacman -Syu --needed "${packages[@]}"
 
 sudo install -d /usr/share/gtk-4.0 /usr/local/bin /usr/local/lib/comatozze /usr/share/applications
-for tool in comatozze-pkg comatozze-deb comatozzectl comatozze-doctor comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze; do
+for tool in comatozze-pkg comatozze-deb comatozzectl comatozze-doctor comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze; do
   sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
 done
 sudo ln -sfn comatozze-detect-cpu-tier /usr/local/bin/comatozze-cpu-tier
@@ -65,11 +65,21 @@ printf '\nComatozze OS desktop packages, utilities, and artwork are installed.\n
 printf 'Plymouth theme files are installed, but initramfs/bootloader splash activation is not changed automatically.\n'
 printf 'Review the kernel boot entries and keep a recovery option before enabling Plymouth.\n'
 
+sudo tee /usr/share/applications/comatozze-hardware.desktop >/dev/null <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Comatozze Hardware Center
+Comment=Read-only CPU, memory, graphics, storage, network and power inventory
+Exec=comatozze-hardware
+Icon=computer
+Terminal=false
+Categories=System;Monitor;
+DESKTOP
 sudo tee /usr/share/applications/comatozze-installer.desktop >/dev/null <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Comatozze OS Installer (Experimental)
-Comment=Hardware and storage preflight, then experimental Archinstall handoff
+Name=Comatozze OS Installer (Preview)
+Comment=Graphical drive inspection and read-only installation plan
 Exec=comatozze-installer
 Icon=system-software-install
 Terminal=false
