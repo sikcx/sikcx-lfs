@@ -88,6 +88,7 @@ class ComatozzeCenter(Gtk.Application):
             ("Comatozze Update Center", lambda *_: self.open_terminal(["comatozze", "update", "--check"])),
             ("Kernel information", lambda *_: self.open_terminal(["comatozze", "kernels"])),
             ("Backup scheduling", lambda *_: self.open_terminal(["comatozze", "backup"])),
+            ("Recovery Center", lambda *_: self.open_gui(["comatozze-recovery"])),
             ("Recovery inspection", lambda *_: self.open_terminal(["comatozze", "recovery", "inspect"])),
             ("Create support report", lambda *_: self.open_terminal(["comatozze", "support-bundle"])),
         ]
@@ -179,6 +180,16 @@ class ComatozzeCenter(Gtk.Application):
 
     def set_power_profile(self, _button, profile):
         self.run_readonly(["comatozze", "performance", "set", profile])
+
+    def open_gui(self, argv):
+        if not shutil.which(argv[0]):
+            self.write_output("Command is not installed: " + argv[0])
+            return
+        try:
+            subprocess.Popen(argv)
+            self.write_output("Opened: " + " ".join(argv))
+        except OSError as exc:
+            self.write_output(f"Could not open application: {exc}")
 
     def open_terminal(self, argv):
         if not shutil.which("konsole"):
