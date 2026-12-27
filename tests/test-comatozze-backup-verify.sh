@@ -13,7 +13,15 @@ output="$("$ROOT/bin/comatozze-migrate" verify "$backup")"
 grep -q 'verification: PASS' <<<"$output"
 printf 'corruption' >> "$backup/home-data.tar.gz"
 if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
-  echo 'Corrupted archive unexpectedly passed verification' >&2
+  echo 'Checksum-corrupted archive unexpectedly passed verification' >&2
+  exit 1
+fi
+
+# Re-sign the modified bytes in the test manifest: verification must still
+# reject an archive whose checksum is valid but whose gzip/tar stream is broken.
+(cd "$backup" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
+  echo 'Unreadable archive with matching checksum unexpectedly passed verification' >&2
   exit 1
 fi
 echo 'Comatozze backup verification tests passed.'
