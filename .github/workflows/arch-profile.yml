@@ -26,6 +26,9 @@ jobs:
           bash -n scripts/configure-comatozze-plymouth-profile.sh
           bash -n tests/test-comatozze-plymouth-profile.sh
           bash -n tests/test-comatozze-artwork.sh
+          bash -n bin/comatozze
+          bash -n bin/comatozze-doctor
+          bash -n tests/test-comatozze-toolkit.sh
           bash -n bin/goon-pkg
           bash -n bin/goon-deb
           bash -n bin/goonctl
@@ -53,5 +56,7 @@ jobs:
         run: bash tests/test-goon-tools.sh
       - name: Test CachyOS configurator in isolated temporary paths
         run: bash tests/test-cachyos-configurator.sh
+      - name: Test Comatozze system toolkit
+        run: bash tests/test-comatozze-toolkit.sh
       - name: Test CachyOS migration backup and staged restore
         run: bash tests/test-migration.sh
