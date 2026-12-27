@@ -22,6 +22,8 @@ curl
 openssh
 base-devel
 python
+python-gobject
+gtk4
 procps-ng
 podman
 passt
