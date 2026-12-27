@@ -48,6 +48,7 @@ jobs:
           bash -n tests/test-comatozze-maintenance.sh
           bash -n tests/test-comatozze-first-boot.sh
           bash -n tests/test-comatozze-network.sh
+          bash -n tests/test-comatozze-desktop.sh
           bash -n bin/comatozze-migrate
           bash -n tests/test-migration.sh
           bash -n scripts/install-comatozze-desktop.sh
