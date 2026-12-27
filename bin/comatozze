@@ -14,21 +14,21 @@ Comatozze OS system toolkit
   comatozze recovery inspect
 EOF
 }
-cmd="\${1:-help}"; [[ $# -eq 0 ]] || shift
+cmd="${1:-help}"; [[ $# -eq 0 ]] || shift
 case "$cmd" in
  help|-h|--help) usage ;;
  info)
-  echo "Comatozze OS"; [[ -r /etc/os-release ]] && . /etc/os-release && echo "OS: \${PRETTY_NAME:-unknown}"
+  echo "Comatozze OS"; [[ -r /etc/os-release ]] && . /etc/os-release && echo "OS: ${PRETTY_NAME:-unknown}"
   echo "Kernel: $(uname -r)"; echo "Architecture: $(uname -m)"
   command -v free >/dev/null && free -h || true ;;
  doctor)
   [[ -x "$D/comatozze-doctor" ]] || die "Comatozze Doctor is not installed."
   exec "$D/comatozze-doctor" ;;
  update)
-  need pacman; need sudo; mode="\${1:---check}"
+  need pacman; need sudo; mode="${1:---check}"
   [[ $# -le 1 ]] || die "Usage: comatozze update [--check|--apply]"
   case "$mode" in
-   --check) echo "Comatozze update preview (no changes):"; pacman -Sy; pacman -Qu || true ;;
+   --check) echo "Comatozze update preview (no changes):"; pacman -Qu || true ;;
    --apply) read -r -p "Type COMATOZZE-UPDATE to run a full system upgrade: " answer
     [[ "$answer" == COMATOZZE-UPDATE ]] || die "Cancelled."
     sudo pacman -Syu ;;
@@ -41,13 +41,13 @@ case "$cmd" in
   command -v bootctl >/dev/null && bootctl status --no-pager 2>&1 | sed -n '1,20p' || true
   echo "Inspection only: Comatozze will not remove kernels or alter boot entries." ;;
  backup)
-  sub="\${1:-help}"; [[ $# -eq 0 ]] || shift
-  cfg="\${XDG_CONFIG_HOME:-$HOME/.config}/comatozze/backup-target"
-  units="\${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  sub="${1:-help}"; [[ $# -eq 0 ]] || shift
+  cfg="${XDG_CONFIG_HOME:-$HOME/.config}/comatozze/backup-target"
+  units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
   case "$sub" in
    schedule)
     [[ $# -ge 1 && $# -le 2 ]] || die "Usage: comatozze backup schedule DESTINATION [daily|weekly]"
-    need rsync; need systemctl; dest="$(realpath -m -- "$1")"; cadence="\${2:-daily}"
+    need rsync; need systemctl; dest="$(realpath -m -- "$1")"; cadence="${2:-daily}"
     [[ "$cadence" == daily || "$cadence" == weekly ]] || die "Cadence must be daily or weekly."
     [[ "$dest" != "$HOME" && "$dest" != "$HOME/"* ]] || die "Destination must be outside home."
     mkdir -p "$(dirname "$cfg")" "$units" "$dest"; [[ -w "$dest" ]] || die "Destination is not writable."
@@ -79,7 +79,7 @@ UNIT
     target="$root/$stamp"; [[ ! -e "$target" ]] || die "Snapshot already exists."
     args=(-a --exclude=.cache/ --exclude=.ssh/ --exclude=.gnupg/ --exclude=.pki/ --exclude=.local/share/keyrings/ --exclude='*/Cache/' --exclude='*/cache/')
     if [[ -L "$root/latest" && -d "$root/latest" ]]; then args+=(--link-dest="$(readlink -f "$root/latest")"); fi
-    mkdir "$target"; rsync "\${args[@]}" "$HOME/" "$target/"
+    mkdir "$target"; rsync "${args[@]}" "$HOME/" "$target/"
     ln -s "$stamp" "$root/latest.new"; mv -Tf "$root/latest.new" "$root/latest"
     echo "Comatozze backup complete: $target" ;;
    unschedule)
@@ -89,7 +89,7 @@ UNIT
    *) die "Usage: comatozze backup schedule DESTINATION [daily|weekly] | run | unschedule" ;;
   esac ;;
  recovery)
-  [[ "\${1:-}" == inspect && $# -eq 1 ]] || die "Usage: comatozze recovery inspect"
+  [[ "${1:-}" == inspect && $# -eq 1 ]] || die "Usage: comatozze recovery inspect"
   echo "Comatozze recovery inspection (read-only)"
   findmnt -no SOURCE,FSTYPE,OPTIONS / 2>/dev/null || true
   if command -v snapper >/dev/null; then snapper list-configs 2>&1 || true; snapper list 2>&1 | tail -n 18 || true; fi
