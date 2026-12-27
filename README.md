@@ -8,7 +8,15 @@ Comatozze OS is an independent project. The original Linux From Scratch experime
 
 ## Build the live image
 
-Build from an Arch Linux or CachyOS host with archiso installed:
+Build from an Arch Linux or CachyOS host with archiso installed. Review the package list and profile before building:
+
+~~~
+bash scripts/build-comatozze-iso.sh
+~~~
+
+The driver runs preflight checks, validates package names against the local pacman sync databases, prepares or audits `out/profile`, then invokes `mkarchiso` through sudo. It writes an ISO, SHA-256 checksum, and release manifest under `out/iso`. If your sync databases are unavailable or you deliberately need to skip package resolution, use `--skip-package-check` and review the package list yourself.
+
+For manual control, the individual steps remain available:
 
 ~~~
 bash scripts/check-arch-host.sh
@@ -19,7 +27,7 @@ bash scripts/audit-archiso-profile.sh
 sudo mkarchiso -v -w out/work -o out/iso out/profile
 ~~~
 
-Review out/profile before building. Boot-test the ISO in a disposable VM.
+Review `out/profile` before building. A successful ISO build does not prove that the image boots; test UEFI and BIOS modes in a disposable VM.
 
 ## Included Comatozze OS utilities
 
@@ -37,9 +45,15 @@ Review out/profile before building. Boot-test the ISO in a disposable VM.
 
 The current prototype uses a two-stage process:
 1. Boot the live ISO and use the experimental Archinstall launcher only in a disposable VM.
-2. After installing and booting into the Arch system, clone this branch and run scripts/install-goon-desktop.sh after reviewing the package list. For example:\n\n~~~\ngit clone --branch cachyos-inspired https://github.com/sikcx/sikcx-lfs.git goon-os\ncd goon-os\nbash scripts/install-goon-desktop.sh\n~~~
+2. After installing and booting into the Arch system, clone this branch and run scripts/install-goon-desktop.sh after reviewing the package list. For example:
 
-This flow has not been VM-tested. It does not yet configure a custom Goon bootloader layout or provide a graphical disk installer.
+~~~
+git clone --branch cachyos-inspired https://github.com/sikcx/sikcx-lfs.git comatozze-os
+cd comatozze-os
+bash scripts/install-goon-desktop.sh
+~~~
+
+This flow has not been VM-tested. It does not yet configure a custom Comatozze bootloader layout or provide a graphical disk installer.
 
 ## CachyOS migration and backup
 
@@ -57,7 +71,7 @@ goon-migrate restore /path/to/goon-migration-DATE
 goon-migrate packages /path/to/goon-migration-DATE
 ~~~
 
-Restore extracts to ~/.local/share/goon-migration first. After inspecting staged files, optional --merge copies files that do not already exist. Native package installation requires a separate --apply and typed confirmation. Foreign/AUR packages include saved version metadata, any matching pacman-cache package archives, and available PKGBUILD/.SRCINFO/install/patch files from yay or paru caches. Preview them with `goon-migrate foreign /path/to/goon-migration-DATE`; cached archives can be installed only with `--apply-archives` and typed confirmation. Build recipes are never executed automatically and must be inspected as untrusted code.
+Restore extracts to ~/.local/share/goon-migration first. After inspecting staged files, optional --merge copies files that do not already exist. Native package installation requires a separate --apply and typed confirmation. Foreign/AUR packages include saved version metadata, any matching pacman-cache package archives, and available PKGBUILD/.SRCINFO/install/patch files from yay or paru caches. Preview them with goon-migrate foreign /path/to/goon-migration-DATE; cached archives can be installed only with --apply-archives and typed confirmation. Build recipes are never executed automatically and must be inspected as untrusted code.
 
 The backup intentionally excludes browser profiles, credentials, SSH keys, hidden app profiles, /etc, bootloader configuration, kernel modules, package databases and raw disk images. It is a selective migration backup, not a complete system image. Recreate hardware-specific settings on the new install rather than copying CachyOS boot and driver configuration.
 
@@ -79,11 +93,11 @@ The backup intentionally excludes browser profiles, credentials, SSH keys, hidde
 
 ## Still outstanding
 
-- A Goon-specific graphical installer with tested disk layouts, encryption, bootloader, and recovery.
+- A Comatozze-specific graphical installer with tested disk layouts, encryption, bootloader, and recovery.
 - Successful package resolution, ISO build, VM boot tests, and release artifacts.
 - CachyOS kernel integration and tested bootloader fallback entries.
 - Actual CPU-optimized package builds; detection and guarded repo selection are implemented, not custom compilation.
-- Goon-owned signed package repositories and reproducible build infrastructure.
+- Comatozze-owned signed package repositories and reproducible build infrastructure.
 - Tested upgrade, rollback, and recovery workflows.
 
 ## Original LFS work
