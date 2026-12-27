@@ -19,7 +19,7 @@ cp -a "$SOURCE_PROFILE" "$PROFILE"
 [[ -f "$PROFILE/profiledef.sh" && -f "$PROFILE/pacman.conf" ]] || { echo "Installed releng profile is missing expected files." >&2; exit 1; }
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
 install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/comatozze" "$PROFILE/airootfs/usr/share/applications"
-for tool in comatozze-install-plan comatozze comatozze-doctor comatozze-pkg comatozze-deb comatozzectl comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot; do
+for tool in comatozze-install-plan comatozze comatozze-doctor comatozze-pkg comatozze-deb comatozzectl comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network; do
   install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
 done
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
@@ -121,4 +121,15 @@ Exec=comatozze-first-boot
 Icon=preferences-system
 Terminal=false
 Categories=System;Settings;
+DESKTOP
+
+cat > "$PROFILE/airootfs/usr/share/applications/comatozze-network.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Comatozze Network Center
+Comment=Read-only connection and DNS diagnostics
+Exec=comatozze-network
+Icon=network-wired
+Terminal=false
+Categories=System;Monitor;
 DESKTOP
