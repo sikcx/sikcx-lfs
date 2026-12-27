@@ -59,4 +59,31 @@ if "$ROOT/scripts/verify-release-manifest.sh" "$tmp/manifest.json" --allow-unsig
   echo 'Mismatched signature filename unexpectedly passed validation' >&2; exit 1
 fi
 
+
+# Duplicate package names and mismatched signature metadata are rejected.
+python3 - "$tmp/manifest.json" "$ROOT" <<'PY'
+import hashlib,json,pathlib,sys
+p=pathlib.Path(sys.argv[1]); root=pathlib.Path(sys.argv[2]); d=json.loads(p.read_text())
+profile=root/"iso/packages.x86_64"
+packages=[x.strip() for x in profile.read_text().splitlines() if x.strip() and not x.lstrip().startswith("#")]
+d["package_profile"]["packages"]=packages+[packages[0]]
+d["package_profile"]["sha256"]=hashlib.sha256(profile.read_bytes()).hexdigest()
+p.write_text(json.dumps(d))
+PY
+if "$ROOT/scripts/verify-release-manifest.sh" "$tmp/manifest.json" --allow-unsigned >/dev/null 2>&1; then
+  echo 'Duplicate package names unexpectedly passed validation' >&2; exit 1
+fi
+python3 - "$tmp/manifest.json" "$ROOT" <<'PY'
+import hashlib,json,pathlib,sys
+p=pathlib.Path(sys.argv[1]); root=pathlib.Path(sys.argv[2]); d=json.loads(p.read_text())
+profile=root/"iso/packages.x86_64"
+d["package_profile"]["packages"]=[x.strip() for x in profile.read_text().splitlines() if x.strip() and not x.lstrip().startswith("#")]
+d["package_profile"]["sha256"]=hashlib.sha256(profile.read_bytes()).hexdigest()
+d["signature"]["file"]="wrong-name.minisig"
+p.write_text(json.dumps(d))
+PY
+if "$ROOT/scripts/verify-release-manifest.sh" "$tmp/manifest.json" --allow-unsigned >/dev/null 2>&1; then
+  echo 'Mismatched signature filename unexpectedly passed validation' >&2; exit 1
+fi
+
 echo 'Comatozze release manifest validation tests passed.'
