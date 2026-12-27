@@ -1,0 +1,86 @@
+# Comatozze OS — standalone installation and update architecture
+
+Status: architecture specification for the next implementation phase. The current image is a live Archiso prototype; it is not yet a complete installer or a distributable, signed OS release.
+
+## Product contract
+
+Comatozze OS is a standalone, installable operating system. The supported installation target is a clean, user-selected drive. The installer must create the target system from the Comatozze live environment; users must not need to install Arch/CachyOS first, clone this source repository into the installed system, or run a post-install desktop conversion script.
+
+The installer must never silently select a disk, repartition a disk, or format a filesystem. It must show the exact target device, model, capacity, existing partitions, selected filesystem, and all destructive operations before requiring a deliberate confirmation. Development and automated tests use disposable VM disks only.
+
+## System layers
+
+1. **Live environment:** boots from the Comatozze ISO, starts networking and the desktop, and provides the installer.
+2. **Installer:** validates firmware, storage, memory, network, and target layout; creates filesystems; installs the base system and Comatozze package groups; configures users, initramfs, bootloader, and first boot.
+3. **Installed base:** owns /etc/os-release, package repository configuration, kernel choices, initramfs hooks, boot entries, system services, and Comatozze defaults.
+4. **Package layer:** pacman/libalpm is the only owner of host packages. Comatozze packages are distributed through signed pacman repositories. AUR packages remain community-maintained and clearly distinguished.
+5. **Release layer:** GitHub hosts source, release notes, build metadata, and release-channel metadata. The GitHub source checkout is not copied over the live operating system.
+6. **Recovery layer:** installation records the selected filesystem and boot configuration; supported snapshot/rollback integration is added only after it is tested end-to-end.
+
+## Installer requirements
+
+The graphical installer is a separate application, not an Archinstall handoff. It must provide:
+
+- UEFI support as the initial required firmware target; legacy BIOS support is a separate, explicit test target.
+- Clean-drive installation as the default documented workflow.
+- Explicit disk selection and a destructive-operation summary.
+- GPT partition layout with an EFI System Partition and a Linux root filesystem; optional separate home and swap choices must be documented.
+- Btrfs subvolume layout only when the snapshot and rollback design is implemented and tested; otherwise use a simple supported filesystem layout.
+- Optional full-disk encryption with recovery-key guidance and a tested boot flow.
+- Network and mirror preflight, package signature verification, and installation logs.
+- Bootloader installation, initramfs generation, fallback kernel entry, and boot-entry verification.
+- User creation, locale, timezone, keyboard, hostname, and first-boot setup.
+- A final summary and a clear failure path that does not pretend a partial installation succeeded.
+
+No installer implementation may run destructive disk operations during CI. Installer tests must use loopback-backed or virtual disks created specifically for tests, never host disks.
+
+## Update model
+
+There are two separate update paths:
+
+### System updates
+
+The installed OS is updated through pacman and signed Comatozze package repositories. The command is:
+
+    comatozze update --check
+    comatozze update --apply
+
+- Check reports updates using the configured repository metadata.
+- Apply performs a complete supported system upgrade with pacman, including dependency and package hooks.
+- The system package database remains exclusively managed by pacman.
+- Kernel and initramfs package hooks perform their documented update work; boot entries retain a tested fallback.
+- A package transaction is not reported as successful unless pacman exits successfully.
+- Rollback is not advertised until the filesystem snapshot and boot recovery path is tested.
+
+### Project and release information
+
+GitHub is the source for release notes, source commits, build records, and release-channel metadata. It is not a privileged file-copy mechanism. The OS updater must never clone a development branch and overwrite /usr, /etc, boot files, or package-owned paths.
+
+Release metadata must include at least: release version, channel, architecture, source commit, build identifier, artifact names, SHA-256 digests, and signing-key identity. Release metadata and package repositories must be authenticated. A checksum alone detects corruption but does not establish publisher authenticity. Production releases require detached signatures verified against a Comatozze public key shipped in the installed OS.
+
+A release is eligible for stable only after package signatures, ISO checksum/signature, clean-drive installation, first boot, full upgrade, fallback boot, and recovery tests pass.
+
+## Package and release infrastructure
+
+- Pacman/ALPM is the only host package manager.
+- Comatozze core packages are built as native Arch packages and published to a signed repository.
+- Repository databases and packages are signed; package signing keys are managed offline and never committed to Git.
+- GitHub Actions may validate source and build artifacts, but signing secrets are not stored in repository files or ordinary CI logs.
+- Separate testing and stable channels prevent untested commits from becoming normal system updates.
+- A release manifest is generated from the exact ISO and package set that was built; it is not hand-edited to claim tests that did not run.
+
+## Current implementation boundary
+
+The current branch contains an Archiso live-profile prototype and utilities. It still uses an experimental Archinstall handoff, has no complete Comatozze graphical installer, has no Comatozze-owned signed package repository, and has no tested system rollback. The existing comatozze update command delegates to pacman; it is the correct foundation for system package updates. The old GitHub source-copy updater is not an OS updater and must not be presented as one.
+
+## Required release gates
+
+1. Build the ISO in a pinned Arch/archiso environment.
+2. Boot UEFI live media in a disposable VM.
+3. Install to a disposable clean virtual disk.
+4. Boot the installed system without the source repository present.
+5. Verify desktop, networking, audio, storage, users, and services.
+6. Verify signed repository metadata and a complete system upgrade.
+7. Verify kernel update, fallback boot, and recovery from a failed boot.
+8. Verify release artifact checksums and signatures.
+9. Publish only the channel whose full test matrix passed.
