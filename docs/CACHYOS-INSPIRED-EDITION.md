@@ -4,37 +4,32 @@ Goon OS is an independent Arch-based distribution aiming for a familiar, perform
 
 ## Product target
 
-The first release should feel like a polished performance-oriented Arch desktop:
-
 - Arch rolling-release base and Archiso reproducible image build.
-- KDE Plasma on Wayland as the default desktop, with a clean Goon OS theme and sensible defaults.
-- CachyOS repository integration as an optional, explicitly tested layer. Pin signing keys and repository configuration; never blindly pipe remote scripts into a root shell.
-- Kernel choices exposed in the installer and settings app: stable distro kernel, CachyOS kernel where compatible, and LTS fallback. Keep at least one known-good boot entry.
-- CPU capability detection that selects only binaries supported by the machine. Keep a generic x86-64 fallback; never assume x86-64-v3/v4 or a particular vendor.
-- Performance profiles that are measurable, reversible, and conservative by default. No opaque sysctl/tuning bundles.
-- Btrfs + snapshot/rollback support as an installer option, with clear warnings and a recovery path.
-- Hardware detection and driver guidance for Intel, AMD, and NVIDIA, without replacing working drivers automatically.
-- A welcome/control-center app for updates, mirrors, kernels, snapshots, drivers, gaming tools, and troubleshooting.
-- A graphical installer with filesystem, encryption, bootloader, desktop, and kernel choices; also retain a documented CLI install path.
-- Native pacman/ALPM on the host, a reviewed Goon recipe helper with a yay-like workflow, and APT/dpkg only inside a managed Debian compatibility root.
+- KDE Plasma desktop with Goon OS utilities and sensible defaults.
+- Optional CachyOS optimized repositories selected only after CPU capability checks and explicit trust review.
+- Generic Arch kernel plus Linux LTS fallback; CachyOS kernel variants remain future work.
+- Reversible power profiles rather than opaque tuning bundles.
+- A Goon control-center application for diagnostics, package tools, and power profiles.
+- A safe installer path with explicit disk-selection warnings; graphical installation remains future work.
+- Native pacman/ALPM on the host, an AUR-style helper that reviews recipes before unprivileged builds, and APT/dpkg only inside an isolated rootless Debian container.
 
 ## Package-manager boundaries
 
 | Command | Scope |
 |---|---|
 | pacman | Native host packages and the only owner of the host package database |
-| yay-like helper | Build and install reviewed community recipes through ALPM |
-| apt / dpkg | Isolated Debian root only; never install into the host root |
+| goon-pkg | Native pacman front end and reviewed AUR source builds |
+| apt / dpkg | Isolated Debian Podman container only; never install into the host root |
 
-The APT compatibility root must have its own filesystem/root path, package database, lifecycle commands, and clear file-sharing boundaries. Do not pretend that apt and pacman can safely co-own the same host files.
+The Debian container has its own filesystem and dpkg database. Do not share host system directories or package databases.
 
 ## Performance and reliability policy
 
 1. Prefer upstream-supported features and measured changes over marketing flags.
-2. Build generic packages for broad compatibility; publish optimized CPU tiers only after runtime capability checks and CI coverage.
-3. Never ship a CPU-specific binary as the only build.
-4. Keep a fallback kernel and boot entry.
-5. Make tuning profiles opt-in, documented, reversible, and benchmarked against a baseline.
+2. Keep generic x86-64 packages as the mandatory fallback.
+3. Select optimized repositories only after runtime CPU feature checks.
+4. Keep a fallback kernel and boot entry; verify actual boot behavior before release.
+5. Make power tuning opt-in, documented, reversible, and benchmarked against a baseline.
 6. Use signed packages, reproducible build metadata where practical, staged repository promotion, and rollback on failed updates.
 7. Run image, package, boot, installer, and upgrade tests in disposable virtual machines before recommending installation on real hardware.
 
@@ -42,53 +37,64 @@ The APT compatibility root must have its own filesystem/root path, package datab
 
 ### Phase 1 — Bootable live image
 - [x] Archiso profile generator based on the installed releng profile.
-- [x] Initial KDE-oriented package selection and Goon OS ISO identity.
-- [ ] Build the ISO in CI or a controlled Arch build environment.
+- [x] KDE package selection, generic kernel and Linux LTS fallback packages.
+- [x] Goon OS utilities and desktop launchers copied into the live overlay.
+- [ ] Build the ISO in a controlled Arch build environment.
 - [ ] Boot-test UEFI and BIOS modes in disposable VMs.
-- [ ] Verify networking, audio, graphics, installer launch, and live-session shutdown.
+- [ ] Verify networking, audio, graphics, live-session shutdown, and boot menu.
 
 ### Phase 2 — CachyOS-class base
-- [ ] Add an opt-in, signed CachyOS repository configuration with explicit trust and rollback documentation.
-- [ ] Add CPU capability detection and safe repository-tier selection with generic fallback.
-- [ ] Add kernel selection, LTS fallback, initramfs generation, and retained boot entries.
-- [ ] Test upgrades and kernel rollback in VMs before enabling by default.
+- [x] Runtime CPU feature detector for generic x86-64, v3, and v4.
+- [x] Opt-in repository configurator with backup/disable path and keyring/mirrorlist preflight.
+- [ ] Verify optimized package resolution and package signatures on matching VMs.
+- [ ] Add CachyOS kernel packages only after bootloader, initramfs, and rollback tests.
+- [ ] Test upgrades and kernel rollback before enabling anything by default.
 
 ### Phase 3 — Installer and recovery
-- [ ] Integrate a graphical installer with clear disk selection and destructive-action confirmation.
-- [ ] Offer Btrfs snapshots and recovery integration as an explicit option.
-- [ ] Support encryption and bootloader choices with preflight validation.
-- [ ] Keep all destructive disk testing confined to disposable virtual disks.
+- [x] Experimental interactive Archinstall launcher with an explicit confirmation and VM-only warning.
+- [x] Post-install desktop setup script for an Archinstall-created Arch system.
+- [ ] Replace the upstream TUI handoff with a fully configured Goon graphical installer.
+- [ ] Add filesystem, encryption, bootloader, and recovery choices with preflight validation.
+- [ ] Offer Btrfs snapshots and rollback only after testing the complete recovery path.
 
 ### Phase 4 — Goon OS tools
-- [ ] Welcome app and system control center.
-- [ ] Package GUI for pacman, community recipes, Flatpak, and AppImage.
-- [ ] Kernel manager, mirror ranking, snapshot manager, and diagnostics.
-- [ ] Theme, wallpapers, branding, and first-boot setup.
+- [x] GTK4 control-center application for system information, diagnostics, power profiles, and terminal launchers.
+- [x] Native pacman helper and AUR source-build review flow.
+- [ ] Add tested Flatpak/AppImage management and kernel/mirror/snapshot controls.
+- [ ] Add final theme, wallpapers, accessibility review, and first-boot setup.
 
 ### Phase 5 — Dual package ecosystem
-- [ ] Implement a Goon community recipe format and yay-like workflow with review before build.
-- [ ] Implement managed Debian compatibility root with apt/dpkg.
-- [ ] Add explicit import/export and file-sharing commands; never merge package databases.
-- [ ] Test package conflicts, cleanup, and recovery.
+- [x] AUR-compatible source-build workflow with PKGBUILD and install-script review before makepkg.
+- [x] Rootless Podman Debian compatibility environment with apt/dpkg isolated from the host.
+- [ ] Add Goon-owned signed package repositories and reproducible build infrastructure.
+- [ ] Add ownership/conflict reporting and integration tests.
+- [ ] Test package conflicts, interrupted transactions, export, cleanup, and recovery.
 
 ## Current implementation status
 
-This branch is a prototype, not a finished distribution. The existing profile generator copies the installed Archiso releng profile into `out/profile` and adds a package list and ISO identity. It currently uses the standard Arch kernel. CachyOS repository integration, a custom kernel, installer, package helper, and Debian compatibility root are not implemented yet.
+This branch is an experimental prototype. The live profile now contains Goon OS utilities, a GTK4 control center, a terminal package helper, a rootless Debian container wrapper, CPU-tier detection, and a guarded CachyOS repository configurator. The optional repository configurator does not import signing keys, replace pacman, or mass-migrate installed packages.
+
+The installer path is still a two-stage prototype: the live launcher opens upstream Archinstall, then the user can clone the repository in the installed system and run scripts/install-goon-desktop.sh. This is not yet a Goon-specific graphical installer and the install flow has not been VM-tested.
+
+No ISO build, package-resolution run, VM boot test, or stable release is claimed yet.
 
 ## Build requirements and commands
 
-- Arch Linux or CachyOS build host with `archiso` and Git.
+- Arch Linux or CachyOS build host with archiso and Git.
 - Allow at least 20 GB free workspace for ISO work.
 - Run preparation as a normal user:
 
-```bash
+~~~
+bash scripts/check-arch-host.sh
+bash scripts/validate-arch-profile.sh
 bash scripts/create-archiso-profile.sh
-```
+bash scripts/audit-archiso-profile.sh
+~~~
 
-Review `out/profile`. The separate ISO build command is:
+Review out/profile. The separate ISO build command is:
 
-```bash
+~~~
 sudo mkarchiso -v -w out/work -o out/iso out/profile
-```
+~~~
 
-This writes build artifacts under the repository's `out/` directory. Boot-test only in a disposable VM first. Do not repartition or install onto the everyday host while developing the installer.
+Boot-test only in a disposable VM first. Do not repartition or install onto the everyday host while developing the installer.
