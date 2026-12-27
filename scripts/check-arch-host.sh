@@ -23,6 +23,10 @@ check_cmd git "Install git with your host package manager"
 check_cmd bash "Bash is required"
 check_cmd mkarchiso "Install archiso on an Arch-based build host"
 check_cmd pacman "Expected on an Arch/CachyOS build host"
+check_cmd sudo "Install sudo; the build uses it only for mkarchiso"
+check_cmd python3 "Install Python 3"
+check_cmd rsync "Install rsync"
+check_cmd sha256sum "Install coreutils"
 if command -v shellcheck >/dev/null 2>&1; then
   printf 'OK   %-18s %s\n' "shellcheck" "$(command -v shellcheck)"
 else
