@@ -2,11 +2,12 @@
 set -Eeuo pipefail
 usage() {
   cat <<'EOF'
-Goon OS system utility
+Comatozze OS system utility
 
   goonctl info                    Show OS, kernel, CPU and memory summary
   goonctl cpu-tier                Detect safe x86-64 capability tier
   goonctl diagnostics             Check core desktop and package-manager commands
+  goonctl doctor                  Run read-only system health checks
   goonctl performance             Show available power profiles
   goonctl performance set PROFILE Set balanced, power-saver or performance
   goonctl update                  Request an interactive full system update
@@ -15,7 +16,7 @@ EOF
 case "${1:-help}" in
   help|-h|--help) usage ;;
   info)
-    printf 'Goon OS\n'
+    printf 'Comatozze OS\n'
     [[ -r /etc/os-release ]] && . /etc/os-release && printf 'OS: %s\n' "${PRETTY_NAME:-unknown}"
     printf 'Kernel: %s\n' "$(uname -r)"
     printf 'Architecture: %s\n' "$(uname -m)"
@@ -32,6 +33,11 @@ case "${1:-help}" in
       if command -v "$cmd" >/dev/null 2>&1; then printf 'OK      %s\n' "$cmd"; else printf 'MISSING %s\n' "$cmd"; fi
     done
     systemctl is-active --quiet NetworkManager && echo "OK      NetworkManager active" || echo "WARN    NetworkManager not active"
+    ;;
+  doctor)
+    SCRIPT="$(dirname -- "$(readlink -f -- "$0")")/goon-doctor"
+    [[ -x "$SCRIPT" ]] || { echo "goon-doctor is not installed." >&2; exit 1; }
+    exec "$SCRIPT" "${@:2}"
     ;;
   performance)
     shift || true
