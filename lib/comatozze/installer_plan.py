@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from typing import Any
 
 SCHEMA = "comatozze.install-plan.v1"
@@ -102,10 +103,21 @@ def _size_bytes(device: dict[str, Any]) -> int:
 
 
 def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return conservative eligibility information for whole-disk devices."""
+    """Return conservative eligibility information for whole-disk devices.
+
+    Duplicate whole-disk paths invalidate every matching entry. Marking only
+    the later entry would leave the first duplicate looking selectable in a UI.
+    """
     results = []
-    seen_paths = set()
-    for disk in _walk_disks(payload):
+    disks = _walk_disks(payload)
+    path_values = []
+    for disk in disks:
+        try:
+            path_values.append(_disk_path(disk))
+        except PlanError:
+            path_values.append(str(disk.get("path") or ""))
+    path_counts = Counter(path for path in path_values if path)
+    for disk in disks:
         try:
             path = _disk_path(disk)
             path_valid = True
@@ -117,9 +129,8 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
         reasons = []
         if not path_valid:
             reasons.append("device has no canonical /dev path")
-        if path in seen_paths:
+        if path and path_counts[path] > 1:
             reasons.append("duplicate device path in lsblk inventory")
-        seen_paths.add(path)
         if _flag_enabled(disk.get("rm")):
             reasons.append("removable media is excluded by default")
         if _flag_enabled(disk.get("ro")):
