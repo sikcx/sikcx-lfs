@@ -6,6 +6,7 @@ DROPIN="${GOON_PACMAN_DROPIN:-/etc/pacman.d/goon-cachyos-repos.conf}"
 MIRRORLIST_DIR="${GOON_CACHYOS_MIRRORLIST_DIR:-/etc/pacman.d}"
 CPU_DETECTOR="${GOON_CPU_DETECTOR:-/usr/local/bin/goon-detect-cpu-tier}"
 KEY="F3B607488DB35A47"
+INCLUDE_LINE="Include = $DROPIN"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 usage() {
@@ -38,6 +39,7 @@ case "$cmd" in
     [[ ! -e "$DROPIN" ]] || die "Goon CachyOS repository drop-in already exists; inspect it before changing anything."
     command -v pacman-key >/dev/null 2>&1 || die "pacman-key is unavailable."
     command -v pacman >/dev/null 2>&1 || die "pacman is unavailable."
+    [[ -x "$CPU_DETECTOR" ]] || die "CPU detector is unavailable: $CPU_DETECTOR"
     tier="$("$CPU_DETECTOR" 2>/dev/null || true)"
     case "$tier" in
       x86-64-v3)
@@ -61,7 +63,7 @@ case "$cmd" in
     pacman-key --finger "$KEY"
 
     grep -qE '^[[:space:]]*\[core\][[:space:]]*$' "$CONF" || die "Could not find [core] in pacman.conf; refusing to guess insertion point."
-    if grep -qF 'Include = $DROPIN' "$CONF"; then
+    if grep -qF "$INCLUDE_LINE" "$CONF"; then
       die "The Goon-managed include already exists in pacman.conf."
     fi
     for section in cachyos-v3 cachyos-core-v3 cachyos-extra-v3 cachyos-v4 cachyos-core-v4 cachyos-extra-v4; do
@@ -77,9 +79,9 @@ case "$cmd" in
       printf '# Managed by Goon OS. Review /usr/local/lib/goon-os/configure-cachyos-repos.sh\n'
       printf '%s\n' "$repos"
     } > "$tmp_dropin"
-    awk '
+    awk -v include_line="$INCLUDE_LINE" '
       /^[[:space:]]*\[core\][[:space:]]*$/ && !inserted {
-        print "Include = $DROPIN"
+        print include_line
         print ""
         inserted = 1
       }
@@ -96,11 +98,11 @@ case "$cmd" in
     ;;
   disable)
     [[ -e "$DROPIN" ]] || die "Goon CachyOS repository drop-in is not present."
-    grep -qF 'Include = $DROPIN' "$CONF" || die "pacman.conf does not reference the Goon-managed drop-in; refusing to guess."
+    grep -qF "$INCLUDE_LINE" "$CONF" || die "pacman.conf does not reference the Goon-managed drop-in; refusing to guess."
     grep -q 'Managed by Goon OS' "$DROPIN" || die "Refusing to remove a drop-in not marked as Goon OS managed."
     tmp_conf="$(mktemp)"
     trap 'rm -f "$tmp_conf"' EXIT
-    awk '!/^[[:space:]]*Include[[:space:]]*=[[:space:]]*\/etc\/pacman\.d\/goon-cachyos-repos\.conf[[:space:]]*$/' "$CONF" > "$tmp_conf"
+    awk -v include_line="$INCLUDE_LINE" '$0 != include_line' "$CONF" > "$tmp_conf"
     backup
     install -m 0644 "$tmp_conf" "$CONF"
     rm -f "$DROPIN"
