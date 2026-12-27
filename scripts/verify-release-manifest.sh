@@ -81,6 +81,7 @@ for artifact in artifacts:
             hasher.update(chunk)
     if hasher.hexdigest() != digest:
         raise SystemExit(f"ERROR: artifact digest mismatch: {name}")
+    print(f"Artifact verified: {name}")
 profile = data["package_profile"]
 if not isinstance(profile, dict):
     raise SystemExit("ERROR: invalid package profile metadata")
