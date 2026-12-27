@@ -41,12 +41,16 @@ safe_archive() {
     esac
   done < "$archive/SHA256SUMS"
   (cd "$archive" && sha256sum -c SHA256SUMS >/dev/null) || die "Backup checksum verification failed."
-  local tarball
+  local tarball listing member
   for tarball in "$archive/home-data.tar.gz" "$archive/foreign-artifacts.tar.gz"; do
     [[ -f "$tarball" ]] || continue
+    # Capture tar's exit status directly. A process-substitution loop can hide
+    # a corrupt archive's failure status and accidentally accept unreadable data.
+    listing="$(tar -tzf "$tarball")" || die "Could not read archive: $(basename "$tarball")"
     while IFS= read -r member; do
+      [[ -n "$member" ]] || continue
       case "$member" in /*|..|../*|*/../*|*/..) die "Unsafe archive path: $member" ;; esac
-    done < <(tar -tzf "$tarball") || die "Could not read archive member list."
+    done <<< "$listing"
   done
 }
 backup_system() {
