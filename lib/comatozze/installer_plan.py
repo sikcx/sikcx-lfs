@@ -42,6 +42,20 @@ def _descendants(device: dict[str, Any]):
         yield from _descendants(child)
 
 
+def _swap_paths(device: dict[str, Any]) -> list[str]:
+    """Return paths carrying a swap signature; exclude them conservatively."""
+    paths = []
+    for item in _descendants(device):
+        fstype = item.get("fstype")
+        if isinstance(fstype, str) and fstype.strip().lower() == "swap":
+            name = item.get("path")
+            if not isinstance(name, str) or not _DEVICE_PATH.fullmatch(name):
+                name = item.get("name")
+                name = "/dev/" + name if isinstance(name, str) and name else "unknown device"
+            paths.append(name)
+    return sorted(set(paths))
+
+
 def _mounted_paths(device: dict[str, Any]) -> list[str]:
     mounts = []
     for item in _descendants(device):
@@ -126,6 +140,7 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
             path_valid = False
         size = _size_bytes(disk)
         mounts = _mounted_paths(disk)
+        swap_paths = _swap_paths(disk)
         reasons = []
         if not path_valid:
             reasons.append("device has no canonical /dev path")
@@ -137,6 +152,8 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
             reasons.append("device is read-only")
         if mounts:
             reasons.append("device or a child partition is mounted")
+        if swap_paths:
+            reasons.append("device contains a swap-formatted partition (excluded by default)")
         if size < MINIMUM_BYTES:
             reasons.append("device is smaller than the 20 GiB planning minimum")
         model = disk.get("model")
@@ -149,6 +166,7 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
             "eligible_for_dry_run": not reasons,
             "reasons": reasons,
             "mounted_paths": mounts,
+            "swap_paths": swap_paths,
         })
     return results
 
