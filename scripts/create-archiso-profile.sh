@@ -19,7 +19,7 @@ cp -a "$SOURCE_PROFILE" "$PROFILE"
 [[ -f "$PROFILE/profiledef.sh" && -f "$PROFILE/pacman.conf" ]] || { echo "Installed releng profile is missing expected files." >&2; exit 1; }
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
 install -d "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/goon-os" "$PROFILE/airootfs/usr/share/applications"
-for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center; do
+for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center goon-install; do
   install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
 done
 install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/goon-os/configure-cachyos-repos.sh"
@@ -42,6 +42,16 @@ Exec=konsole -e goon-pkg
 Icon=system-software-install
 Terminal=false
 Categories=System;PackageManager;
+DESKTOP
+cat > "$PROFILE/airootfs/usr/share/applications/goon-installer.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Goon OS Experimental Installer
+Comment=Open the interactive Archinstall TUI (virtual-machine testing only)
+Exec=konsole -e goon-install
+Icon=system-software-install
+Terminal=false
+Categories=System;
 DESKTOP
 sed -i \
   -e 's/^iso_name=.*/iso_name="goonos"/' \
