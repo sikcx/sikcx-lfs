@@ -1,0 +1,37 @@
+# Comatozze OS disposable VM test lab
+
+## Purpose
+
+The VM lab creates disposable qcow2 fixtures for future installer integration tests. It is deliberately not an installer and does not launch QEMU. The current GUI installer remains a read-only planning prototype.
+
+## Requirements
+
+- Bash
+- Python 3
+- `qemu-img` (usually provided by the QEMU utilities package)
+
+## Create fixtures
+
+```bash
+bash scripts/comatozze-vm-lab.sh --keep
+```
+
+The command creates five independently named images for UEFI, BIOS, interrupted-install, and recovery test scenarios, validates each image with `qemu-img check`, and writes a JSON manifest with image metadata hashes. By default it uses a temporary directory and removes it on exit.
+
+To choose a new output directory:
+
+```bash
+bash scripts/comatozze-vm-lab.sh --output /tmp/comatozze-vm-fixtures --keep --disk-size 8G
+```
+
+The output directory must not already exist. The requested size is the virtual capacity; qcow2 images are sparse and initially consume much less physical storage.
+
+## Safety boundary
+
+- The script only creates regular files in a newly-created output directory.
+- It does not enumerate, open, partition, format, mount, or modify host block devices.
+- It does not start a VM or install an operating system.
+- It never reuses an existing output directory.
+- The manifest explicitly records that no host block devices were touched and no VM was started.
+
+These fixtures are infrastructure for a later QEMU integration harness. They do not prove that the installer works. Before a real backend is introduced, add VM tests that verify partition tables, filesystem UUIDs, bootloader installation, first boot, interruption handling, and recovery against disposable images only.
