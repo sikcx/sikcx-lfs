@@ -34,7 +34,9 @@ The intended installed-system update command is:
     comatozze update --check
     comatozze update --apply
 
-System packages must be updated through pacman from authenticated, signed repositories. GitHub supplies source code, release notes, and release metadata; it must not be used to copy development-branch files over the installed operating system. Comatozze-owned signed package repositories and release channels are not implemented yet.
+System packages are updated through pacman from authenticated, signed repositories. `--check` runs a non-installing full-upgrade preview (and may refresh repository metadata); `--apply` performs the complete upgrade after typed confirmation. GitHub supplies release metadata and ISO artifacts, never privileged file-copy updates.
+
+ISO builds now emit a structured JSON release manifest containing the version, channel, architecture, source commit, ISO digest, and exact package-profile digest/list. Set `COMATOZZE_VERSION` and `COMATOZZE_CHANNEL` when building. For a locally signed manifest, set `COMATOZZE_MINISIGN_SECRET_KEY` to a protected minisign secret-key file. Verify with `scripts/verify-release-manifest.sh MANIFEST.json --public-key KEY`. Unsigned manifests are development-only; `--allow-unsigned` is intended for local tests. The project still has no published Comatozze signed package repository or production release key.
 
 ## Included development utilities
 
