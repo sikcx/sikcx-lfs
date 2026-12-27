@@ -16,7 +16,7 @@ jobs:
           bash -n tests/*.sh
       - name: Run Comatozze doctor tests
         run: bash tests/test-comatozze-doctor.sh
-      - name: Test Comatozze GitHub self-updater
+      - name: Test Comatozze native system-update boundary
         run: bash tests/test-comatozze-self-update.sh
       - name: Check scripts are not executable as root-only operations
         run: |
