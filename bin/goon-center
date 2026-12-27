@@ -40,6 +40,7 @@ class GoonCenter(Gtk.Application):
             ("Native packages", lambda *_: self.open_terminal(["goon-pkg"])),
             ("Debian environment", lambda *_: self.open_terminal(["goon-deb"])),
             ("CachyOS repositories", lambda *_: self.open_terminal(["goon-cachyos"])),
+            ("Experimental installer", lambda *_: self.open_terminal(["goon-install"])),
             ("Refresh status", self.show_info),
         ]
         for index, (label, callback) in enumerate(actions):
