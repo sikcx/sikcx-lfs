@@ -32,7 +32,9 @@ printf 'theme asset\n' > "$TMP/source-home/.local/share/themes/custom/theme.conf
 printf 'wallpaper asset\n' > "$TMP/source-home/.local/share/wallpapers/custom.jpg"
 export PATH="$TMP/bin:$PATH"
 HOME="$TMP/source-home" bash "$ROOT/bin/goon-migrate" backup "$TMP/backup"
-BACKUP="$(find "$TMP/backup" -mindepth 1 -maxdepth 1 -type d -name 'goon-migration-*' | head -n1)"
+HOME="$TMP/source-home" bash "$ROOT/bin/goon-migrate" backup "$TMP/backup"
+[[ "$(find "$TMP/backup" -mindepth 1 -maxdepth 1 -type d -name 'goon-migration-*' | wc -l)" -eq 2 ]]
+BACKUP="$(find "$TMP/backup" -mindepth 1 -maxdepth 1 -type d -name 'goon-migration-*' | sort | head -n1)"
 [[ -n "$BACKUP" ]]
 HOME="$TMP/source-home" bash "$ROOT/bin/goon-migrate" inspect "$BACKUP" > "$TMP/inspect.txt"
 grep -q 'Checksums: valid' "$TMP/inspect.txt"
