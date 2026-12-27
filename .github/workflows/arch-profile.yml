@@ -26,6 +26,8 @@ jobs:
           bash -n bin/goonctl
           bash -n bin/goon-cachyos
           bash -n bin/goon-install
+          bash -n bin/goon-migrate
+          bash -n tests/test-migration.sh
           bash -n scripts/install-goon-desktop.sh
           bash -n bin/goon-detect-cpu-tier
           python -m py_compile bin/goon-center
@@ -40,3 +42,5 @@ jobs:
         run: bash tests/test-goon-tools.sh
       - name: Test CachyOS configurator in isolated temporary paths
         run: bash tests/test-cachyos-configurator.sh
+      - name: Test CachyOS migration backup and staged restore
+        run: bash tests/test-migration.sh
