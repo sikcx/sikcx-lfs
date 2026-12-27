@@ -70,6 +70,7 @@ backup_system() {
   pacman -Qqen 2>/dev/null | sort -u > "$backup_dir/packages-native.txt"
   pacman -Qqem 2>/dev/null | sort -u > "$backup_dir/packages-foreign-review.txt"
   pacman -Qq 2>/dev/null | sort -u > "$backup_dir/packages-all.txt"
+  local pacman_cache="${GOON_MIGRATE_PACMAN_CACHE:-/var/cache/pacman/pkg}"
   mkdir -p "$tmp/foreign/archives" "$tmp/foreign/build-recipes"
   : > "$backup_dir/foreign-package-info.txt"
   while read -r package version _; do
@@ -77,7 +78,7 @@ backup_system() {
     printf '%s %s\n' "$package" "$version" >> "$backup_dir/foreign-package-info.txt"
     pacman -Qi "$package" >> "$backup_dir/foreign-package-info.txt" 2>/dev/null || :
     printf '\n' >> "$backup_dir/foreign-package-info.txt"
-    for cached in /var/cache/pacman/pkg/"$package"-*.pkg.tar.*; do
+    for cached in "$pacman_cache"/"$package"-*.pkg.tar.*; do
       [ -f "$cached" ] && cp -n -- "$cached" "$tmp/foreign/archives/" 2>/dev/null || :
     done
     for recipe_dir in "$HOME/.cache/yay/$package" "$HOME/.cache/paru/clone/$package"; do
