@@ -27,25 +27,25 @@ are recorded for manual review, never automatically installed.
 EOF
 }
 safe_archive() {
-  local archive="$1" member
+  local archive="$1" member checksum_file checksum_name tarball listing
   [[ -d "$archive" ]] || die "Backup directory not found: $archive"
   [[ -f "$archive/manifest.txt" && -f "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" ]] || die "Not a complete Comatozze migration backup."
   [[ -s "$archive/SHA256SUMS" ]] || die "Backup checksum manifest is empty."
-  grep -Eq '^[a-f0-9]{64}[[:space:]][[:space:]](\./)?manifest\.txt$' "$archive/SHA256SUMS" || die "Checksum manifest does not cover manifest.txt."
-  grep -Eq '^[a-f0-9]{64}[[:space:]][[:space:]](\./)?home-data\.tar\.gz ^[a-f0-9]{64}[[:space:]][[:space:]](\./)?[A-Za-z0-9._-]+$ ]] || die "Unsafe or malformed checksum entry."
-    checksum_name="${checksum_file#*  }"
-    checksum_name="${checksum_name#./}"
+  awk '$2 == "manifest.txt" || $2 == "./manifest.txt" { found=1 } END { exit !found }' "$archive/SHA256SUMS" || die "Checksum manifest does not cover manifest.txt."
+  awk '$2 == "home-data.tar.gz" || $2 == "./home-data.tar.gz" { found=1 } END { exit !found }' "$archive/SHA256SUMS" || die "Checksum manifest does not cover home-data.tar.gz."
+  while IFS= read -r checksum_file; do
+    [[ "$checksum_file" =~ ^[a-f0-9]{64}[[:space:]][[:space:]](\./)?[A-Za-z0-9._-]+$ ]] || die "Unsafe or malformed checksum entry."
+    checksum_name="\${checksum_file#*  }"
+    checksum_name="\${checksum_name#./}"
     case "$checksum_name" in
       manifest.txt|home-data.tar.gz|foreign-artifacts.tar.gz|packages-explicit.txt|packages-native.txt|packages-foreign-review.txt|packages-all.txt|flatpak-apps.txt|enabled-system-services.txt|enabled-user-services.txt|lscpu.txt|storage-layout.txt|mounts.txt|source-os-release|home-files.txt|foreign-package-info.txt) ;;
       *) die "Unexpected checksum filename." ;;
     esac
   done < "$archive/SHA256SUMS"
   (cd "$archive" && sha256sum -c SHA256SUMS >/dev/null) || die "Backup checksum verification failed."
-  local tarball listing member
   for tarball in "$archive/home-data.tar.gz" "$archive/foreign-artifacts.tar.gz"; do
     [[ -f "$tarball" ]] || continue
-    # Capture tar's exit status directly. A process-substitution loop can hide
-    # a corrupt archive's failure status and accidentally accept unreadable data.
+    # Capture tar's exit status directly; process substitution can hide failures.
     listing="$(tar -tzf "$tarball")" || die "Could not read archive: $(basename "$tarball")"
     while IFS= read -r member; do
       [[ -n "$member" ]] || continue
