@@ -41,7 +41,7 @@ jobs:
           bash -n bin/comatozzectl
           bash -n bin/comatozze-cachyos
           bash -n bin/comatozze-install
-          python -m py_compile bin/comatozze-installer bin/comatozze-welcome
+          python -m py_compile bin/comatozze-installer bin/comatozze-welcome bin/comatozze-install-plan lib/comatozze/installer_plan.py tests/test-comatozze-install-plan.py
           bash -n tests/test-comatozze-installer.sh
           bash -n tests/test-comatozze-welcome.sh
           bash -n bin/comatozze-migrate

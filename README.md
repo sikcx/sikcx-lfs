@@ -25,7 +25,7 @@ Review out/profile before building. A successful ISO build does not prove that t
 5. Confirm the destructive operation explicitly.
 6. Install the complete Comatozze OS, reboot, and complete first-boot setup.
 
-**This workflow is the product target, not a completed feature.** The new GTK4 installer preflight checks the live OS identity, user privileges, required tools, memory, and detected storage devices before opening upstream Archinstall. It does not select, partition, or format disks; the actual install backend remains upstream Archinstall and the complete Comatozze installation workflow is unfinished. Do not use it to install on a real drive. The full requirements are in docs/INSTALLATION-AND-UPDATES.md.
+**This workflow is the product target, not a completed feature.** The new GTK4 installer preflight checks the live OS identity, user privileges, required tools, memory, and detected storage devices before opening upstream Archinstall. It does not select, partition, or format disks; the actual install backend remains upstream Archinstall and the complete Comatozze installation workflow is unfinished. Do not use it to install on a real drive. The read-only planning backend is available as `comatozze-install-plan disks` and `comatozze-install-plan plan --target /dev/DEVICE --firmware uefi`. It rejects mounted, removable, read-only, undersized, and non-whole-disk targets and emits a JSON proposal only. Eligibility is a conservative filter, not proof that a disk is safe; no destructive operation is implemented. The full requirements are in docs/INSTALLATION-AND-UPDATES.md.
 
 ## System updates
 
@@ -46,7 +46,7 @@ ISO builds now emit a structured JSON release manifest containing the version, c
 - comatozze kernels: inspect installed kernel packages and boot-loader status.
 - comatozze backup schedule DESTINATION [daily|weekly]: configure versioned home backups.
 - comatozze recovery inspect: read-only filesystem, snapshot, package-log, and boot-error inspection.
-- GTK4 welcome hub, control center and experimental installer preflight, package helper, rootless Debian compatibility wrapper, CPU capability detector, and selective migration utility.
+- GTK4 welcome hub, control center and experimental installer preflight; read-only disk inventory and JSON installation-plan generator; package helper, rootless Debian compatibility wrapper, CPU capability detector, and selective migration utility.
 
 The host OS package database is owned only by pacman. APT/dpkg operate only inside the separate rootless Debian container. AUR recipes are untrusted community build instructions and must be reviewed.
 
