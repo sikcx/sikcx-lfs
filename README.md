@@ -30,7 +30,7 @@ Review out/profile before building. Boot-test the ISO in a disposable VM.
 - goon-detect-cpu-tier: reports generic, x86-64-v3, or x86-64-v4 CPU capability.
 - goon-cachyos enable|disable: opt-in configuration of matching CachyOS optimized repositories after the official keyring and mirrorlists have been installed and reviewed.
 - goon-install: explicit-confirmation launcher for the upstream Archinstall TUI. It is not yet a Goon-specific graphical installer.
-- goon-migrate: backs up user files, selected KDE preferences, native/AUR package inventories, Flatpak IDs, enabled services and hardware summaries; verifies checksums; stages restores; and previews native package reinstalls.
+- goon-migrate: backs up user files, selected KDE/GTK preferences, user scripts, fonts, icons, themes, wallpapers, desktop launchers, native/AUR package inventories, Flatpak IDs, enabled services and hardware summaries; verifies checksums; stages restores; and previews native package reinstalls.
 - scripts/install-goon-desktop.sh: post-install package setup after an Archinstall-created Arch system.
 
 ## Installation prototype
