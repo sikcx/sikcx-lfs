@@ -71,3 +71,4 @@ print-manager
 fwupd
 smartmontools
 pciutils
+syslinux
