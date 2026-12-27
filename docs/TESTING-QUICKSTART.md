@@ -4,13 +4,33 @@ This is the fastest supported path to create a live ISO and run it in a disposab
 
 ## On an Arch Linux or CachyOS build host
 
-Install the build and VM tools using your distribution's package manager. The required commands are:
+Install the build and VM tools using the repository helper. It is a dry run by default and does not modify the host: 
+
+```bash
+bash scripts/setup-arch-test-host.sh
+```
+
+When its package list looks right, explicitly install the prerequisites:
+
+```bash
+bash scripts/setup-arch-test-host.sh --install
+```
+
+The helper supports Arch Linux and CachyOS, asks before installing, and uses pacman for these packages: `archiso`, `git`, `python`, `rsync`, `qemu-system-x86`, and `qemu-img`. It does not change boot settings, partitions, or install Comatozze to a disk.
+
+The required commands are:
 
 - `mkarchiso` (Archiso build tools)
 - `pacman`, `sudo`, `git`, `python3`, `sha256sum`
 - `qemu-system-x86_64`, `qemu-img`, and GNU `timeout`
 
-Update the checkout and build plus test in one command:
+If you already have the repository checked out, update it first:
+
+```bash
+git pull --ff-only origin cachyos-inspired
+```
+
+Then build and test in one command:
 
 ```bash
 git clone --branch cachyos-inspired https://github.com/sikcx/sikcx-lfs.git
