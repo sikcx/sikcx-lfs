@@ -4,7 +4,7 @@
 
 Comatozze OS is an independent project. The original Linux From Scratch experiment remains on main; the cachyos-inspired branch develops an Archiso-based desktop edition.
 
-> Status: the Arch edition has a KDE live profile, GTK4 control center, pacman/AUR helper, rootless Debian compatibility wrapper, CPU-tier detector, guarded CachyOS repository configurator, and an experimental Archinstall handoff. It is not yet a boot-tested ISO or finished graphical installer.
+> Status: the Arch edition has a KDE live profile, GTK4 control center, pacman/AUR helper, rootless Debian compatibility wrapper, CPU-tier detector, guarded CachyOS repository configurator, an experimental Archinstall handoff, and Plymouth boot-splash configuration in the ISO profile. It is not yet a built or boot-tested ISO or finished graphical installer.
 
 ## Build the live image
 
@@ -40,6 +40,7 @@ Review `out/profile` before building. A successful ISO build does not prove that
 - goon-install: explicit-confirmation launcher for the upstream Archinstall TUI. It is not yet a Goon-specific graphical installer.
 - goon-migrate: backs up user files, selected KDE/GTK preferences, user scripts, fonts, icons, themes, wallpapers, desktop launchers, native/AUR package inventories, cached foreign-package archives and available yay/paru build recipes, Flatpak IDs, enabled services and hardware summaries; verifies checksums; stages restores; and previews native package reinstalls.
 - scripts/install-goon-desktop.sh: post-install package setup after an Archinstall-created Arch system.
+- scripts/configure-comatozze-plymouth-profile.sh: adds the Plymouth initramfs hook and `splash` parameter to the generated BIOS/UEFI ISO boot templates.
 
 ## Installation prototype
 
