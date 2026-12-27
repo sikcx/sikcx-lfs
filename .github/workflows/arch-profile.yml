@@ -25,6 +25,8 @@ jobs:
           bash -n bin/goon-deb
           bash -n bin/goonctl
           bash -n bin/goon-cachyos
+          bash -n bin/goon-install
+          bash -n scripts/install-goon-desktop.sh
           bash -n bin/goon-detect-cpu-tier
           python -m py_compile bin/goon-center
           bash -n tests/test-arch-profile-tools.sh
