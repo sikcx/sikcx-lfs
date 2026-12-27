@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Comatozze OS First Boot Assistant — read-only setup readiness checklist."""
+import shutil
+import subprocess
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, Gtk, Gdk
+
+CHECKS = [
+    ("Hostname", ["hostnamectl", "--static"], "Choose a memorable device name in System Settings."),
+    ("Time zone", ["timedatectl", "show", "--property=Timezone", "--value"], "Set the correct region and city in Date & Time settings."),
+    ("Locale", ["sh", "-c", "locale | sed -n 's/^LANG=//p'"], "Choose your display language and regional formats."),
+    ("Network", ["nmcli", "-t", "-f", "STATE", "general"], "Connect to a trusted network using the network menu."),
+    ("Desktop session", ["sh", "-c", "printf '%s' \"${XDG_CURRENT_DESKTOP:-unknown}\""], "Review display, accessibility and appearance settings."),
+]
+
+class FirstBootAssistant(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.comatozze.FirstBootAssistant",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.rows = []
+        self.status = None
+        self.report = ""
+
+    def check(self, argv):
+        if not shutil.which(argv[0]):
+            return "Unavailable", False
+        try:
+            result = subprocess.run(argv, capture_output=True, text=True,
+                                    timeout=8, check=False)
+            value = result.stdout.strip().splitlines()[0] if result.stdout.strip() else ""
+            if result.returncode != 0 or not value:
+                return "Needs review", False
+            return value, True
+        except (OSError, subprocess.TimeoutExpired):
+            return "Could not inspect", False
+
+    def refresh(self, *_):
+        lines = ["COMATOZZE OS — FIRST BOOT CHECKLIST", ""]
+        ready = 0
+        for name, argv, guidance in CHECKS:
+            value, ok = self.check(argv)
+            ready += int(ok)
+            lines.append(f"{name}: {value}")
+            lines.append(f"  Next step: {guidance}")
+            lines.append("")
+        self.report = "\n".join(lines)
+        for row, line in zip(self.rows, lines_for_rows(self.report)):
+            row.set_text(line)
+        self.status.set_text(f"{ready} of {len(CHECKS)} checks returned a value · review anything that needs attention")
+
+    def copy_report(self, *_):
+        display = Gdk.Display.get_default()
+        if display:
+            display.get_clipboard().set(self.report)
+            self.status.set_text("Checklist copied to clipboard.")
+
+    def do_activate(self):
+        window = Gtk.ApplicationWindow(application=self, title="Comatozze First Boot Assistant")
+        window.set_default_size(820, 650)
+        window.set_size_request(620, 480)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        root.set_margin_top(24)
+        root.set_margin_bottom(24)
+        root.set_margin_start(28)
+        root.set_margin_end(28)
+        title = Gtk.Label(label="Welcome to Comatozze OS", xalign=0)
+        title.add_css_class("title-1")
+        root.append(title)
+        intro = Gtk.Label(
+            label="A quick readiness check for a fresh installation. This assistant only reads system information; it does not change settings or create accounts.",
+            xalign=0, wrap=True
+        )
+        intro.add_css_class("dim-label")
+        root.append(intro)
+        self.rows = []
+        for name, _, _ in CHECKS:
+            row = Gtk.Label(label=f"{name}: checking…", xalign=0, selectable=True)
+            row.add_css_class("card")
+            root.append(row)
+            self.rows.append(row)
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        refresh = Gtk.Button(label="Refresh checks")
+        refresh.connect("clicked", self.refresh)
+        actions.append(refresh)
+        copy = Gtk.Button(label="Copy checklist")
+        copy.connect("clicked", self.copy_report)
+        actions.append(copy)
+        root.append(actions)
+        self.status = Gtk.Label(label="Ready to inspect this installation.", xalign=0, wrap=True)
+        self.status.add_css_class("dim-label")
+        root.append(self.status)
+        note = Gtk.Label(
+            label="For changes, use your desktop's System Settings. Always verify the time zone, language, network and account security before daily use.",
+            xalign=0, wrap=True
+        )
+        root.append(note)
+        window.set_child(root)
+        window.present()
+        self.refresh()
+
+def lines_for_rows(report):
+    return [line for line in report.splitlines() if line and not line.startswith("  ") and not line.startswith("COMATOZZE")]
+
+if __name__ == "__main__":
+    FirstBootAssistant().run([])
