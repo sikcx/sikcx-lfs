@@ -72,3 +72,4 @@ fwupd
 smartmontools
 pciutils
 syslinux
+mkinitcpio-archiso
