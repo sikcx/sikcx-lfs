@@ -43,4 +43,4 @@ for script in "$ROOT"/bin/goon-pkg "$ROOT"/bin/goon-deb "$ROOT"/bin/goonctl "$RO
   bash -n "$script"
 done
 python -m py_compile "$ROOT/bin/goon-center"
-echo "Goon OS tool tests passed."
+echo "Comatozze OS tool tests passed."
