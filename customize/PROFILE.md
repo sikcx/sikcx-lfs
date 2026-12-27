@@ -1,9 +1,9 @@
-# Goon OS profile
+# Comatozze OS profile
 
-Fill this in as the system takes shape. The project name is Goon OS.
+Fill this in as the system takes shape. The project name is Comatozze OS.
 
 ## Identity
-- OS name: Goon OS
+- OS name: Comatozze OS
 - Version: To be decided
 - Hostname: To be decided
 - Short description: Custom Linux From Scratch distribution
@@ -48,4 +48,4 @@ Fill this in as the system takes shape. The project name is Goon OS.
 - Essential applications:
 
 ## Notes
-Add preferences, hardware constraints, and things Goon OS should avoid.
+Add preferences, hardware constraints, and things Comatozze OS should avoid.
