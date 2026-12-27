@@ -5,11 +5,12 @@ This module never partitions, formats, mounts, or writes to block devices.
 from __future__ import annotations
 
 import json
-from pathlib import PurePosixPath
+import re
 from typing import Any
 
 SCHEMA = "comatozze.install-plan.v1"
 MINIMUM_BYTES = 20 * 1024 ** 3
+_DEVICE_PATH = re.compile(r"^/dev/[A-Za-z0-9._+-]+$")
 
 
 class PlanError(ValueError):
@@ -17,38 +18,49 @@ class PlanError(ValueError):
 
 
 def _walk_disks(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    if not isinstance(payload, dict):
+        raise PlanError("lsblk inventory root must be an object")
     devices = payload.get("blockdevices")
     if not isinstance(devices, list):
         raise PlanError("lsblk inventory has no blockdevices list")
-    return [item for item in devices if isinstance(item, dict) and item.get("type") == "disk"]
+    if any(not isinstance(item, dict) for item in devices):
+        raise PlanError("lsblk inventory contains a malformed device entry")
+    return [item for item in devices if item.get("type") == "disk"]
 
 
 def _descendants(device: dict[str, Any]):
     yield device
-    children = device.get("children") or []
-    if isinstance(children, list):
-        for child in children:
-            if isinstance(child, dict):
-                yield from _descendants(child)
+    children = device.get("children")
+    if children is None:
+        return
+    if not isinstance(children, list):
+        raise PlanError("lsblk device children must be a list")
+    for child in children:
+        if not isinstance(child, dict):
+            raise PlanError("lsblk inventory contains a malformed child device")
+        yield from _descendants(child)
 
 
 def _mounted_paths(device: dict[str, Any]) -> list[str]:
     mounts = []
     for item in _descendants(device):
-        values = item.get("mountpoints") or []
-        if isinstance(values, str):
-            values = [values]
-        if isinstance(values, list):
-            mounts.extend(str(value) for value in values if value)
+        values = item.get("mountpoints")
+        if values is not None:
+            if isinstance(values, str):
+                values = [values]
+            if not isinstance(values, list):
+                raise PlanError("lsblk mountpoints must be a list or string")
+            mounts.extend(str(value).strip() for value in values
+                          if value is not None and str(value).strip())
         single = item.get("mountpoint")
-        if single:
-            mounts.append(str(single))
+        if single is not None and str(single).strip():
+            mounts.append(str(single).strip())
     return sorted(set(mounts))
 
 
 def _flag_enabled(value: Any) -> bool:
     """Normalize lsblk boolean representations conservatively."""
-    if value is True or value == 1:
+    if value is True or (isinstance(value, int) and not isinstance(value, bool) and value == 1):
         return True
     if isinstance(value, str):
         return value.strip().lower() in {"1", "true", "yes", "on"}
@@ -57,23 +69,57 @@ def _flag_enabled(value: Any) -> bool:
 
 def _device_path(device: dict[str, Any]) -> str:
     path = device.get("path")
-    if (not isinstance(path, str) or not path.startswith("/dev/")
-            or path == "/dev/" or ".." in PurePosixPath(path).parts):
+    if not isinstance(path, str) or not _DEVICE_PATH.fullmatch(path):
         raise PlanError("device has no canonical /dev path")
+    name = device.get("name")
+    if isinstance(name, str) and name and path != "/dev/" + name:
+        raise PlanError("device path does not match its lsblk name")
     return path
+
+
+def _disk_path(device: dict[str, Any]) -> str:
+    path = device.get("path")
+    if path is None or path == "":
+        name = device.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9._+-]+", name):
+            raise PlanError("device has no canonical /dev path")
+        path = "/dev/" + name
+    if not isinstance(path, str):
+        raise PlanError("device has no canonical /dev path")
+    _device_path({"path": path, "name": device.get("name")})
+    return path
+
+
+def _size_bytes(device: dict[str, Any]) -> int:
+    value = device.get("size")
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        return 0
+    try:
+        size = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    return size if size >= 0 else 0
 
 
 def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
     """Return conservative eligibility information for whole-disk devices."""
     results = []
+    seen_paths = set()
     for disk in _walk_disks(payload):
-        path = disk.get("path") or ("/dev/" + str(disk.get("name", "")))
         try:
-            size = int(disk.get("size") or 0)
-        except (TypeError, ValueError):
-            size = 0
+            path = _disk_path(disk)
+            path_valid = True
+        except PlanError:
+            path = str(disk.get("path") or "")
+            path_valid = False
+        size = _size_bytes(disk)
         mounts = _mounted_paths(disk)
         reasons = []
+        if not path_valid:
+            reasons.append("device has no canonical /dev path")
+        if path in seen_paths:
+            reasons.append("duplicate device path in lsblk inventory")
+        seen_paths.add(path)
         if _flag_enabled(disk.get("rm")):
             reasons.append("removable media is excluded by default")
         if _flag_enabled(disk.get("ro")):
@@ -82,13 +128,13 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
             reasons.append("device or a child partition is mounted")
         if size < MINIMUM_BYTES:
             reasons.append("device is smaller than the 20 GiB planning minimum")
-        if not isinstance(path, str) or not path.startswith("/dev/"):
-            reasons.append("device has no canonical /dev path")
+        model = disk.get("model")
+        transport = disk.get("tran")
         results.append({
             "path": path,
             "size_bytes": size,
-            "model": str(disk.get("model") or "").strip(),
-            "transport": disk.get("tran") or "unknown",
+            "model": model.strip() if isinstance(model, str) else "",
+            "transport": transport.strip() if isinstance(transport, str) and transport.strip() else "unknown",
             "eligible_for_dry_run": not reasons,
             "reasons": reasons,
             "mounted_paths": mounts,
@@ -98,22 +144,36 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
 
 def build_plan(payload: dict[str, Any], target: str, firmware: str = "uefi") -> dict[str, Any]:
     """Build a non-executable layout proposal for a discovered whole disk."""
-    if firmware not in ("uefi", "bios"):
+    if not isinstance(target, str) or not _DEVICE_PATH.fullmatch(target):
+        raise PlanError("target must be a canonical whole-disk /dev path")
+    if not isinstance(firmware, str) or firmware.lower() not in ("uefi", "bios"):
         raise PlanError("firmware must be uefi or bios")
-    matches = [disk for disk in _walk_disks(payload)
-               if (disk.get("path") or ("/dev/" + str(disk.get("name", "")))) == target]
+    firmware = firmware.lower()
+    disks = _walk_disks(payload)
+    matches = []
+    for disk in disks:
+        try:
+            path = _disk_path(disk)
+        except PlanError:
+            continue
+        if path == target:
+            matches.append(disk)
     if len(matches) != 1:
         raise PlanError("target must match exactly one whole disk in the current lsblk inventory")
     disk = matches[0]
-    _device_path(disk)
-    status = next((item for item in inspect_targets(payload) if item["path"] == target), None)
-    if not status or not status["eligible_for_dry_run"]:
-        reasons = status["reasons"] if status else ["target is not eligible"]
-        raise PlanError("target rejected: " + "; ".join(reasons))
+    _device_path({"path": target, "name": disk.get("name")})
+    statuses = [item for item in inspect_targets(payload) if item["path"] == target]
+    if len(statuses) != 1:
+        raise PlanError("target path is ambiguous in the current lsblk inventory")
+    status = statuses[0]
+    if not status["eligible_for_dry_run"]:
+        raise PlanError("target rejected: " + "; ".join(status["reasons"]))
 
     size = status["size_bytes"]
+    boot_bytes = 1 * 1024 ** 3 if firmware == "uefi" else 2 * 1024 ** 2
+    if size <= boot_bytes:
+        raise PlanError("target is too small for the selected boot layout")
     if firmware == "uefi":
-        boot_bytes = 1 * 1024 ** 3
         partitions = [
             {"number": 1, "role": "EFI System Partition", "size_bytes": boot_bytes,
              "filesystem": "FAT32", "mountpoint": "/boot"},
@@ -122,7 +182,6 @@ def build_plan(payload: dict[str, Any], target: str, firmware: str = "uefi") -> 
         ]
         boot_mode = "UEFI"
     else:
-        boot_bytes = 2 * 1024 ** 2
         partitions = [
             {"number": 1, "role": "BIOS boot partition", "size_bytes": boot_bytes,
              "filesystem": None, "mountpoint": None},
@@ -149,9 +208,11 @@ def build_plan(payload: dict[str, Any], target: str, firmware: str = "uefi") -> 
 
 
 def load_lsblk_json(raw: str) -> dict[str, Any]:
+    if not isinstance(raw, str):
+        raise PlanError("lsblk JSON input must be text")
     try:
         value = json.loads(raw)
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, TypeError) as exc:
         raise PlanError("could not parse lsblk JSON: " + str(exc)) from exc
     if not isinstance(value, dict):
         raise PlanError("lsblk JSON root must be an object")
