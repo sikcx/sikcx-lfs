@@ -32,6 +32,11 @@ done
 sudo install -m 0644 "$ROOT/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
 sudo install -m 0644 "$ROOT/customize/comatozze-google.desktop" /usr/share/applications/comatozze-google.desktop
 sudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/comatozze/configure-cachyos-repos.sh
+sudo install -m 0755 "$ROOT/scripts/install-comatozze-artwork.sh" /usr/local/lib/comatozze/install-comatozze-artwork.sh
+sudo install -m 0755 "$ROOT/scripts/update-comatozze.sh" /usr/local/lib/comatozze/update-comatozze.sh
+sudo install -d /usr/share/comatozze
+version="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf 'unknown')"
+printf '%s\n' "$version" | sudo tee /usr/share/comatozze/version >/dev/null
 sudo bash "$ROOT/scripts/install-comatozze-artwork.sh"
 
 sudo tee /usr/share/applications/comatozze-control-center.desktop >/dev/null <<'DESKTOP'
