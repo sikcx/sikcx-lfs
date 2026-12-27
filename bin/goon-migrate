@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+note() { printf '[goon-migrate] %s\n' "$*"; }
+usage() {
+  cat <<'EOF'
+Goon OS migration utility — CachyOS/Arch to Goon OS
+
+  goon-migrate backup DESTINATION
+  goon-migrate inspect BACKUP_DIRECTORY
+  goon-migrate restore BACKUP_DIRECTORY [--merge]
+  goon-migrate packages BACKUP_DIRECTORY [--apply]
+  goon-migrate help
+
+Backs up visible home folders, selected KDE preferences, package inventories,
+Flatpak app IDs, enabled services and hardware/storage summaries.
+It excludes hidden application profiles, browser sessions, credentials,
+SSH keys, Wi-Fi secrets, /etc, bootloader data, package databases, kernel
+modules and raw disk images.
+
+Restore extracts to a staging directory first. --merge copies files that do
+not already exist and never overwrites existing home files. Native packages
+are previewed and installed only after explicit confirmation. AUR packages
+are recorded for manual review, never automatically installed.
+EOF
+}
+safe_archive() {
+  local archive="$1" member
+  [[ -d "$archive" ]] || die "Backup directory not found: $archive"
+  [[ -f "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" ]] || die "Not a Goon migration backup."
+  (cd "$archive" && sha256sum -c SHA256SUMS >/dev/null) || die "Backup checksum verification failed."
+  while IFS= read -r member; do
+    case "$member" in /*|..|../*|*/../*|*/..) die "Unsafe archive path: $member" ;; esac
+  done < <(tar -tzf "$archive/home-data.tar.gz")
+}
+backup_system() {
+  [[ $# -eq 1 ]] || die "Usage: goon-migrate backup DESTINATION"
+  [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
+  command -v pacman >/dev/null || die "pacman is required."
+  command -v tar >/dev/null || die "tar is required."
+  command -v sha256sum >/dev/null || die "sha256sum is required."
+  local destination="$1"
+  mkdir -p -- "$destination"
+  destination="$(realpath -e -- "$destination")"
+  local home_real
+  home_real="$(realpath -e -- "$HOME")"
+  [[ "$destination" != "$home_real" && "$destination" != "$home_real/"* ]] || die "Choose a destination outside your home directory, ideally a separate external drive."
+  [[ -w "$destination" ]] || die "Destination is not writable."
+  local stamp backup_dir tmp item
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  backup_dir="$destination/goon-migration-$stamp"
+  [[ ! -e "$backup_dir" ]] || die "Backup already exists: $backup_dir"
+  mkdir -m 0700 -- "$backup_dir"
+  tmp="$(mktemp -d)"
+  trap 'rm -rf -- "$tmp"' RETURN
+  find "$HOME" -mindepth 1 -maxdepth 1 ! -name '.*' -printf '%f\0' | sort -z > "$tmp/home-files"
+  for item in kdeglobals kwinrc plasmarc plasma-org.kde.plasma.desktop-appletsrc dolphinrc konsolerc kglobalshortcutsrc kscreenlockerrc ksmserverrc spectacle.conf mimeapps.list; do
+    if [[ -f "$HOME/.config/$item" ]]; then printf '.config/%s\0' "$item" >> "$tmp/home-files"; fi
+  done
+  if [[ -d "$HOME/.local/share/konsole" ]]; then printf '.local/share/konsole\0' >> "$tmp/home-files"; fi
+  [[ -s "$tmp/home-files" ]] || die "No user files found."
+  tr '\0' '\n' < "$tmp/home-files" > "$backup_dir/home-files.txt"
+  pacman -Qqe 2>/dev/null | sort -u > "$backup_dir/packages-explicit.txt"
+  pacman -Qqen 2>/dev/null | sort -u > "$backup_dir/packages-native.txt"
+  pacman -Qqem 2>/dev/null | sort -u > "$backup_dir/packages-foreign-review.txt"
+  pacman -Qq 2>/dev/null | sort -u > "$backup_dir/packages-all.txt"
+  if command -v flatpak >/dev/null 2>&1; then
+    flatpak list --app --columns=application 2>/dev/null | sort -u > "$backup_dir/flatpak-apps.txt" || :
+  else
+    : > "$backup_dir/flatpak-apps.txt"
+  fi
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl list-unit-files --state=enabled --no-legend 2>/dev/null > "$backup_dir/enabled-system-services.txt" || :
+    systemctl --user list-unit-files --state=enabled --no-legend 2>/dev/null > "$backup_dir/enabled-user-services.txt" || :
+  fi
+  if command -v lscpu >/dev/null 2>&1; then lscpu > "$backup_dir/lscpu.txt"; fi
+  if command -v lsblk >/dev/null 2>&1; then lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL > "$backup_dir/storage-layout.txt" 2>/dev/null || :; fi
+  if command -v findmnt >/dev/null 2>&1; then findmnt -rn -o TARGET,SOURCE,FSTYPE,OPTIONS > "$backup_dir/mounts.txt" 2>/dev/null || :; fi
+  cp /etc/os-release "$backup_dir/source-os-release" 2>/dev/null || :
+  {
+    printf 'Goon OS migration backup format: 1.0.0\n'
+    printf 'Created: %s\n' "$(date --iso-8601=seconds)"
+    printf 'Hostname: %s\n' "$(hostname)"
+    printf 'Source home: %s\n' "$HOME"
+    printf 'Architecture: %s\n' "$(uname -m)"
+    printf 'Kernel: %s\n' "$(uname -r)"
+    . /etc/os-release 2>/dev/null || true
+    printf 'Source distribution: %s\n' "\${PRETTY_NAME:-unknown}"
+    printf '\nSelective user-data and inventory backup; not a disk image.\n'
+    printf 'Credentials, hidden app profiles, /etc, bootloader and package database are excluded.\n'
+  } > "$backup_dir/manifest.txt"
+  tar --create --gzip --file="$backup_dir/home-data.tar.gz" --transform='s,^,home/,' \
+      --exclude='*/.cache' --exclude='*/Cache' --exclude='*/.thumbnails' \
+      --exclude='*/.local/share/Trash' --exclude='*/.local/share/baloo' \
+      --exclude='*/node_modules' --exclude='*/.venv' \
+      -C "$HOME" --null -T "$tmp/home-files"
+  (
+    cd "$backup_dir"
+    find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+  )
+  chmod -R go-rwx "$backup_dir"
+  note "Backup created: $backup_dir"
+  note "Archive size: $(du -h "$backup_dir/home-data.tar.gz" | awk '{print $1}')"
+  note "Copy the entire backup directory to a second disk before reinstalling."
+}
+inspect_backup() {
+  [[ $# -eq 1 ]] || die "Usage: goon-migrate inspect BACKUP_DIRECTORY"
+  local archive="$1" item
+  safe_archive "$archive"
+  printf '\n--- Backup manifest ---\n'
+  cat "$archive/manifest.txt"
+  printf '\n--- Inventory counts ---\n'
+  for item in packages-native.txt packages-foreign-review.txt packages-explicit.txt flatpak-apps.txt; do
+    [[ -f "$archive/$item" ]] && printf '%-30s %s\n' "$item" "$(grep -cve '^[[:space:]]*$' "$archive/$item" || true)"
+  done
+  printf '\n--- First 30 archived paths ---\n'
+  tar -tzf "$archive/home-data.tar.gz" | sed -n '1,30p'
+  printf '\nChecksums: valid\n'
+}
+stage_restore() {
+  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate restore BACKUP_DIRECTORY [--merge]"
+  local archive="$1" mode="\${2:-}"
+  [[ -z "$mode" || "$mode" == "--merge" ]] || die "Unknown restore option: $mode"
+  [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
+  safe_archive "$archive"
+  local base="$HOME/.local/share/goon-migration"
+  mkdir -p -m 0700 "$base"
+  local stage="$base/restore-$(date +%Y%m%d-%H%M%S)"
+  mkdir -m 0700 "$stage"
+  mkdir -p "$stage/metadata"
+  tar --extract --gzip --file="$archive/home-data.tar.gz" --directory="$stage" --no-same-owner --no-same-permissions
+  cp -a "$archive"/. "$stage/metadata/"
+  note "Verified backup staged at: $stage"
+  note "Nothing has been copied over existing files."
+  if [[ "$mode" == "--merge" ]]; then
+    command -v rsync >/dev/null || die "rsync is required for merging."
+    printf '\nThis merges user files into %s without replacing existing files.\n' "$HOME"
+    read -r -p 'Type MERGE HOME to continue: ' answer
+    [[ "$answer" == "MERGE HOME" ]] || die "Merge cancelled. Staged data remains at $stage"
+    rsync --archive --ignore-existing --safe-links -- "$stage/home/" "$HOME/"
+    note "Merged files without overwriting existing files."
+  fi
+  note "KDE settings are staged under home/.config; inspect before merging."
+  note "Package lists are in metadata/."
+}
+restore_packages() {
+  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate packages BACKUP_DIRECTORY [--apply]"
+  local archive="$1" mode="\${2:-}" package
+  [[ -z "$mode" || "$mode" == "--apply" ]] || die "Unknown package option: $mode"
+  [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
+  safe_archive "$archive"
+  [[ -s "$archive/packages-native.txt" ]] || die "No native package list in backup."
+  local available_file
+  available_file="$(mktemp)"
+  trap 'rm -f -- "$available_file"' RETURN
+  while IFS= read -r package; do
+    [[ "$package" =~ ^[a-zA-Z0-9@._+-]+$ ]] || continue
+    if pacman -Si "$package" >/dev/null 2>&1; then printf '%s\n' "$package" >> "$available_file"; fi
+  done < "$archive/packages-native.txt"
+  [[ -s "$available_file" ]] || die "No saved native packages are available in current repositories."
+  printf '\nAvailable native packages:\n'
+  cat "$available_file"
+  printf '\nForeign/AUR packages are excluded; review packages-foreign-review.txt manually.\n'
+  [[ "$mode" == "--apply" ]] || { note "Preview only. Add --apply to install."; return 0; }
+  read -r -p 'Type INSTALL NATIVE PACKAGES to continue: ' answer
+  [[ "$answer" == "INSTALL NATIVE PACKAGES" ]] || die "Package installation cancelled."
+  command -v sudo >/dev/null || die "sudo is required."
+  xargs -r sudo pacman -S --needed -- < "$available_file"
+}
+main() {
+  [[ $# -ge 1 ]] || { echo "Use: goon-migrate help"; exit 0; }
+  local command="$1"
+  shift
+  case "$command" in
+    backup) backup_system "$@" ;;
+    inspect) inspect_backup "$@" ;;
+    restore) stage_restore "$@" ;;
+    packages) restore_packages "$@" ;;
+    help|-h|--help) usage ;;
+    *) usage >&2; die "Unknown command: $command" ;;
+  esac
+}
+main "$@"
