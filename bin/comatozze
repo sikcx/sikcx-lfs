@@ -83,6 +83,7 @@ case "$cmd" in
   echo "Support report saved: $dest"
   echo "Review it before sharing; installed package names and hardware model information are included." ;;
  doctor)
+  [[ $# -eq 0 ]] || die "Usage: comatozze doctor"
   [[ -r "$D/comatozze-doctor" ]] || die "Comatozze Doctor is not installed."
   exec bash "$D/comatozze-doctor" ;;
  update)
@@ -125,8 +126,11 @@ case "$cmd" in
   case "$sub" in
    schedule)
     [[ $# -ge 1 && $# -le 2 ]] || die "Usage: comatozze backup schedule DESTINATION [daily|weekly]"
-    need rsync; need systemctl; dest="$(realpath -m -- "$1")"; cadence="${2:-daily}"
+    need rsync; need systemctl
+    [[ ! -L "$1" ]] || die "Refusing a symlinked backup destination."
+    dest="$(realpath -m -- "$1")"; cadence="${2:-daily}"
     [[ "$cadence" == daily || "$cadence" == weekly ]] || die "Cadence must be daily or weekly."
+    [[ "$dest" != "/" ]] || die "Backup destination cannot be the filesystem root."
     [[ "$dest" != "$HOME" && "$dest" != "$HOME/"* ]] || die "Destination must be outside home."
     mkdir -p "$(dirname "$cfg")" "$units" "$dest"; [[ -w "$dest" ]] || die "Destination is not writable."
     [[ ! -L "$cfg" ]] || die "Refusing a symlinked backup configuration file."
