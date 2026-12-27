@@ -1,4 +1,4 @@
-# Goon OS release and test plan
+# Comatozze OS release and test plan
 
 No image should be called a release until it has passed the checks below. The current Archiso profile is an experimental live-image prototype.
 
@@ -25,7 +25,8 @@ No image should be called a release until it has passed the checks below. The cu
 ## ISO checks
 
 - Build using a pinned Archiso environment.
-- Record ISO checksum, package manifest, source commit, and build date.
+- Generate and verify the structured JSON release manifest, ISO checksum, package-profile digest, source commit, and build date.
+- Verify detached minisign metadata with a public key provisioned independently of the artifact host; unsigned metadata is development-only.
 - Verify the ISO checksum after copying it.
 - Confirm that the live environment reaches a graphical session.
 - Verify networking, audio, display scaling, keyboard layouts, and shutdown.
