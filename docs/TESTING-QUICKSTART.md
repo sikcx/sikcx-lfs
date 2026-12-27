@@ -24,17 +24,23 @@ The required commands are:
 - `pacman`, `sudo`, `git`, `python3`, `sha256sum`
 - `qemu-system-x86_64`, `qemu-img`, and GNU `timeout`
 
-If you already have the repository checked out, update it first:
-
-```bash
-git pull --ff-only origin cachyos-inspired
-```
-
-Then build and test in one command:
+For a fresh checkout:
 
 ```bash
 git clone --branch cachyos-inspired https://github.com/sikcx/sikcx-lfs.git
 cd sikcx-lfs
+```
+
+For an existing checkout:
+
+```bash
+cd ~/sikcx-lfs
+git pull --ff-only origin cachyos-inspired
+```
+
+Then build and test:
+
+```bash
 bash scripts/test-comatozze-live.sh --build --seconds 120 --output /tmp/comatozze-first-boot
 ```
 
