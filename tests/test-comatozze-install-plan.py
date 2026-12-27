@@ -49,6 +49,19 @@ class InstallerPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(PlanError, "read-only"):
             build_plan(fixture(ro=True), "/dev/vda")
 
+    def test_swap_formatted_child_is_rejected(self):
+        payload = fixture()
+        payload["blockdevices"][0]["children"][0]["fstype"] = "swap"
+        with self.assertRaisesRegex(PlanError, "swap-formatted"):
+            build_plan(payload, "/dev/vda")
+
+    def test_swap_filesystem_detection_is_case_insensitive(self):
+        payload = fixture()
+        payload["blockdevices"][0]["children"][0]["fstype"] = "SWAP"
+        entry = inspect_targets(payload)[0]
+        self.assertFalse(entry["eligible_for_dry_run"])
+        self.assertEqual(entry["swap_paths"], ["/dev/vda1"])
+
     def test_string_boolean_flags_are_normalized(self):
         for field in ("rm", "ro"):
             with self.subTest(field=field):
