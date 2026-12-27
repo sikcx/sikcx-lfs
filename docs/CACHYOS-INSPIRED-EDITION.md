@@ -1,11 +1,11 @@
-# Goon OS — CachyOS-class Arch edition
+# Comatozze OS — CachyOS-class Arch edition
 
-Goon OS is an independent Arch-based distribution aiming for a familiar, performance-focused desktop experience in the same class as CachyOS. It must not copy CachyOS branding, imply affiliation, or ship untested performance patches.
+Comatozze OS is an independent Arch-based distribution aiming for a familiar, performance-focused desktop experience in the same class as CachyOS. It must not copy CachyOS branding, imply affiliation, or ship untested performance patches.
 
 ## Product target
 
 - Arch rolling-release base and Archiso reproducible image build.
-- KDE Plasma desktop with Goon OS utilities and sensible defaults.
+- KDE Plasma desktop with Comatozze OS utilities and sensible defaults.
 - Optional CachyOS optimized repositories selected only after CPU capability checks and explicit trust review.
 - Generic Arch kernel plus Linux LTS fallback; CachyOS kernel variants remain future work.
 - Reversible power profiles rather than opaque tuning bundles.
@@ -38,7 +38,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 ### Phase 1 — Bootable live image
 - [x] Archiso profile generator based on the installed releng profile.
 - [x] KDE package selection, generic kernel and Linux LTS fallback packages.
-- [x] Goon OS utilities and desktop launchers copied into the live overlay.
+- [x] Comatozze OS utilities and desktop launchers copied into the live overlay.
 - [ ] Build the ISO in a controlled Arch build environment.
 - [ ] Boot-test UEFI and BIOS modes in disposable VMs.
 - [ ] Verify networking, audio, graphics, live-session shutdown, and boot menu.
@@ -57,7 +57,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 - [ ] Add filesystem, encryption, bootloader, and recovery choices with preflight validation.
 - [ ] Offer Btrfs snapshots and rollback only after testing the complete recovery path.
 
-### Phase 4 — Goon OS tools
+### Phase 4 — Comatozze OS tools
 - [x] GTK4 control-center application for system information, diagnostics, power profiles, and terminal launchers.
 - [x] goon-migrate selective CachyOS/Arch backup, checksum verification, staged user-data restore, and native package preview/reinstall, opt-in Flatpak restore, foreign package version metadata, cached package archives, and available yay/paru build-recipe files.
 - [x] Native pacman helper and AUR source-build review flow.
@@ -73,7 +73,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 
 ## Current implementation status
 
-This branch is an experimental prototype. The live profile now contains Goon OS utilities, a GTK4 control center, a terminal package helper, a rootless Debian container wrapper, CPU-tier detection, and a guarded CachyOS repository configurator. The optional repository configurator does not import signing keys, replace pacman, or mass-migrate installed packages.
+This branch is an experimental prototype. The live profile now contains Comatozze OS utilities, a GTK4 control center, a terminal package helper, a rootless Debian container wrapper, CPU-tier detection, and a guarded CachyOS repository configurator. The optional repository configurator does not import signing keys, replace pacman, or mass-migrate installed packages.
 
 The migration utility backs up visible user folders, a conservative KDE/GTK preference allowlist, user scripts, installed fonts/icons/themes/wallpapers and desktop launchers, package inventories, Flatpak app IDs, enabled services, and hardware/storage summaries. It excludes credentials, browser profiles, hidden app state, /etc, bootloader data, package databases and raw disk images. Restore is staged and never overwrites existing home files; native packages and Flatpaks require explicit confirmation; foreign/AUR packages are captured with installed version metadata, matching cached package archives when present, and selected PKGBUILD/.SRCINFO/install/patch files from yay/paru caches. `goon-migrate foreign BACKUP_DIRECTORY` stages these artifacts for inspection; cached archives can be installed only after an explicit confirmation. Build recipes are never run automatically and must be treated as untrusted code. It has isolated automated tests but has not yet been exercised on a real CachyOS installation.
 
