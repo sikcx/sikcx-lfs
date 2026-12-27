@@ -30,14 +30,17 @@ EOF
 }
 safe_archive() {
   local archive="$1" member checksum_file checksum_name tarball listing
-  [[ -d "$archive" ]] || die "Backup directory not found: $archive"
-  [[ -f "$archive/manifest.txt" && -f "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" ]] || die "Not a complete Comatozze migration backup."
+  [[ -d "$archive" && ! -L "$archive" ]] || die "Backup directory must be a real, non-symlink directory."
+  [[ -f "$archive/manifest.txt" && ! -L "$archive/manifest.txt" && -f "$archive/home-data.tar.gz" && ! -L "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" && ! -L "$archive/SHA256SUMS" ]] || die "Backup must contain regular, non-symlink manifest, home archive, and checksum files."
   [[ -s "$archive/SHA256SUMS" ]] || die "Backup checksum manifest is empty."
   awk '$2 == "manifest.txt" || $2 == "./manifest.txt" { found=1 } END { exit !found }' "$archive/SHA256SUMS" || die "Checksum manifest does not cover manifest.txt."
   awk '$2 == "home-data.tar.gz" || $2 == "./home-data.tar.gz" { found=1 } END { exit !found }' "$archive/SHA256SUMS" || die "Checksum manifest does not cover home-data.tar.gz."
+  local seen_checksums=" "
   while IFS= read -r checksum_file; do
     [[ "$checksum_file" =~ ^[a-f0-9]{64}[[:space:]][[:space:]](\./)?[A-Za-z0-9._-]+$ ]] || die "Unsafe or malformed checksum entry."
     checksum_name="${checksum_file:66}"
+    [[ "$seen_checksums" != *" $checksum_name "* ]] || die "Duplicate checksum entry: $checksum_name"
+    seen_checksums+="$checksum_name "
     checksum_name="${checksum_name#./}"
     case "$checksum_name" in
       manifest.txt|home-data.tar.gz|foreign-artifacts.tar.gz|packages-explicit.txt|packages-native.txt|packages-foreign-review.txt|packages-all.txt|flatpak-apps.txt|enabled-system-services.txt|enabled-user-services.txt|lscpu.txt|storage-layout.txt|mounts.txt|source-os-release|home-files.txt|foreign-package-info.txt) ;;
@@ -49,6 +52,24 @@ safe_archive() {
     [[ -f "$tarball" ]] || continue
     # Capture tar's exit status directly; process substitution can hide failures.
     listing="$(tar -tzf "$tarball")" || die "Could not read archive: $(basename "$tarball")"
+    python3 - "$tarball" <<'PY' || die "Archive contains an unsafe path, link, or special file: $(basename "$tarball")"
+import pathlib, sys, tarfile
+archive = sys.argv[1]
+try:
+    with tarfile.open(archive, "r:gz") as tf:
+        for member in tf.getmembers():
+            name = pathlib.PurePosixPath(member.name)
+            if name.is_absolute() or ".." in name.parts or len(member.name) > 4096:
+                raise ValueError("unsafe member path")
+            if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
+                raise ValueError("special archive member")
+            if member.issym() or member.islnk():
+                link = pathlib.PurePosixPath(member.linkname)
+                if link.is_absolute() or ".." in link.parts:
+                    raise ValueError("unsafe link target")
+except (OSError, tarfile.TarError, ValueError) as exc:
+    raise SystemExit(str(exc))
+PY
     while IFS= read -r member; do
       [[ -n "$member" ]] || continue
       case "$member" in /*|..|../*|*/../*|*/..) die "Unsafe archive path: $member" ;; esac
@@ -327,7 +348,6 @@ main() {
     restore) stage_restore "$@" ;;
     packages) restore_packages "$@" ;;
     foreign) inspect_foreign "$@" ;;
-    flatpaks) restore_flatpaks "$@" ;;
     flatpaks) restore_flatpaks "$@" ;;
     help|-h|--help) usage ;;
     *) usage >&2; die "Unknown command: $command" ;;
