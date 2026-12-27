@@ -137,7 +137,7 @@ Icon=utilities-system-monitor
 Terminal=false
 Categories=System;Monitor;
 DESKTOP
-don
+done
 for tool in audio bluetooth display boot logs; do
   case "$tool" in
     audio) name="Audio Center"; comment="Read-only audio server and ALSA diagnostics" ;;
