@@ -67,7 +67,7 @@ mkdir -p "$WORK" "$ISO_DIR"
 echo
 echo "Starting Archiso build. sudo may ask for your password."
 sudo -v
-build_started="$(date +%s)"
+build_started="$(date +%s.%N)"
 sudo mkarchiso -v -w "$WORK" -o "$ISO_DIR" "$PROFILE"
 
 # Only accept a regular ISO created or refreshed by this build. Never silently
@@ -75,7 +75,7 @@ sudo mkarchiso -v -w "$WORK" -o "$ISO_DIR" "$PROFILE"
 mapfile -d '' -t fresh_isos < <(python3 - "$ISO_DIR" "$build_started" <<'PY'
 import os, pathlib, sys
 folder = pathlib.Path(sys.argv[1])
-started = int(sys.argv[2])
+started = float(sys.argv[2])
 candidates = [p for p in folder.iterdir() if p.is_file() and p.suffix == ".iso"
               and not p.is_symlink() and p.stat().st_mtime >= started]
 for path in sorted(candidates, key=lambda item: item.stat().st_mtime):
@@ -87,7 +87,12 @@ ISO="${fresh_isos[-1]}"
 [[ -f "$ISO" && ! -L "$ISO" && -s "$ISO" ]] || fail "ISO output is missing, symlinked, or empty: $ISO"
 
 bash "$ROOT/scripts/verify-iso.sh" "$ISO"
-sha256sum -- "$ISO" > "$ISO.sha256"
+[[ ! -e "$ISO.sha256" && ! -L "$ISO.sha256" ]] || fail "Checksum output already exists: $ISO.sha256"
+checksum_tmp="$(mktemp "$ISO.sha256.tmp.XXXXXX")"
+trap 'rm -f -- "$checksum_tmp"' EXIT
+sha256sum -- "$ISO" > "$checksum_tmp"
+mv -- "$checksum_tmp" "$ISO.sha256"
+trap - EXIT
 MANIFEST="$ISO.manifest.$(date -u +%Y%m%dT%H%M%SZ).json"
 bash "$ROOT/scripts/create-release-manifest.sh" "$ISO" "$MANIFEST"
 
