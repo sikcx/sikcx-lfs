@@ -32,7 +32,7 @@ safe_archive() {
   [[ -f "$archive/manifest.txt" && -f "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" ]] || die "Not a complete Comatozze migration backup."
   local checksum_file
   while IFS= read -r checksum_file; do
-    [[ "$checksum_file" =~ ^[a-f0-9]{64}\\ \\ ([A-Za-z0-9._-]+)$ ]] || die "Unsafe or malformed checksum entry."
+    [[ "$checksum_file" =~ ^[a-f0-9]{64}[[:space:]][[:space:]][A-Za-z0-9._-]+$ ]] || die "Unsafe or malformed checksum entry."
     case "$checksum_file" in
       *"  manifest.txt"|*"  home-data.tar.gz"|*"  foreign-artifacts.tar.gz"|*"  packages-explicit.txt"|*"  packages-native.txt"|*"  packages-foreign-review.txt"|*"  packages-all.txt"|*"  flatpak-apps.txt"|*"  enabled-system-services.txt"|*"  enabled-user-services.txt"|*"  lscpu.txt"|*"  storage-layout.txt"|*"  mounts.txt"|*"  source-os-release"|*"  home-files.txt"|*"  foreign-package-info.txt") ;;
       *) die "Unexpected checksum filename." ;;
