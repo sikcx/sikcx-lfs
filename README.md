@@ -2,9 +2,9 @@
 
 **An experimental Arch-based, CachyOS-inspired Linux distribution.**
 
-Goon OS is an independent project. The original Linux From Scratch experiment remains on main; the cachyos-inspired branch develops an Archiso-based desktop edition. Goon OS is not affiliated with CachyOS.
+Goon OS is an independent project. The original Linux From Scratch experiment remains on main; the cachyos-inspired branch develops an Archiso-based desktop edition.
 
-> Status: the Arch edition now has a KDE live profile, Goon OS package/diagnostics tools, a rootless Debian compatibility wrapper, CPU-tier detection, and an opt-in CachyOS repository configurator. It is still experimental and has not yet been proven as a bootable installer ISO.
+> Status: the Arch edition has a KDE live profile, GTK4 control center, pacman/AUR helper, rootless Debian compatibility wrapper, CPU-tier detector, guarded CachyOS repository configurator, and an experimental Archinstall handoff. It is not yet a boot-tested ISO or finished graphical installer.
 
 ## Build the live image
 
@@ -19,17 +19,26 @@ bash scripts/audit-archiso-profile.sh
 sudo mkarchiso -v -w out/work -o out/iso out/profile
 ~~~
 
-Review out/profile before the build. The build command writes only under the repository's out/ paths. Boot-test the ISO in a disposable VM before considering real hardware.
+Review out/profile before building. Boot-test the ISO in a disposable VM.
 
 ## Included Goon OS utilities
 
-- goon-pkg: native pacman front end plus reviewed, unprivileged AUR source builds.
+- goon-center: GTK4 desktop control center for system information, diagnostics, power profiles, and launching package/Debian/installer tools.
+- goon-pkg: native pacman front end and reviewed AUR source builds. AUR recipes remain untrusted community input.
 - goon-deb: isolated Debian stable container managed with rootless Podman; APT/dpkg never share the host package database.
 - goonctl: system information, diagnostics, updates, and reversible power-profile selection.
 - goon-detect-cpu-tier: reports generic, x86-64-v3, or x86-64-v4 CPU capability.
 - goon-cachyos enable|disable: opt-in configuration of matching CachyOS optimized repositories after the official keyring and mirrorlists have been installed and reviewed.
+- goon-install: explicit-confirmation launcher for the upstream Archinstall TUI. It is not yet a Goon-specific graphical installer.
+- scripts/install-goon-desktop.sh: post-install package setup after an Archinstall-created Arch system.
 
-The CachyOS repository configurator does not import keys, replace pacman, install kernels, or mass-migrate packages. Read docs/CACHYOS-INTEGRATION.md before enabling it.
+## Installation prototype
+
+The current prototype uses a two-stage process:
+1. Boot the live ISO and use the experimental Archinstall launcher only in a disposable VM.
+2. After installing and booting into the Arch system, clone this repository and run scripts/install-goon-desktop.sh after reviewing the package list.
+
+This flow has not been VM-tested. It does not yet configure a custom Goon bootloader layout or provide a graphical disk installer.
 
 ## Package manager boundaries
 
@@ -49,12 +58,12 @@ The CachyOS repository configurator does not import keys, replace pacman, instal
 
 ## Still outstanding
 
-- A fully configured graphical installer and safe disk-layout workflow.
-- A Goon-branded graphical welcome/control-center application.
-- CachyOS kernel integration and tested bootloader fallback entries.
-- Actual CPU-optimized package builds (detection is implemented; optimized builds are not).
-- Goon-owned signed package repositories and reproducible build infrastructure.
+- A Goon-specific graphical installer with tested disk layouts, encryption, bootloader, and recovery.
 - Successful package resolution, ISO build, VM boot tests, and release artifacts.
+- CachyOS kernel integration and tested bootloader fallback entries.
+- Actual CPU-optimized package builds; detection and guarded repo selection are implemented, not custom compilation.
+- Goon-owned signed package repositories and reproducible build infrastructure.
+- Tested upgrade, rollback, and recovery workflows.
 
 ## Original LFS work
 
