@@ -146,15 +146,15 @@ verify_backup() {
   [[ $# -eq 1 ]] || die "Usage: comatozze-migrate verify BACKUP_DIRECTORY"
   local archive="$1"
   safe_archive "$archive"
-  printf 'Comatozze backup verification: PASS\\n'
-  printf 'Manifest: present\\nHome archive: readable\\nChecksums: valid\\n'
+  printf 'Comatozze backup verification: PASS\n'
+  printf 'Manifest: present\nHome archive: readable\nChecksums: valid\n'
   if [[ -f "$archive/foreign-artifacts.tar.gz" ]]; then
     tar -tzf "$archive/foreign-artifacts.tar.gz" >/dev/null || die "Foreign artifact archive is unreadable."
-    printf 'Foreign artifacts: readable\\n'
+    printf 'Foreign artifacts: readable\n'
   else
-    printf 'Foreign artifacts: not included\\n'
+    printf 'Foreign artifacts: not included\n'
   fi
-  printf 'This verifies archive integrity, not whether every file can be restored to a different system.\\n'
+  printf 'This verifies archive integrity, not whether every file can be restored to a different system.\n'
 }
 inspect_backup() {
   [[ $# -eq 1 ]] || die "Usage: comatozze-migrate inspect BACKUP_DIRECTORY"
@@ -288,7 +288,8 @@ main() {
   shift
   case "$command" in
     backup) backup_system "$@" ;;
-    verify) verify_backup "$@" ;;\n    inspect) verify_backup "$@"; inspect_backup "$@" ;;
+    verify) verify_backup "$@" ;;
+    inspect) verify_backup "$@"; inspect_backup "$@" ;;
     restore) stage_restore "$@" ;;
     packages) restore_packages "$@" ;;
     foreign) inspect_foreign "$@" ;;
