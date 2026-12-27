@@ -30,6 +30,7 @@ for pair in "comatozze-pkg:goon-pkg" "comatozze-deb:goon-deb" "comatozze-center:
   sudo ln -sfn "$target" "/usr/local/bin/$name"
 done
 sudo install -m 0644 "$ROOT/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
+sudo install -m 0644 "$ROOT/customize/comatozze-google.desktop" /usr/share/applications/comatozze-google.desktop
 sudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/comatozze/configure-cachyos-repos.sh
 sudo bash "$ROOT/scripts/install-comatozze-artwork.sh"
 
