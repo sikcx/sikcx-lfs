@@ -1,12 +1,11 @@
-/* Comatozze OS: midnight-terminal visual identity */
-@define-color cz_bg #101019;
-@define-color cz_surface #191927;
-@define-color cz_surface_alt #222236;
-@define-color cz_text #f0efff;
-@define-color cz_muted #aaa8c5;
-@define-color cz_violet #a78bfa;
-@define-color cz_cyan #67e8f9;
-@define-color cz_magenta #e879f9;
+/* Comatozze OS: AMOLED black with green/red accents */
+@define-color cz_bg #000000;
+@define-color cz_surface #080b09;
+@define-color cz_surface_alt #101512;
+@define-color cz_text #f1f5f2;
+@define-color cz_muted #9aa79e;
+@define-color cz_green #39ff78;
+@define-color cz_red #ff3b4f;
 
 window, .background {
   background-color: @cz_bg;
@@ -15,27 +14,27 @@ window, .background {
 headerbar, .titlebar {
   background: @cz_surface;
   color: @cz_text;
-  border-bottom: 1px solid alpha(@cz_violet, 0.42);
+  border-bottom: 1px solid alpha(@cz_green, 0.42);
 }
 button {
   background: @cz_surface_alt;
   color: @cz_text;
-  border: 1px solid alpha(@cz_violet, 0.38);
+  border: 1px solid alpha(@cz_green, 0.38);
   border-radius: 9px;
   padding: 8px 12px;
 }
 button:hover {
-  background: alpha(@cz_violet, 0.20);
-  border-color: @cz_cyan;
+  background: alpha(@cz_green, 0.14);
+  border-color: @cz_red;
 }
 button:focus-visible {
-  outline: 2px solid @cz_cyan;
+  outline: 2px solid @cz_green;
   outline-offset: 2px;
 }
 entry, textview, list, row {
   background: @cz_surface;
   color: @cz_text;
-  border-color: alpha(@cz_violet, 0.28);
+  border-color: alpha(@cz_green, 0.25);
 }
 label.dim-label { color: @cz_muted; }
-selection { background: @cz_violet; color: #100d1c; }
+selection { background: @cz_green; color: #001006; }
