@@ -102,7 +102,7 @@ backup_system() {
   if command -v findmnt >/dev/null 2>&1; then findmnt -rn -o TARGET,SOURCE,FSTYPE,OPTIONS > "$backup_dir/mounts.txt" 2>/dev/null || :; fi
   cp /etc/os-release "$backup_dir/source-os-release" 2>/dev/null || :
   {
-    printf 'Goon OS migration backup format: 1.1.0\n'
+    printf 'Goon OS migration backup format: 1.2.0\n'
     printf 'Created: %s\n' "$(date --iso-8601=seconds)"
     printf 'Hostname: %s\n' "$(hostname)"
     printf 'Source home: %s\n' "$HOME"
@@ -232,6 +232,10 @@ inspect_foreign() {
   local stage
   stage="$(mktemp -d "${TMPDIR:-/tmp}/goon-foreign-review-XXXXXX")"
   chmod 0700 "$stage"
+  local member
+  while IFS= read -r member; do
+    case "$member" in /*|..|../*|*/../*|*/..) die "Unsafe foreign artifact path: $member" ;; esac
+  done < <(tar -tzf "$archive/foreign-artifacts.tar.gz")
   tar -xzf "$archive/foreign-artifacts.tar.gz" -C "$stage" --no-same-owner --no-same-permissions
   printf '\n--- Saved foreign package versions ---\n'
   [[ -f "$archive/foreign-package-info.txt" ]] && cat "$archive/foreign-package-info.txt"
