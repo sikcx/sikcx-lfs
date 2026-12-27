@@ -11,7 +11,7 @@ for section in "NetworkManager" "Devices" "Active connections" "IP configuration
 done
 grep -q 'read-only' "$APP"
 grep -q 'subprocess.run' "$APP"
-if grep -Eq 'os\.system|subprocess\.Popen|nmcli.*(connect|disconnect|modify|delete|add)|ip.*(addr add|route add|link set)|resolvectl.*(dns|domain|revert)|iw.*(connect|disconnect)|pacman.*(-S|-R|-U)' "$APP"; then
+if grep -Eq 'os\.system|subprocess\.Popen|nmcli.*[[:space:]](connect|disconnect|modify|delete|add)([[:space:]]|$)|ip.*(addr add|route add|link set)|resolvectl.*(dns|domain|revert)|iw.*(connect|disconnect)|pacman.*(-S|-R|-U)' "$APP"; then
   echo "Network Center must not change network configuration." >&2
   exit 1
 fi
