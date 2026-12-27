@@ -31,7 +31,10 @@ done
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ $EUID -ne 0 ]] || fail "Run this script as your normal user, not root."
-for cmd in git sudo mkarchiso pacman sha256sum; do
+[[ ! -L "$OUT" ]] || fail "Refusing a symlinked build output directory: $OUT"
+[[ ! -L "$PROFILE" ]] || fail "Refusing a symlinked Archiso profile: $PROFILE"
+for path in "$WORK" "$ISO_DIR"; do [[ ! -L "$path" ]] || fail "Refusing symlinked build directory: $path"; done
+for cmd in git sudo mkarchiso pacman sha256sum python3; do
   command -v "$cmd" >/dev/null 2>&1 || fail "Required command is missing: $cmd"
 done
 
@@ -47,6 +50,7 @@ fi
 
 if [[ -d "$PROFILE" && $REFRESH_PROFILE -eq 1 ]]; then
   backup="$PROFILE.backup.$(date -u +%Y%m%dT%H%M%SZ)"
+  [[ ! -e "$backup" && ! -L "$backup" ]] || fail "Profile backup path already exists: $backup"
   mv -- "$PROFILE" "$backup"
   echo "Preserved previous profile at: $backup"
 fi
@@ -63,12 +67,24 @@ mkdir -p "$WORK" "$ISO_DIR"
 echo
 echo "Starting Archiso build. sudo may ask for your password."
 sudo -v
+build_started="$(date +%s)"
 sudo mkarchiso -v -w "$WORK" -o "$ISO_DIR" "$PROFILE"
 
-latest="$(find "$ISO_DIR" -maxdepth 1 -type f -name '*.iso' -printf '%T@ %p\n' | sort -nr | head -n 1)"
-[[ -n "$latest" ]] || fail "mkarchiso returned without an ISO in $ISO_DIR"
-read -r _ ISO <<< "$latest"
-[[ -s "$ISO" ]] || fail "ISO output is empty: $ISO"
+# Only accept a regular ISO created or refreshed by this build. Never silently
+# report an old artifact as the result of a successful no-op build.
+mapfile -d '' -t fresh_isos < <(python3 - "$ISO_DIR" "$build_started" <<'PY'
+import os, pathlib, sys
+folder = pathlib.Path(sys.argv[1])
+started = int(sys.argv[2])
+candidates = [p for p in folder.iterdir() if p.is_file() and p.suffix == ".iso"
+              and not p.is_symlink() and p.stat().st_mtime >= started]
+for path in sorted(candidates, key=lambda item: item.stat().st_mtime):
+    sys.stdout.buffer.write(os.fsencode(path) + b"\0")
+PY
+)
+(( ${#fresh_isos[@]} > 0 )) || fail "mkarchiso did not create or refresh an ISO during this build."
+ISO="${fresh_isos[-1]}"
+[[ -f "$ISO" && ! -L "$ISO" && -s "$ISO" ]] || fail "ISO output is missing, symlinked, or empty: $ISO"
 
 bash "$ROOT/scripts/verify-iso.sh" "$ISO"
 sha256sum -- "$ISO" > "$ISO.sha256"
