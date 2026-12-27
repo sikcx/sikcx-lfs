@@ -159,7 +159,7 @@ catalog_backups() {
   printf '%-42s %-12s %s\n' "------------------------------------------" "------------" "----------"
   while IFS= read -r -d '' path; do
     [[ ! -L "$path" ]] || continue
-    name="\${path##*/}"
+    name="${path##*/}"
     size="$(du -sh -- "$path" 2>/dev/null | awk '{print $1}')"
     if verify_backup "$path" >/dev/null 2>&1; then
       status="VERIFIED"
@@ -168,7 +168,7 @@ catalog_backups() {
       status="NEEDS REVIEW"
       ((invalid+=1))
     fi
-    printf '%-42.42s %-12s %s\n' "$name" "$status" "\${size:-unknown}"
+    printf '%-42.42s %-12s %s\n' "$name" "$status" "${size:-unknown}"
     ((total+=1))
   done < <(find "$destination" -mindepth 1 -maxdepth 1 -type d -name 'comatozze-migration-*' -print0 | sort -z)
   printf '\nBackups: %d  Verified: %d  Needs review: %d\n' "$total" "$valid" "$invalid"
