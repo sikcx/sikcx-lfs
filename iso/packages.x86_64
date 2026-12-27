@@ -71,3 +71,4 @@ cups
 print-manager
 fwupd
 smartmontools
+pciutils
