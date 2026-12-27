@@ -69,8 +69,8 @@ mv "$backup/manifest-real.txt" "$backup/manifest.txt"
 
 # Duplicate checksum entries are rejected.
 cp "$backup/SHA256SUMS" "$tmp/checksums.original"
-cat "$backup/SHA256SUMS" > "$tmp/checksums.duplicate"
-cat "$tmp/checksums.duplicate" >> "$tmp/checksums.duplicate.copy"
+cat "$backup/SHA256SUMS" > "$tmp/checksums.duplicate.copy"
+cat "$backup/SHA256SUMS" >> "$tmp/checksums.duplicate.copy"
 cat "$tmp/checksums.duplicate.copy" > "$backup/SHA256SUMS"
 if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
   echo 'Duplicate checksum entries unexpectedly passed verification' >&2
