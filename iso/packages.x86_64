@@ -46,8 +46,6 @@ kwalletmanager
 kio-extras
 xdg-user-dirs
 xdg-utils
-xdg-user-dirs
-xdg-utils
 xdg-desktop-portal
 xdg-desktop-portal-kde
 breeze-gtk
