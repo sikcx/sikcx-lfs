@@ -8,13 +8,15 @@ Comatozze OS migration utility — CachyOS/Arch to Comatozze OS
 
   comatozze-migrate backup DESTINATION
   comatozze-migrate verify BACKUP_DIRECTORY
+  comatozze-migrate catalog DESTINATION_DIRECTORY
   comatozze-migrate inspect BACKUP_DIRECTORY
   comatozze-migrate restore BACKUP_DIRECTORY [--merge]
   comatozze-migrate packages BACKUP_DIRECTORY [--apply]
   comatozze-migrate foreign BACKUP_DIRECTORY [--apply-archives]
   comatozze-migrate help
 
-Backs up visible home folders, selected KDE/GTK preferences, user scripts,\ninstalled fonts/icons/themes/wallpapers and desktop launchers, package inventories,
+Backs up visible home folders, selected KDE/GTK preferences, user scripts,
+installed fonts/icons/themes/wallpapers and desktop launchers, package inventories,
 Flatpak app IDs, enabled services and hardware/storage summaries.
 It excludes hidden application profiles, browser sessions, credentials,
 SSH keys, Wi-Fi secrets, /etc, bootloader data, package databases, kernel
@@ -147,6 +149,31 @@ backup_system() {
   note "Backup created: $backup_dir"
   note "Archive size: $(du -h "$backup_dir/home-data.tar.gz" | awk '{print $1}')"
   note "Copy the entire backup directory to a second disk before reinstalling."
+}
+catalog_backups() {
+  [[ $# -eq 1 ]] || die "Usage: comatozze-migrate catalog DESTINATION_DIRECTORY"
+  local destination="$1" path name size status total=0 valid=0 invalid=0
+  [[ -d "$destination" ]] || die "Backup destination is not a directory: $destination"
+  destination="$(realpath -e -- "$destination")"
+  printf '%-42s %-12s %s\n' "BACKUP" "STATUS" "SIZE"
+  printf '%-42s %-12s %s\n' "------------------------------------------" "------------" "----------"
+  while IFS= read -r -d '' path; do
+    [[ ! -L "$path" ]] || continue
+    name="\${path##*/}"
+    size="$(du -sh -- "$path" 2>/dev/null | awk '{print $1}')"
+    if verify_backup "$path" >/dev/null 2>&1; then
+      status="VERIFIED"
+      ((valid+=1))
+    else
+      status="NEEDS REVIEW"
+      ((invalid+=1))
+    fi
+    printf '%-42.42s %-12s %s\n' "$name" "$status" "\${size:-unknown}"
+    ((total+=1))
+  done < <(find "$destination" -mindepth 1 -maxdepth 1 -type d -name 'comatozze-migration-*' -print0 | sort -z)
+  printf '\nBackups: %d  Verified: %d  Needs review: %d\n' "$total" "$valid" "$invalid"
+  printf 'Catalog is read-only; no backup data was changed.\n'
+  (( invalid == 0 ))
 }
 verify_backup() {
   [[ $# -eq 1 ]] || die "Usage: comatozze-migrate verify BACKUP_DIRECTORY"
@@ -295,6 +322,7 @@ main() {
   case "$command" in
     backup) backup_system "$@" ;;
     verify) verify_backup "$@" ;;
+    catalog) catalog_backups "$@" ;;
     inspect) verify_backup "$@"; inspect_backup "$@" ;;
     restore) stage_restore "$@" ;;
     packages) restore_packages "$@" ;;
