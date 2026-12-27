@@ -1,8 +1,8 @@
-# Goon OS
+# Comatozze OS
 
 **An experimental Arch-based, CachyOS-inspired Linux distribution.**
 
-Goon OS is an independent project. The original Linux From Scratch experiment remains on main; the cachyos-inspired branch develops an Archiso-based desktop edition.
+Comatozze OS is an independent project. The original Linux From Scratch experiment remains on main; the cachyos-inspired branch develops an Archiso-based desktop edition.
 
 > Status: the Arch edition has a KDE live profile, GTK4 control center, pacman/AUR helper, rootless Debian compatibility wrapper, CPU-tier detector, guarded CachyOS repository configurator, and an experimental Archinstall handoff. It is not yet a boot-tested ISO or finished graphical installer.
 
@@ -21,7 +21,7 @@ sudo mkarchiso -v -w out/work -o out/iso out/profile
 
 Review out/profile before building. Boot-test the ISO in a disposable VM.
 
-## Included Goon OS utilities
+## Included Comatozze OS utilities
 
 - goon-center: GTK4 desktop control center for system information, diagnostics, power profiles, and launching package/Debian/installer tools.
 - goon-pkg: native pacman front end and reviewed AUR source builds. AUR recipes remain untrusted community input.
@@ -49,7 +49,7 @@ On the existing CachyOS system, connect a separate backup drive and run:
 goon-migrate backup /path/to/external-drive
 ~~~
 
-Copy the complete goon-migration-* folder to a second safe location. On the new Goon OS system:
+Copy the complete goon-migration-* folder to a second safe location. On the new Comatozze OS system:
 
 ~~~
 goon-migrate inspect /path/to/goon-migration-DATE
