@@ -43,6 +43,8 @@ jobs:
           bash -n bin/comatozze-install
           python -m py_compile bin/comatozze-installer bin/comatozze-welcome bin/comatozze-hardware bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor bin/comatozze-driver bin/comatozze-gaming bin/comatozze-theme bin/comatozze-security bin/comatozze-storage bin/comatozze-audio bin/comatozze-bluetooth bin/comatozze-display bin/comatozze-boot bin/comatozze-logs bin/comatozze-center bin/comatozze-install-plan lib/comatozze/installer_plan.py tests/test-comatozze-install-plan.py
           bash -n tests/test-comatozze-installer.sh
+          bash -n scripts/comatozze-vm-lab.sh
+          bash -n tests/test-comatozze-vm-lab.sh
           bash -n tests/test-comatozze-welcome.sh
           bash -n tests/test-comatozze-hardware.sh
           bash -n tests/test-comatozze-maintenance.sh
@@ -105,6 +107,8 @@ jobs:
         run: bash tests/test-comatozze-logs.sh
       - name: Test Comatozze graphical installer planner
         run: bash tests/test-comatozze-installer.sh
+      - name: Test disposable VM lab safety contract
+        run: bash tests/test-comatozze-vm-lab.sh
       - name: Test Comatozze OS live identity staging
         run: bash tests/test-comatozze-identity.sh
       - name: Test Comatozze OS status and support reports
