@@ -6,7 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lib"))
 
-from comatozze.installer_plan import MINIMUM_BYTES, PlanError, build_plan, inspect_targets
+from comatozze.installer_plan import (MINIMUM_BYTES, PlanError, build_plan,
+                                      inspect_targets, review_phrase, verify_review)
 
 
 def fixture(**overrides):
@@ -34,6 +35,30 @@ class InstallerPlanTests(unittest.TestCase):
         plan = build_plan(fixture(), "/dev/vda", "bios")
         self.assertEqual(plan["boot_mode"], "Legacy BIOS")
         self.assertEqual(plan["partitions"][0]["role"], "BIOS boot partition")
+
+    def test_review_requires_exact_typed_target_phrase(self):
+        payload = fixture()
+        plan = build_plan(payload, "/dev/vda")
+        receipt = verify_review(plan, payload, review_phrase(plan))
+        self.assertTrue(receipt["review_phrase_matched"])
+        self.assertFalse(receipt["destructive_operations_authorized"])
+        with self.assertRaisesRegex(PlanError, "does not match"):
+            verify_review(plan, payload, "REVIEW /dev/sdb")
+
+    def test_review_rejects_stale_inventory_after_mount_change(self):
+        payload = fixture()
+        plan = build_plan(payload, "/dev/vda")
+        changed = fixture()
+        changed["blockdevices"][0]["children"][0]["mountpoints"] = ["/mnt/changed"]
+        with self.assertRaisesRegex(PlanError, "inventory changed"):
+            verify_review(plan, changed, review_phrase(plan))
+
+    def test_review_rejects_target_that_becomes_ineligible(self):
+        payload = fixture()
+        plan = build_plan(payload, "/dev/vda")
+        changed = fixture(ro=True)
+        with self.assertRaisesRegex(PlanError, "inventory changed"):
+            verify_review(plan, changed, review_phrase(plan))
 
     def test_mounted_child_is_rejected(self):
         payload = fixture()
