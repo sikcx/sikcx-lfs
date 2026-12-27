@@ -23,7 +23,7 @@ cmd="${1:-help}"
 [[ $# -eq 0 ]] || die "Unexpected extra arguments."
 [[ -r "$CONF" ]] || die "Cannot read $CONF"
 backup() {
-  local dest="$CONF.goon-backup.$(date +%Y%m%d%H%M%S)"
+  local dest="$CONF.goon-backup.$(date +%Y%m%d%H%M%S).$"
   cp -a -- "$CONF" "$dest"
   printf 'Backup: %s\n' "$dest"
 }
@@ -44,7 +44,50 @@ case "$cmd" in
     [[ -n "$key_listing" ]] || die "CachyOS signing key $KEY is missing from pacman-key."
     echo "CachyOS signing key details (compare this fingerprint with official documentation):"
     pacman-key --finger "$KEY"
-    grep -qE '^[[:space:]]*\[core\][[:space:]]*$' "$CONF" || die "Could not find [core] in pacman.conf; refusing to guess insertion point."
+    grep -qE '^[[:space:]]*\[core\][[:space:]]*
+    tmp="$(mktemp)"
+    trap 'rm -f "$tmp"' EXIT
+    {
+      printf '# Managed by Goon OS. Review /usr/local/lib/goon-os/configure-cachyos-repos.sh\n'
+      printf '%s\n' "$repos"
+    } > "$tmp"
+    backup
+    install -m 0644 "$tmp" "$DROPIN"
+    awk '
+      /^[[:space:]]*\[core\][[:space:]]*$/ && !inserted {
+        print "Include = /etc/pacman.d/goon-cachyos-repos.conf"
+        print ""
+        inserted = 1
+      }
+      { print }
+      END { if (!inserted) exit 2 }
+    ' "$CONF" > "$CONF.goon-tmp"
+    install -m 0644 "$CONF.goon-tmp" "$CONF"
+    rm -f "$CONF.goon-tmp"
+    printf 'Enabled CachyOS %s repositories.\n' "$tier"
+    echo "No packages were migrated and no database refresh was run."
+    echo "Review $CONF and $DROPIN, then run a normal full update only when ready."
+    ;;
+  disable)
+    [[ -e "$DROPIN" ]] || die "Goon CachyOS repository drop-in is not present."
+    grep -qF 'Include = /etc/pacman.d/goon-cachyos-repos.conf' "$CONF" || die "pacman.conf does not reference the Goon-managed drop-in; refusing to guess."
+    grep -q 'Managed by Goon OS' "$DROPIN" || die "Refusing to remove a drop-in not marked as Goon OS managed."
+    backup
+    tmp="$(mktemp)"
+    trap 'rm -f "$tmp"' EXIT
+    awk '!/^[[:space:]]*Include[[:space:]]*=[[:space:]]*\/etc\/pacman\.d\/goon-cachyos-repos\.conf[[:space:]]*$/' "$CONF" > "$tmp"
+    install -m 0644 "$tmp" "$CONF"
+    rm -f "$DROPIN"
+    echo "Disabled the Goon-managed CachyOS repository include."
+    echo "Installed CachyOS packages are not automatically downgraded or replaced."
+    ;;
+  *) usage; exit 2 ;;
+esac
+ "$CONF" || die "Could not find [core] in pacman.conf; refusing to guess insertion point."
+    grep -qF 'Include = /etc/pacman.d/goon-cachyos-repos.conf' "$CONF" && die "The Goon-managed include already exists in pacman.conf."
+    for section in cachyos-v3 cachyos-core-v3 cachyos-extra-v3 cachyos-v4 cachyos-core-v4 cachyos-extra-v4; do
+      grep -qE "^[[:space:]]*\\[$section\\][[:space:]]*$" "$CONF" && die "Repository section [$section] already exists in pacman.conf."
+    done
     tmp="$(mktemp)"
     trap 'rm -f "$tmp"' EXIT
     {
