@@ -52,7 +52,7 @@ jobs:
         run: bash tests/test-comatozze-artwork.sh
       - name: Test Comatozze OS Plymouth boot profile
         run: bash tests/test-comatozze-plymouth-profile.sh
-      - name: Test Goon OS utilities without root or network access
+      - name: Test Comatozze OS utilities without root or network access
         run: bash tests/test-goon-tools.sh
       - name: Test CachyOS configurator in isolated temporary paths
         run: bash tests/test-cachyos-configurator.sh
