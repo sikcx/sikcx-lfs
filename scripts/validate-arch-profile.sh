@@ -6,7 +6,7 @@ PREPARE="$ROOT/scripts/create-archiso-profile.sh"
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ -s "$PACKAGES" ]] || fail "Missing or empty package list: $PACKAGES"
 [[ -f "$PREPARE" ]] || fail "Missing profile preparation script"
-for script in "$ROOT"/scripts/*.sh "$ROOT"/bin/goon-pkg "$ROOT"/bin/goon-deb "$ROOT"/bin/goonctl "$ROOT"/bin/goon-cachyos "$ROOT"/bin/goon-detect-cpu-tier "$ROOT"/bin/goon-migrate; do
+for script in "$ROOT"/scripts/*.sh "$ROOT"/bin/comatozze-pkg "$ROOT"/bin/comatozze-deb "$ROOT"/bin/comatozzectl "$ROOT"/bin/comatozze-cachyos "$ROOT"/bin/comatozze-detect-cpu-tier "$ROOT"/bin/comatozze-migrate; do
   [[ -f "$script" ]] && bash -n "$script" || fail "Invalid shell syntax: $script"
 done
 if grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES" | grep -Ev '^[a-zA-Z0-9@._+-]+$' >/dev/null; then

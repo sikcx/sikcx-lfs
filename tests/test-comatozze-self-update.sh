@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 CLI="$ROOT/bin/comatozze"
-INSTALLER="$ROOT/scripts/install-goon-desktop.sh"
+INSTALLER="$ROOT/scripts/install-comatozze-desktop.sh"
 bash -n "$CLI"
 bash -n "$INSTALLER"
 ! grep -q 'self-update' "$CLI"
