@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 DESKTOP="$ROOT/customize/comatozze-google.desktop"
-INSTALLER="$ROOT/scripts/install-goon-desktop.sh"
+INSTALLER="$ROOT/scripts/install-comatozze-desktop.sh"
 grep -Fxq 'Exec=xdg-open https://www.google.com' "$DESKTOP"
 grep -Fxq 'X-KDE-GlobalAccel-CommandShortcut=true' "$DESKTOP"
 grep -Fxq 'X-KDE-GlobalAccel-Shortcuts=Meta+Alt+Shift+P' "$DESKTOP"

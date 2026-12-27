@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-usage() { echo "Usage: $0 /path/to/goon-os.iso" >&2; exit 2; }
+usage() { echo "Usage: $0 /path/to/comatozze-os.iso" >&2; exit 2; }
 [[ $# -eq 1 ]] || usage
 ISO="$1"
 [[ -f "$ISO" && -r "$ISO" ]] || { echo "ERROR: ISO is missing or unreadable: $ISO" >&2; exit 1; }
