@@ -5,11 +5,30 @@ PROFILE="${1:-$ROOT/out/profile}"
 PACKAGES="$ROOT/iso/packages.x86_64"
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ $EUID -ne 0 ]] || fail "Run as a normal user."
-[[ -d "$PROFILE" ]] || fail "Profile directory not found: $PROFILE"
+[[ -d "$PROFILE" && ! -L "$PROFILE" ]] || fail "Profile directory not found or is a symlink: $PROFILE"
 for required in profiledef.sh pacman.conf packages.x86_64 airootfs; do
-  [[ -e "$PROFILE/$required" ]] || fail "Missing profile component: $required"
+  [[ -e "$PROFILE/$required" && ! -L "$PROFILE/$required" ]] || fail "Missing or unsafe profile component: $required"
 done
 bash -n "$PROFILE/profiledef.sh" || fail "profiledef.sh has invalid Bash syntax"
 cmp -s "$PACKAGES" "$PROFILE/packages.x86_64" || fail "Profile package list differs from iso/packages.x86_64; regenerate or review it."
-printf 'Profile structure, shell syntax, and package-list copy passed.\n'
+
+BIN="$PROFILE/airootfs/usr/local/bin"
+LIB="$PROFILE/airootfs/usr/local/lib/comatozze"
+APPS="$PROFILE/airootfs/usr/share/applications"
+for tool in comatozze comatozze-doctor comatozze-pkg comatozze-migrate comatozze-installer comatozze-install-plan comatozze-welcome comatozze-center comatozze-recovery comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-software; do
+  [[ -x "$BIN/$tool" && ! -L "$BIN/$tool" ]] || fail "Missing executable in live image: $tool"
+done
+[[ -s "$LIB/installer_plan.py" && ! -L "$LIB/installer_plan.py" ]] || fail "Missing installer planning library in live image"
+[[ -d "$APPS" ]] || fail "Desktop application directory is missing"
+shopt -s nullglob
+desktop_files=("$APPS"/*.desktop)
+(( ${#desktop_files[@]} > 0 )) || fail "No desktop launchers were staged"
+for desktop in "${desktop_files[@]}"; do
+  [[ -f "$desktop" && ! -L "$desktop" ]] || fail "Unsafe desktop launcher: $desktop"
+  while IFS= read -r command_name; do
+    [[ -n "$command_name" ]] || continue
+    [[ -x "$BIN/$command_name" && ! -L "$BIN/$command_name" ]] || fail "Launcher $(basename "$desktop") references missing Comatozze command: $command_name"
+  done < <(grep -oE 'comatozze-[A-Za-z0-9-]+' "$desktop" | sort -u || true)
+done
+printf 'Profile structure, package list, required applications, Python installer module, and desktop launcher references passed.\n'
 printf 'This audit does not resolve packages, build an ISO, or test bootability.\n'
