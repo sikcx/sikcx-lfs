@@ -19,7 +19,7 @@ for candidate in (Path("/usr/local/lib/comatozze"), Path(__file__).resolve().par
         sys.path.insert(0, str(candidate))
 
 try:
-    from comatozze.installer_plan import PlanError, build_plan, inspect_targets, load_lsblk_json
+    from comatozze.installer_plan import (PlanError, build_plan, inspect_targets,\n                                              load_lsblk_json, review_phrase, verify_review)
 except ImportError:
     from installer_plan import PlanError, build_plan, inspect_targets, load_lsblk_json
 
@@ -69,7 +69,7 @@ def read_inventory():
     if not shutil.which("lsblk"):
         raise PlanError("lsblk is not installed in this live environment.")
     command = ["lsblk", "--json", "--bytes", "--output",
-               "NAME,PATH,SIZE,TYPE,MODEL,TRAN,RM,RO,MOUNTPOINTS"]
+               "NAME,PATH,SIZE,TYPE,MODEL,TRAN,SERIAL,WWN,MAJ:MIN,RM,RO,FSTYPE,MOUNTPOINTS"]
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=10, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -281,6 +281,25 @@ class Installer(Gtk.Application):
         part_card.append(self.partition_rows)
         page.append(part_card)
 
+        confirmation = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        confirmation.add_css_class("surface-card")
+        confirmation_title = Gtk.Label(label="Confirm the reviewed target", xalign=0)
+        confirmation_title.add_css_class("section-title")
+        confirmation_help = Gtk.Label(
+            label="Type the exact phrase below. The installer will rescan storage before accepting it. This confirms review only; it does not authorize disk changes.",
+            xalign=0, wrap=True
+        )
+        confirmation_help.add_css_class("muted")
+        self.review_phrase_label = Gtk.Label(label="", xalign=0, selectable=True)
+        self.review_phrase_label.add_css_class("success-text")
+        self.review_entry = Gtk.Entry()
+        self.review_entry.set_placeholder_text("Type the target review phrase")
+        confirmation.append(confirmation_title)
+        confirmation.append(confirmation_help)
+        confirmation.append(self.review_phrase_label)
+        confirmation.append(self.review_entry)
+        page.append(confirmation)
+
         warning = Gtk.Label(
             label="DRY RUN ONLY  •  This is a proposal, not an installation. No partition table, filesystem, mount, bootloader, or system files will be written.",
             xalign=0, wrap=True
@@ -374,12 +393,20 @@ class Installer(Gtk.Application):
                 self.status.set_text("Could not build plan: " + str(exc))
                 return
             self.populate_review()
+            self.review_entry.set_text("")
             self.stack.set_visible_child_name("review")
             self.back_button.set_visible(True)
             self.next_button.set_label("Generate dry-run blueprint  →")
             self.step_labels[0].add_css_class("step-active")
             self.step_labels[1].add_css_class("step-active")
         elif page == "review":
+            try:
+                fresh_payload, _fresh_disks = read_inventory()
+                verify_review(self.plan, fresh_payload, self.review_entry.get_text())
+            except PlanError as exc:
+                self.status.set_text("Review rejected: " + str(exc))
+                return
+            self.payload = fresh_payload
             self.populate_complete()
             self.stack.set_visible_child_name("complete")
             self.next_button.set_visible(False)
@@ -390,6 +417,7 @@ class Installer(Gtk.Application):
         target = self.plan["target"]
         self.review_target.set_text(f'{target["path"]}  ·  {gib(target["size_bytes"])}')
         self.review_firmware.set_text(f'{target["model"] or "Unknown model"}  ·  {self.plan["boot_mode"]}  ·  GPT')
+        self.review_phrase_label.set_text(review_phrase(self.plan))
         self.partition_rows.remove_all()
         for part in self.plan["partitions"]:
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
