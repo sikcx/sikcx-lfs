@@ -10,6 +10,7 @@ Goon OS migration utility — CachyOS/Arch to Goon OS
   goon-migrate inspect BACKUP_DIRECTORY
   goon-migrate restore BACKUP_DIRECTORY [--merge]
   goon-migrate packages BACKUP_DIRECTORY [--apply]
+  goon-migrate foreign BACKUP_DIRECTORY [--apply-archives]
   goon-migrate help
 
 Backs up visible home folders, selected KDE/GTK preferences, user scripts,\ninstalled fonts/icons/themes/wallpapers and desktop launchers, package inventories,
@@ -69,6 +70,23 @@ backup_system() {
   pacman -Qqen 2>/dev/null | sort -u > "$backup_dir/packages-native.txt"
   pacman -Qqem 2>/dev/null | sort -u > "$backup_dir/packages-foreign-review.txt"
   pacman -Qq 2>/dev/null | sort -u > "$backup_dir/packages-all.txt"
+  mkdir -p "$tmp/foreign/archives" "$tmp/foreign/build-recipes"
+  : > "$backup_dir/foreign-package-info.txt"
+  while read -r package version _; do
+    [ -n "$package" ] || continue
+    printf '%s %s\n' "$package" "$version" >> "$backup_dir/foreign-package-info.txt"
+    pacman -Qi "$package" >> "$backup_dir/foreign-package-info.txt" 2>/dev/null || :
+    printf '\n' >> "$backup_dir/foreign-package-info.txt"
+    for cached in /var/cache/pacman/pkg/"$package"-*.pkg.tar.*; do
+      [ -f "$cached" ] && cp -n -- "$cached" "$tmp/foreign/archives/" 2>/dev/null || :
+    done
+    for recipe_dir in "$HOME/.cache/yay/$package" "$HOME/.cache/paru/clone/$package"; do
+      [ -d "$recipe_dir" ] || continue
+      mkdir -p "$tmp/foreign/build-recipes/$package"
+      find "$recipe_dir" -maxdepth 2 -type f \( -name PKGBUILD -o -name .SRCINFO -o -name '*.install' -o -name '*.patch' \) -exec cp -n --parents {} "$tmp/foreign/build-recipes/$package/" \; 2>/dev/null || :
+    done
+  done < <(pacman -Qqm 2>/dev/null || :)
+  tar -czf "$backup_dir/foreign-artifacts.tar.gz" -C "$tmp/foreign" .
   if command -v flatpak >/dev/null 2>&1; then
     flatpak list --app --columns=application 2>/dev/null | sort -u > "$backup_dir/flatpak-apps.txt" || :
   else
