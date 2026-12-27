@@ -59,7 +59,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 
 ### Phase 4 — Goon OS tools
 - [x] GTK4 control-center application for system information, diagnostics, power profiles, and terminal launchers.
-- [x] goon-migrate selective CachyOS/Arch backup, checksum verification, staged user-data restore, and native package preview/reinstall, and opt-in Flatpak restore.
+- [x] goon-migrate selective CachyOS/Arch backup, checksum verification, staged user-data restore, and native package preview/reinstall, opt-in Flatpak restore, foreign package version metadata, cached package archives, and available yay/paru build-recipe files.
 - [x] Native pacman helper and AUR source-build review flow.
 - [x] Flatpak application inventory and opt-in per-user restore from a configured Flathub remote.\n- [ ] Add AppImage management and kernel/mirror/snapshot controls.
 - [ ] Add final theme, wallpapers, accessibility review, and first-boot setup.
@@ -75,7 +75,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 
 This branch is an experimental prototype. The live profile now contains Goon OS utilities, a GTK4 control center, a terminal package helper, a rootless Debian container wrapper, CPU-tier detection, and a guarded CachyOS repository configurator. The optional repository configurator does not import signing keys, replace pacman, or mass-migrate installed packages.
 
-The migration utility backs up visible user folders, a conservative KDE/GTK preference allowlist, user scripts, installed fonts/icons/themes/wallpapers and desktop launchers, package inventories, Flatpak app IDs, enabled services, and hardware/storage summaries. It excludes credentials, browser profiles, hidden app state, /etc, bootloader data, package databases and raw disk images. Restore is staged and never overwrites existing home files; native packages and Flatpaks require explicit confirmation; foreign/AUR packages remain manual. It has isolated automated tests but has not yet been exercised on a real CachyOS installation.
+The migration utility backs up visible user folders, a conservative KDE/GTK preference allowlist, user scripts, installed fonts/icons/themes/wallpapers and desktop launchers, package inventories, Flatpak app IDs, enabled services, and hardware/storage summaries. It excludes credentials, browser profiles, hidden app state, /etc, bootloader data, package databases and raw disk images. Restore is staged and never overwrites existing home files; native packages and Flatpaks require explicit confirmation; foreign/AUR packages are captured with installed version metadata, matching cached package archives when present, and selected PKGBUILD/.SRCINFO/install/patch files from yay/paru caches. `goon-migrate foreign BACKUP_DIRECTORY` stages these artifacts for inspection; cached archives can be installed only after an explicit confirmation. Build recipes are never run automatically and must be treated as untrusted code. It has isolated automated tests but has not yet been exercised on a real CachyOS installation.
 
 The installer path is still a two-stage prototype: the live launcher opens upstream Archinstall, then the user can clone the repository in the installed system and run scripts/install-goon-desktop.sh. This is not yet a Goon-specific graphical installer and the install flow has not been VM-tested.
 
