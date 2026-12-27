@@ -21,7 +21,7 @@ jobs:
           bash -n tests/test-comatozze-identity.sh
           bash -n tests/test-comatozze-status.sh
           bash -n bin/*
-          python -m py_compile bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop
+          python -m py_compile bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor
           bash -n tests/*.sh
       - name: Test Comatozze Hardware Center
         run: bash tests/test-comatozze-hardware.sh
