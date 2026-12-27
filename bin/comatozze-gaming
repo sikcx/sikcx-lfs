@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Comatozze Gaming Center — read-only game launcher and library discovery."""
+from pathlib import Path
+import os
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, Gtk
+
+HOME = Path.home()
+ROOTS = [
+    HOME / ".local/share/Steam/steamapps",
+    HOME / ".steam/steam/steamapps",
+    HOME / ".var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps",
+]
+LAUNCHERS = [
+    ("Steam", HOME / ".local/share/Steam"),
+    ("Lutris", HOME / ".local/share/lutris"),
+    ("Heroic", HOME / ".config/heroic"),
+    ("Bottles", HOME / ".local/share/bottles"),
+    ("GameHub", HOME / ".local/share/gamehub"),
+]
+
+def discover():
+    lines = ["Installed launcher data:"]
+    for label, path in LAUNCHERS:
+        lines.append(f"  {label}: {'found' if path.exists() else 'not found'} ({path})")
+    lines.append("\nSteam library entries:")
+    seen = set()
+    for root in ROOTS:
+        if not root.is_dir():
+            continue
+        for manifest in sorted(root.glob("appmanifest_*.acf")):
+            try:
+                text = manifest.read_text(errors="replace")
+                name_line = next((x.strip() for x in text.splitlines() if '"name"' in x), "")
+                install_line = next((x.strip() for x in text.splitlines() if '"installdir"' in x), "")
+                name = name_line.split('"')[-2] if name_line else manifest.stem
+                folder = install_line.split('"')[-2] if install_line else "unknown"
+                key = (name, folder)
+                if key not in seen:
+                    lines.append(f"  {name} · {folder}")
+                    seen.add(key)
+            except OSError:
+                lines.append(f"  Could not read {manifest.name}")
+    if not seen: lines.append("  No Steam app manifests found in standard locations.")
+    return "\n".join(lines)
+
+class GamingCenter(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.comatozze.GamingCenter",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.output = None
+
+    def do_activate(self):
+        win = Gtk.ApplicationWindow(application=self, title="Comatozze Gaming Center")
+        win.set_default_size(900, 650)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.set_margin_top(24); box.set_margin_bottom(24)
+        box.set_margin_start(26); box.set_margin_end(26)
+        title = Gtk.Label(label="Gaming Center", xalign=0); title.add_css_class("title-1")
+        box.append(title)
+        box.append(Gtk.Label(label="Discover game launchers and local Steam library entries. No games are launched, installed, or modified.", xalign=0, wrap=True))
+        button = Gtk.Button(label="Rescan libraries"); button.connect("clicked", self.refresh); box.append(button)
+        self.output = Gtk.TextView(editable=False, monospace=True, cursor_visible=False)
+        scroll = Gtk.ScrolledWindow(vexpand=True); scroll.set_child(self.output); box.append(scroll)
+        win.set_child(box); win.present(); self.refresh()
+
+    def refresh(self, *_):
+        self.output.get_buffer().set_text(discover())
+
+if __name__ == "__main__":
+    GamingCenter().run([])

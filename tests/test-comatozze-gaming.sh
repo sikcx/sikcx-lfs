@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+APP="$ROOT/bin/comatozze-gaming"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+[[ -f "$APP" ]]
+PYTHONPYCACHEPREFIX="$TMP/pycache" python -m py_compile "$APP"
+for marker in "Gaming Center" "steamapps" "appmanifest_" "Lutris" "Heroic" "No games are launched"; do grep -Fq "$marker" "$APP"; done
+if grep -Eq 'subprocess\.(run|Popen|call)|os\.(system|kill|remove|unlink)|write_text|sudo|pacman[[:space:]]+-S' "$APP"; then
+  echo "Gaming Center must be discovery-only." >&2; exit 1
+fi
+echo "Comatozze Gaming Center checks passed."
