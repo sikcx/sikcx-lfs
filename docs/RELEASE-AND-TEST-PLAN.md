@@ -4,11 +4,23 @@ No image should be called a release until it has passed the checks below. The cu
 
 ## Static checks
 
-- Validate package-list syntax and duplicates.
+- Validate package-list syntax and duplicates
+- Run scripts/validate-arch-profile.sh
+- Run tests/test-arch-profile-tools.sh and tests/test-goon-tools.sh
+- Compile the GTK4 control center with python -m py_compile bin/goon-center.
 - Run `bash -n` on project shell scripts.
 - Run ShellCheck where available.
 - Verify profile paths and required Archiso files.
 - Resolve every package against the configured repositories in a clean build environment.
+
+## Utility integration checks
+
+- Confirm goon-pkg repository operations delegate to pacman.
+- Confirm AUR builds are unprivileged and show PKGBUILD/install scripts before approval.
+- Confirm goon-deb uses rootless Podman with no host bind mounts.
+- Confirm CPU-tier detection falls back to generic x86-64.
+- Confirm the CachyOS configurator refuses unsupported CPUs and keeps a pacman.conf backup.
+- Confirm the GTK control center launches and its actions fail gracefully when optional services are unavailable.
 
 ## ISO checks
 
