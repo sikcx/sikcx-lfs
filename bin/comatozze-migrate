@@ -35,7 +35,7 @@ safe_archive() {
   awk '$2 == "home-data.tar.gz" || $2 == "./home-data.tar.gz" { found=1 } END { exit !found }' "$archive/SHA256SUMS" || die "Checksum manifest does not cover home-data.tar.gz."
   while IFS= read -r checksum_file; do
     [[ "$checksum_file" =~ ^[a-f0-9]{64}[[:space:]][[:space:]](\./)?[A-Za-z0-9._-]+$ ]] || die "Unsafe or malformed checksum entry."
-    checksum_name="${checksum_file#*  }"
+    checksum_name="${checksum_file:66}"
     checksum_name="${checksum_name#./}"
     case "$checksum_name" in
       manifest.txt|home-data.tar.gz|foreign-artifacts.tar.gz|packages-explicit.txt|packages-native.txt|packages-foreign-review.txt|packages-all.txt|flatpak-apps.txt|enabled-system-services.txt|enabled-user-services.txt|lscpu.txt|storage-layout.txt|mounts.txt|source-os-release|home-files.txt|foreign-package-info.txt) ;;
