@@ -72,7 +72,7 @@ read -r _ ISO <<< "$latest"
 
 bash "$ROOT/scripts/verify-iso.sh" "$ISO"
 sha256sum -- "$ISO" > "$ISO.sha256"
-MANIFEST="$ISO.manifest.$(date -u +%Y%m%dT%H%M%SZ).txt"
+MANIFEST="$ISO.manifest.$(date -u +%Y%m%dT%H%M%SZ).json"
 bash "$ROOT/scripts/create-release-manifest.sh" "$ISO" "$MANIFEST"
 
 printf '\n%s\n' "== Build complete =="
