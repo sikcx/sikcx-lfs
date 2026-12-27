@@ -61,6 +61,7 @@ class Welcome(Gtk.Application):
             ("Theme Studio", ["comatozze-theme"]),
             ("Security Center", ["comatozze-security"]),
             ("Storage Center", ["comatozze-storage"]),
+            ("Recovery Center", ["comatozze-recovery"]),
             ("Audio Center", ["comatozze-audio"]),
             ("Bluetooth Center", ["comatozze-bluetooth"]),
             ("Display Center", ["comatozze-display"]),
@@ -103,7 +104,7 @@ class Welcome(Gtk.Application):
         if not shutil.which(argv[0]):
             self.status.set_text(f"Command is not installed: {argv[0]}")
             return
-        if argv[0] in {"comatozze-installer", "comatozze-center"}:
+        if argv[0] in {"comatozze-installer", "comatozze-center", "comatozze-recovery"}:
             command = argv
         elif not shutil.which("konsole"):
             self.status.set_text("Konsole is unavailable. Run this command in a terminal: "
