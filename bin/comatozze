@@ -172,7 +172,7 @@ UNIT
     fi
     mkdir "$target"
     if ! rsync "${args[@]}" "$HOME/" "$target/"; then rm -rf -- "$target"; die "Backup sync failed; incomplete snapshot removed."; fi
-    latest_tmp="$root/latest.new.$stamp.$"
+    latest_tmp="$root/latest.new.$stamp.$(printf '%s' "$")"
     ln -s "$stamp" "$latest_tmp"; mv -Tf "$latest_tmp" "$root/latest"
     echo "Comatozze backup complete: $target" ;;
    unschedule)
