@@ -163,7 +163,13 @@ UNIT
     stamp="$(date -u +%Y%m%dT%H%M%SZ)"; root="$dest/comatozze-home-backups"; mkdir -p "$root"
     target="$root/$stamp"; [[ ! -e "$target" ]] || die "Snapshot already exists."
     args=(-a --exclude=.cache/ --exclude=.ssh/ --exclude=.gnupg/ --exclude=.pki/ --exclude=.local/share/keyrings/ --exclude='*/Cache/' --exclude='*/cache/')
-    if [[ -L "$root/latest" && -d "$root/latest" ]]; then args+=(--link-dest="$(readlink -f "$root/latest")"); fi
+    if [[ -L "$root/latest" && -d "$root/latest" ]]; then
+      previous="$(realpath -e -- "$root/latest")"
+      [[ "$previous" == "$root/"* ]] || die "Latest snapshot link points outside the backup root."
+      args+=(--link-dest="$previous")
+    elif [[ -e "$root/latest" || -L "$root/latest" ]]; then
+      die "Latest snapshot marker is not a valid in-root symlink."
+    fi
     mkdir "$target"
     if ! rsync "${args[@]}" "$HOME/" "$target/"; then rm -rf -- "$target"; die "Backup sync failed; incomplete snapshot removed."; fi
     latest_tmp="$root/latest.new.$stamp.$"
