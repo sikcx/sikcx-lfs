@@ -1,4 +1,4 @@
-name: Validate Goon OS build scripts
+name: Validate Comatozze OS utilities
 
 on:
   push:
@@ -12,6 +12,10 @@ jobs:
       - name: Check shell syntax
         run: |
           bash -n scripts/*.sh
+          bash -n bin/*
+          bash -n tests/*.sh
+      - name: Run Comatozze doctor tests
+        run: bash tests/test-comatozze-doctor.sh
       - name: Check scripts are not executable as root-only operations
         run: |
           grep -q 'EUID' scripts/build-toolchain-pass1.sh
