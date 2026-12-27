@@ -23,6 +23,8 @@ jobs:
           bash -n scripts/create-release-manifest.sh
           bash -n scripts/configure-cachyos-repos.sh
           bash -n scripts/install-comatozze-artwork.sh
+          bash -n scripts/configure-comatozze-plymouth-profile.sh
+          bash -n tests/test-comatozze-plymouth-profile.sh
           bash -n tests/test-comatozze-artwork.sh
           bash -n bin/goon-pkg
           bash -n bin/goon-deb
@@ -45,6 +47,8 @@ jobs:
         run: bash tests/test-arch-profile-tools.sh
       - name: Test Comatozze OS artwork staging
         run: bash tests/test-comatozze-artwork.sh
+      - name: Test Comatozze OS Plymouth boot profile
+        run: bash tests/test-comatozze-plymouth-profile.sh
       - name: Test Goon OS utilities without root or network access
         run: bash tests/test-goon-tools.sh
       - name: Test CachyOS configurator in isolated temporary paths
