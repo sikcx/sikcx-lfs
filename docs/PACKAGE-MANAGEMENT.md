@@ -1,14 +1,14 @@
-# Goon OS package-management architecture
+# Comatozze OS package-management architecture
 
 Status: native package helper and isolated Debian container wrapper implemented on the experimental Arch branch; project-owned repositories and a signed package build pipeline are not implemented.
 
 ## Native system: pacman / ALPM
 
-The installed Goon OS system uses pacman's local database as the single owner of host packages. goon-pkg provides a small front end for repository search, package information, install, remove, and full upgrades. All host transactions are delegated to pacman; the helper does not write package database files itself.
+The installed Comatozze OS system uses pacman's local database as the single owner of host packages. comatozze-pkg provides a small front end for repository search, package information, install, remove, and full upgrades. All host transactions are delegated to pacman; the helper does not write package database files itself.
 
 ## Community packages: AUR source builds
 
-goon-pkg aur-search, aur-info, and aur-install provide an explicitly community-maintained source-build path.
+comatozze-pkg aur-search, aur-info, and aur-install provide an explicitly community-maintained source-build path.
 
 - AUR checkouts are restricted to the canonical https://aur.archlinux.org/<package>.git origin.
 - The helper displays the complete PKGBUILD and any .install scripts before asking for the exact word BUILD.
@@ -16,11 +16,11 @@ goon-pkg aur-search, aur-info, and aur-install provide an explicitly community-m
 - The source checkout and build directory are retained for inspection.
 - Dependency installation is delegated to makepkg/pacman after review.
 
-AUR recipes are not official Goon OS packages, are not audited by Goon OS, and may contain malicious or unsafe build instructions. Review them yourself; a review prompt is not a guarantee of safety. Arch AUR recipes may also be incompatible with future Goon OS-specific package versions.
+AUR recipes are not official Comatozze OS packages, are not audited by Comatozze OS, and may contain malicious or unsafe build instructions. Review them yourself; a review prompt is not a guarantee of safety. Arch AUR recipes may also be incompatible with future Comatozze OS-specific package versions.
 
 ## Debian compatibility: rootless Podman container
 
-goon-deb manages a Debian stable container using rootless Podman. It supports create, start, stop, status, shell, apt-get, install, export, and reset.
+comatozze-deb manages a Debian stable container using rootless Podman. It supports create, start, stop, status, shell, apt-get, install, export, and reset.
 
 The wrapper deliberately:
 - creates a separate container filesystem and dpkg database;
@@ -36,11 +36,11 @@ This is a containerized Debian environment, not direct execution of .deb package
 
 goonctl performance reports power profiles and goonctl performance set selects a power-profiles-daemon mode when the daemon is installed and active. This is a reversible power policy, not a CPU overclock or a guarantee of higher performance.
 
-goon-detect-cpu-tier reports generic x86-64, x86-64-v3, or x86-64-v4 capability based on Linux CPU flags. The generic package set remains mandatory. The detector does not compile optimized packages or prove that a third-party repository is safe.
+comatozze-cpu-tier reports generic x86-64, x86-64-v3, or x86-64-v4 capability based on Linux CPU flags. The generic package set remains mandatory. The detector does not compile optimized packages or prove that a third-party repository is safe.
 
 ## Repository ownership and future work
 
-The future Goon OS core repository must use signed packages, versioned metadata, reproducible build records, and staged promotion. Community packages must remain separately identified. A future ownership/conflict registry may report overlapping paths, but it must not pretend that pacman and dpkg are interchangeable.
+The future Comatozze OS core repository must use signed packages, versioned metadata, reproducible build records, and staged promotion. Community packages must remain separately identified. A future ownership/conflict registry may report overlapping paths, but it must not pretend that pacman and dpkg are interchangeable.
 
 ## Rules
 
