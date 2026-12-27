@@ -16,14 +16,18 @@ check_cmd() {
   fi
 }
 
-echo "Goon OS Arch edition — build host preflight"
+echo "Comatozze OS Arch edition — build host preflight"
 echo "This check does not install packages, modify the host, or build an ISO."
 echo
 check_cmd git "Install git with your host package manager"
 check_cmd bash "Bash is required"
 check_cmd mkarchiso "Install archiso on an Arch-based build host"
 check_cmd pacman "Expected on an Arch/CachyOS build host"
-check_cmd shellcheck "Optional: install shellcheck for script linting"
+if command -v shellcheck >/dev/null 2>&1; then
+  printf 'OK   %-18s %s\n' "shellcheck" "$(command -v shellcheck)"
+else
+  echo "INFO shellcheck         optional; install it for extra script linting"
+fi
 
 if [[ -r /usr/share/archiso/configs/releng/profiledef.sh ]]; then
   echo "OK   archiso profile     /usr/share/archiso/configs/releng"
