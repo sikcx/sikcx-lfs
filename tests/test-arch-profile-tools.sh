@@ -9,7 +9,9 @@ if [[ $EUID -eq 0 ]]; then
   exit 1
 fi
 
-mkdir -p "$TMP/bin" "$TMP/profile/airootfs"
+mkdir -p "$TMP/bin" "$TMP/profile/airootfs/usr/local/bin" \
+  "$TMP/profile/airootfs/usr/local/lib/comatozze" \
+  "$TMP/profile/airootfs/usr/share/applications"
 cat > "$TMP/bin/pacman" <<'PACMAN'
 #!/usr/bin/env bash
 [[ "$1" == "-Si" && "$2" == "present" ]]
@@ -29,6 +31,29 @@ grep -q 'MISSING missing' "$TMP/package-missing.log"
 cp "$ROOT/iso/packages.x86_64" "$TMP/profile/packages.x86_64"
 printf '#!/usr/bin/env bash\n' > "$TMP/profile/profiledef.sh"
 printf '[options]\n' > "$TMP/profile/pacman.conf"
+
+tools=(
+  comatozze comatozze-doctor comatozze-pkg comatozze-migrate
+  comatozze-installer comatozze-install-plan comatozze-welcome
+  comatozze-center comatozze-recovery comatozze-hardware
+  comatozze-maintenance comatozze-first-boot comatozze-network
+  comatozze-desktop comatozze-system-monitor comatozze-driver
+  comatozze-gaming comatozze-theme comatozze-security comatozze-storage
+  comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot
+  comatozze-logs comatozze-software
+)
+for tool in "${tools[@]}"; do
+  install -m 0755 "$ROOT/bin/$tool" "$TMP/profile/airootfs/usr/local/bin/$tool"
+done
+install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" \
+  "$TMP/profile/airootfs/usr/local/lib/comatozze/installer_plan.py"
+cat > "$TMP/profile/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Comatozze Control Center
+Exec=comatozze-center
+DESKTOP
+
 bash "$ROOT/scripts/audit-archiso-profile.sh" "$TMP/profile" > "$TMP/profile-ok.log"
 grep -q 'passed' "$TMP/profile-ok.log"
 
