@@ -193,7 +193,10 @@ def review_phrase(plan: dict[str, Any]) -> str:
     path = target["path"]
     if not _DEVICE_PATH.fullmatch(path):
         raise PlanError("plan target is not a canonical /dev path")
-    return "REVIEW " + path
+    size = target.get("size_bytes")
+    if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+        raise PlanError("plan target has no valid size")
+    return "REVIEW " + path + " " + str(size) + " BYTES"
 
 
 def verify_review(plan: dict[str, Any], payload: dict[str, Any], typed_phrase: str) -> dict[str, Any]:
@@ -202,7 +205,8 @@ def verify_review(plan: dict[str, Any], payload: dict[str, Any], typed_phrase: s
         raise PlanError("unsupported installation plan")
     if plan.get("mode") != "DRY_RUN_ONLY":
         raise PlanError("only dry-run plans can be reviewed by this interface")
-    if plan.get("safety", {}).get("destructive_operations_performed") is not False:
+    safety = plan.get("safety")
+    if not isinstance(safety, dict) or safety.get("destructive_operations_performed") is not False:
         raise PlanError("plan safety state is invalid")
     expected = plan.get("inventory_sha256")
     if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
