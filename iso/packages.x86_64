@@ -63,6 +63,7 @@ flatpak
 arch-install-scripts
 archinstall
 reflector
+rsync
 btrfs-progs
 snapper
 cups
