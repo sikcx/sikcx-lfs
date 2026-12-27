@@ -36,7 +36,7 @@ Review out/profile before building. Boot-test the ISO in a disposable VM.
 
 The current prototype uses a two-stage process:
 1. Boot the live ISO and use the experimental Archinstall launcher only in a disposable VM.
-2. After installing and booting into the Arch system, clone this repository and run scripts/install-goon-desktop.sh after reviewing the package list.
+2. After installing and booting into the Arch system, clone this branch and run scripts/install-goon-desktop.sh after reviewing the package list. For example:\n\n~~~\ngit clone --branch cachyos-inspired https://github.com/sikcx/sikcx-lfs.git goon-os\ncd goon-os\nbash scripts/install-goon-desktop.sh\n~~~
 
 This flow has not been VM-tested. It does not yet configure a custom Goon bootloader layout or provide a graphical disk installer.
 
