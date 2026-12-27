@@ -179,10 +179,10 @@ restore_flatpaks() {
   safe_archive "$archive"
   [[ -s "$archive/flatpak-apps.txt" ]] || die "No saved Flatpak app list in backup."
   command -v flatpak >/dev/null || die "flatpak is required."
-  printf '\\nSaved Flatpak applications:\\n'
+  printf '\nSaved Flatpak applications:\n'
   while IFS= read -r app; do
     [[ "$app" =~ ^[A-Za-z0-9._-]+$ ]] || continue
-    printf '  %s\\n' "$app"
+    printf '  %s\n' "$app"
   done < "$archive/flatpak-apps.txt"
   [[ "$mode" == "--apply" ]] || { note "Preview only. Add --apply to install from the flathub remote."; return 0; }
   flatpak remotes --user | grep -qx 'flathub' || die "The user-level flathub remote is not configured. Add it yourself, then retry."
