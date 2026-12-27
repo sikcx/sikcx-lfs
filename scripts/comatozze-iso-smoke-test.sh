@@ -17,7 +17,7 @@ Options:
   --seconds N    Runtime window before QEMU is stopped (default: 90).
   -h, --help     Show this help.
 
-This is a QEMU runtime smoke test, not proof that the desktop or installer works.
+This test does not install the OS. It is a QEMU runtime smoke test, not proof that the desktop or installer works.
 EOF
 }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
