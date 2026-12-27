@@ -52,6 +52,7 @@ class Welcome(Gtk.Application):
             ("System status", ["comatozze", "status"]),
             ("Hardware Center", ["comatozze-hardware"]),
             ("Maintenance Center", ["comatozze-maintenance"]),
+            ("First Boot Assistant", ["comatozze-first-boot"]),
             ("Open Control Center", ["comatozze-center"]),
             ("Graphical installer", ["comatozze-installer"]),
             ("Migration and backup guide", ["comatozze-migrate", "help"]),
