@@ -19,7 +19,7 @@ cp -a "$SOURCE_PROFILE" "$PROFILE"
 [[ -f "$PROFILE/profiledef.sh" && -f "$PROFILE/pacman.conf" ]] || { echo "Installed releng profile is missing expected files." >&2; exit 1; }
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
 install -d "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/goon-os" "$PROFILE/airootfs/usr/share/applications"
-for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos; do
+for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center; do
   install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
 done
 install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/goon-os/configure-cachyos-repos.sh"
@@ -28,7 +28,7 @@ cat > "$PROFILE/airootfs/usr/share/applications/goon-control-center.desktop" <<'
 Type=Application
 Name=Goon OS Control Center
 Comment=System information, diagnostics, package tools and performance profiles
-Exec=konsole -e goonctl
+Exec=goon-center
 Icon=preferences-system
 Terminal=false
 Categories=System;Settings;
