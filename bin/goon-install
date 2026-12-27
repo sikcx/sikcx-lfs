@@ -8,7 +8,7 @@ cat <<'EOF'
 GOON OS EXPERIMENTAL INSTALLER HANDOFF
 
 This opens the upstream Archinstall interactive TUI. It does not yet apply
-Goon OS branding or the complete Goon OS desktop package profile. A separate
+Comatozze OS branding or the complete Comatozze OS desktop package profile. A separate
 post-install step is required after booting into the installed Arch system.
 
 Disk partitioning and formatting are destructive. Test only in a disposable
