@@ -23,7 +23,7 @@ jobs:
           bash -n bin/*
           python -m py_compile bin/comatozze-center bin/comatozze-software bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor bin/comatozze-driver bin/comatozze-gaming bin/comatozze-theme bin/comatozze-security bin/comatozze-storage bin/comatozze-audio bin/comatozze-bluetooth bin/comatozze-display bin/comatozze-boot bin/comatozze-logs
           bash -n tests/*.sh
-      - name: Test Comatozze Software Center
+      - name: Test Comatozze backup verification\n        run: bash tests/test-comatozze-backup-verify.sh\n      - name: Test Comatozze Software Center
         run: bash tests/test-comatozze-software.sh
       - name: Test Comatozze Hardware Center
         run: bash tests/test-comatozze-hardware.sh

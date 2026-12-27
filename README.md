@@ -69,3 +69,4 @@ Installer and filesystem development must use disposable VMs and virtual disks. 
 ### Software Center
 
 The GTK4 Software Center searches configured official pacman repositories and displays package details. Install/remove actions require a separate confirmation and open the existing `comatozze-pkg` CLI in Konsole; pacman presents its own transaction summary and confirmation. The GUI does not elevate itself, execute shell strings, or build AUR recipes.
+\n### Backup integrity verification\n\nRun `comatozze-migrate verify /path/to/backup` before inspecting or staging a migration backup. Verification checks the manifest, SHA-256 entries, and archive readability/path safety. It does not guarantee that a restore will succeed on different hardware or prove that every application setting is portable. The Control Center includes a Backup verification launcher.\n

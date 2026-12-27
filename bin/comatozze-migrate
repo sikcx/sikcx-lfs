@@ -7,6 +7,7 @@ usage() {
 Comatozze OS migration utility — CachyOS/Arch to Comatozze OS
 
   comatozze-migrate backup DESTINATION
+  comatozze-migrate verify BACKUP_DIRECTORY
   comatozze-migrate inspect BACKUP_DIRECTORY
   comatozze-migrate restore BACKUP_DIRECTORY [--merge]
   comatozze-migrate packages BACKUP_DIRECTORY [--apply]
@@ -28,11 +29,23 @@ EOF
 safe_archive() {
   local archive="$1" member
   [[ -d "$archive" ]] || die "Backup directory not found: $archive"
-  [[ -f "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" ]] || die "Not a Comatozze migration backup."
+  [[ -f "$archive/manifest.txt" && -f "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" ]] || die "Not a complete Comatozze migration backup."
+  local checksum_file
+  while IFS= read -r checksum_file; do
+    [[ "$checksum_file" =~ ^[a-f0-9]{64}\\ \\ ([A-Za-z0-9._-]+)$ ]] || die "Unsafe or malformed checksum entry."
+    case "$checksum_file" in
+      *"  manifest.txt"|*"  home-data.tar.gz"|*"  foreign-artifacts.tar.gz"|*"  packages-explicit.txt"|*"  packages-native.txt"|*"  packages-foreign-review.txt"|*"  packages-all.txt"|*"  flatpak-apps.txt"|*"  enabled-system-services.txt"|*"  enabled-user-services.txt"|*"  lscpu.txt"|*"  storage-layout.txt"|*"  mounts.txt"|*"  source-os-release"|*"  home-files.txt"|*"  foreign-package-info.txt") ;;
+      *) die "Unexpected checksum filename." ;;
+    esac
+  done < "$archive/SHA256SUMS"
   (cd "$archive" && sha256sum -c SHA256SUMS >/dev/null) || die "Backup checksum verification failed."
-  while IFS= read -r member; do
-    case "$member" in /*|..|../*|*/../*|*/..) die "Unsafe archive path: $member" ;; esac
-  done < <(tar -tzf "$archive/home-data.tar.gz")
+  local tarball
+  for tarball in "$archive/home-data.tar.gz" "$archive/foreign-artifacts.tar.gz"; do
+    [[ -f "$tarball" ]] || continue
+    while IFS= read -r member; do
+      case "$member" in /*|..|../*|*/../*|*/..) die "Unsafe archive path: $member" ;; esac
+    done < <(tar -tzf "$tarball") || die "Could not read archive member list."
+  done
 }
 backup_system() {
   [[ $# -eq 1 ]] || die "Usage: comatozze-migrate backup DESTINATION"
@@ -128,6 +141,20 @@ backup_system() {
   note "Backup created: $backup_dir"
   note "Archive size: $(du -h "$backup_dir/home-data.tar.gz" | awk '{print $1}')"
   note "Copy the entire backup directory to a second disk before reinstalling."
+}
+verify_backup() {
+  [[ $# -eq 1 ]] || die "Usage: comatozze-migrate verify BACKUP_DIRECTORY"
+  local archive="$1"
+  safe_archive "$archive"
+  printf 'Comatozze backup verification: PASS\\n'
+  printf 'Manifest: present\\nHome archive: readable\\nChecksums: valid\\n'
+  if [[ -f "$archive/foreign-artifacts.tar.gz" ]]; then
+    tar -tzf "$archive/foreign-artifacts.tar.gz" >/dev/null || die "Foreign artifact archive is unreadable."
+    printf 'Foreign artifacts: readable\\n'
+  else
+    printf 'Foreign artifacts: not included\\n'
+  fi
+  printf 'This verifies archive integrity, not whether every file can be restored to a different system.\\n'
 }
 inspect_backup() {
   [[ $# -eq 1 ]] || die "Usage: comatozze-migrate inspect BACKUP_DIRECTORY"
@@ -261,7 +288,7 @@ main() {
   shift
   case "$command" in
     backup) backup_system "$@" ;;
-    inspect) inspect_backup "$@" ;;
+    verify) verify_backup "$@" ;;\n    inspect) verify_backup "$@"; inspect_backup "$@" ;;
     restore) stage_restore "$@" ;;
     packages) restore_packages "$@" ;;
     foreign) inspect_foreign "$@" ;;

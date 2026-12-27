@@ -83,7 +83,7 @@ class ComatozzeCenter(Gtk.Application):
             ("Debian environment", lambda *_: self.open_terminal(["comatozze-deb"])),
             ("Repository compatibility", lambda *_: self.open_terminal(["comatozze-cachyos"])),
             ("Graphical installer", lambda *_: self.open_terminal(["comatozze-installer"])),
-            ("Comatozze migration / backup", lambda *_: self.open_terminal(["comatozze-migrate", "help"])),
+            ("Backup verification", lambda *_: self.open_terminal(["comatozze-migrate", "verify"])),\n            ("Comatozze migration / backup", lambda *_: self.open_terminal(["comatozze-migrate", "help"])),
             ("Comatozze Update Center", lambda *_: self.open_terminal(["comatozze", "update", "--check"])),
             ("Kernel information", lambda *_: self.open_terminal(["comatozze", "kernels"])),
             ("Backup scheduling", lambda *_: self.open_terminal(["comatozze", "backup"])),
