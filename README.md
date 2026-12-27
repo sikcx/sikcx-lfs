@@ -4,7 +4,7 @@
 
 Comatozze OS is an independent project. The original Linux From Scratch experiment remains on main; the cachyos-inspired branch develops an Archiso-based desktop edition.
 
-> Status: the Arch edition has a KDE live profile, GTK4 control center, pacman/AUR helper, rootless Debian compatibility wrapper, CPU-tier detector, guarded CachyOS repository configurator, an experimental Archinstall handoff, and Plymouth boot-splash configuration in the ISO profile. It is not yet a built or boot-tested ISO or finished graphical installer.
+> Status: the Arch edition has a KDE live profile, GTK4 control center, pacman/AUR helper, rootless Debian compatibility wrapper, CPU-tier detector, read-only system doctor, guarded CachyOS repository configurator, an experimental Archinstall handoff, and Plymouth boot-splash configuration in the ISO profile. It is not yet a built or boot-tested ISO or finished graphical installer.
 
 ## Build the live image
 
@@ -31,16 +31,17 @@ Review `out/profile` before building. A successful ISO build does not prove that
 
 ## Included Comatozze OS utilities
 
-- goon-center: GTK4 desktop control center for system information, diagnostics, power profiles, and launching package/Debian/installer tools.
-- goon-pkg: native pacman front end and reviewed AUR source builds. AUR recipes remain untrusted community input.
-- goon-deb: isolated Debian stable container managed with rootless Podman; APT/dpkg never share the host package database.
-- goonctl: system information, diagnostics, updates, and reversible power-profile selection.
-- goon-detect-cpu-tier: reports generic, x86-64-v3, or x86-64-v4 CPU capability.
-- goon-cachyos enable|disable: opt-in configuration of matching CachyOS optimized repositories after the official keyring and mirrorlists have been installed and reviewed.
-- goon-install: explicit-confirmation launcher for the upstream Archinstall TUI. It is not yet a Goon-specific graphical installer.
-- goon-migrate: backs up user files, selected KDE/GTK preferences, user scripts, fonts, icons, themes, wallpapers, desktop launchers, native/AUR package inventories, cached foreign-package archives and available yay/paru build recipes, Flatpak IDs, enabled services and hardware summaries; verifies checksums; stages restores; and previews native package reinstalls.
-- scripts/install-goon-desktop.sh: post-install package setup after an Archinstall-created Arch system.
-- scripts/configure-comatozze-plymouth-profile.sh: adds the Plymouth initramfs hook and `splash` parameter to the generated BIOS/UEFI ISO boot templates.
+- `goon-center`: GTK4 desktop control center for system information, diagnostics, power profiles, and launching package/Debian/installer tools.
+- `goon-pkg`: native pacman front end and reviewed AUR source builds. AUR recipes remain untrusted community input.
+- `goon-deb`: isolated Debian stable container managed with rootless Podman; APT/dpkg never share the host package database.
+- `goonctl`: system information, diagnostics, updates, and reversible power-profile selection. Run `goonctl doctor` for a read-only health report.
+- `goon-doctor`: checks pacman database consistency, systemd health, failed units, root filesystem space, memory availability, and DNS resolution. It never installs, removes, or changes system settings.
+- `goon-detect-cpu-tier`: reports generic, x86-64-v3, or x86-64-v4 CPU capability.
+- `goon-cachyos enable|disable`: opt-in configuration of matching CachyOS optimized repositories after the official keyring and mirrorlists have been installed and reviewed.
+- `goon-install`: explicit-confirmation launcher for the upstream Archinstall TUI. It is not yet a Goon-specific graphical installer.
+- `goon-migrate`: backs up user files, selected KDE/GTK preferences, user scripts, fonts, icons, themes, wallpapers, desktop launchers, native/AUR package inventories, cached foreign-package archives and available yay/paru build recipes, Flatpak IDs, enabled services and hardware summaries; verifies checksums; stages restores; and previews native package reinstalls.
+- `scripts/install-goon-desktop.sh`: post-install package setup after an Archinstall-created Arch system.
+- `scripts/configure-comatozze-plymouth-profile.sh`: adds the Plymouth initramfs hook and `splash` parameter to the generated BIOS/UEFI ISO boot templates.
 
 ## Installation prototype
 
