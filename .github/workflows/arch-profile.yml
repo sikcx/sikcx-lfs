@@ -45,6 +45,7 @@ jobs:
           bash -n tests/test-comatozze-installer.sh
           bash -n scripts/comatozze-vm-lab.sh
           bash -n scripts/comatozze-iso-smoke-test.sh
+          bash -n scripts/test-comatozze-live.sh
           bash -n tests/test-comatozze-iso-smoke-test.sh
           bash -n tests/test-comatozze-vm-lab.sh
           bash -n tests/test-comatozze-vm-lab-verifier.sh
@@ -117,6 +118,8 @@ jobs:
         run: bash tests/test-comatozze-vm-lab-verifier.sh
       - name: Test disposable QEMU ISO smoke-test safety contract
         run: bash tests/test-comatozze-iso-smoke-test.sh
+      - name: Test Comatozze live ISO test launcher
+        run: bash scripts/test-comatozze-live.sh --help
       - name: Test Comatozze OS live identity staging
         run: bash tests/test-comatozze-identity.sh
       - name: Test Comatozze OS status and support reports
