@@ -46,7 +46,7 @@ ISO builds now emit a structured JSON release manifest containing the version, c
 - comatozze kernels: inspect installed kernel packages and boot-loader status.
 - comatozze backup schedule DESTINATION [daily|weekly]: configure versioned home backups.
 - comatozze recovery inspect: read-only filesystem, snapshot, package-log, and boot-error inspection.
-- GTK4 welcome hub, control center, Hardware Center (CPU, memory, graphics, storage, network and power inventory), Maintenance Center (read-only storage, package database, failed-service and memory checks), First Boot Assistant (read-only hostname, time zone, locale, network and desktop checklist), and graphical installer planner; read-only disk inventory and JSON installation-plan generator; package helper, rootless Debian compatibility wrapper, CPU capability detector, and selective migration utility.
+- GTK4 welcome hub, control center, Hardware Center (CPU, memory, graphics, storage, network and power inventory), Maintenance Center (read-only storage, package database, failed-service and memory checks), First Boot Assistant (read-only hostname, time zone, locale, network and desktop checklist), Network Center (connection, device, IP and DNS diagnostics), and graphical installer planner; read-only disk inventory and JSON installation-plan generator; package helper, rootless Debian compatibility wrapper, CPU capability detector, and selective migration utility.
 
 The host OS package database is owned only by pacman. APT/dpkg operate only inside the separate rootless Debian container. AUR recipes are untrusted community build instructions and must be reviewed.
 
