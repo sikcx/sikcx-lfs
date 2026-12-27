@@ -1,6 +1,9 @@
 # Goon OS KDE live environment — Arch repository package names
 base
 linux
+linux-lts
+linux-headers
+linux-lts-headers
 linux-firmware
 intel-ucode
 amd-ucode
@@ -17,6 +20,12 @@ git
 wget
 curl
 openssh
+base-devel
+python
+procps-ng
+podman
+passt
+power-profiles-daemon
 plasma-desktop
 plasma-workspace
 plasma-nm
