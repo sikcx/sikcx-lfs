@@ -20,7 +20,7 @@ jobs:
     steps:
       - name: Install Archiso build dependencies
         run: |
-          pacman -Syu --noconfirm --needed archiso base-devel git sudo python rsync
+          pacman -Syu --noconfirm --needed archiso base-devel git sudo python rsync nodejs
           pacman -Scc --noconfirm
       - uses: actions/checkout@v4
       - name: Prepare unprivileged builder
