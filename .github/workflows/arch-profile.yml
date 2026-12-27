@@ -46,6 +46,9 @@ jobs:
           bash -n tests/test-arch-profile-tools.sh
           bash -n tests/test-comatozze-tools.sh
           bash -n tests/test-cachyos-configurator.sh
+          bash -n tests/test-comatozze-branding.sh
+      - name: Audit Comatozze OS branding
+        run: bash tests/test-comatozze-branding.sh
       - name: Validate Archiso package profile
         run: bash scripts/validate-arch-profile.sh
       - name: Test signed release metadata format and artifact integrity

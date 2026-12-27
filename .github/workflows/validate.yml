@@ -14,6 +14,8 @@ jobs:
           bash -n scripts/*.sh
           bash -n bin/*
           bash -n tests/*.sh
+      - name: Audit Comatozze OS branding
+        run: bash tests/test-comatozze-branding.sh
       - name: Run Comatozze doctor tests
         run: bash tests/test-comatozze-doctor.sh
       - name: Test Comatozze native system-update boundary
