@@ -18,7 +18,7 @@ AUR source builds (community-maintained; review before building):
   goon-pkg aur-install PACKAGE
 
 AUR packages are not official Goon OS packages. PKGBUILDs execute build
-instructions as your user; inspect them before approving a build.
+instructions as your user; inspect every build and install script first.
 EOF
 }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -28,18 +28,15 @@ valid_pkg() { [[ "$1" =~ ^[a-zA-Z0-9@._+-]+$ ]]; }
 
 cmd="${1:-help}"
 [[ $# -gt 0 ]] && shift || true
-
 case "$cmd" in
   help|-h|--help) usage ;;
   search)
     [[ $# -ge 1 ]] || die "Usage: goon-pkg search QUERY"
-    need pacman
-    pacman -Ss -- "$@"
+    need pacman; pacman -Ss -- "$@"
     ;;
   info)
     [[ $# -eq 1 ]] && valid_pkg "$1" || die "Usage: goon-pkg info PACKAGE"
-    need pacman
-    pacman -Si "$1"
+    need pacman; pacman -Si "$1"
     ;;
   install)
     [[ $# -ge 1 ]] || die "Usage: goon-pkg install PACKAGE..."
@@ -55,12 +52,11 @@ case "$cmd" in
     ;;
   update)
     [[ $# -eq 0 ]] || die "Usage: goon-pkg update"
-    need pacman; need sudo
-    sudo pacman -Syu
+    need pacman; need sudo; sudo pacman -Syu
     ;;
   aur-search|aur-info)
     [[ $# -ge 1 ]] || die "Usage: goon-pkg $cmd QUERY"
-    need curl
+    need python
     python - "$cmd" "$@" <<'PY'
 import json, sys, urllib.parse, urllib.request
 mode, *terms = sys.argv[1:]
@@ -92,15 +88,14 @@ PY
     [[ -f "$work/PKGBUILD" ]] || die "AUR checkout did not contain PKGBUILD"
     origin="$(git -C "$work" remote get-url origin)"
     [[ "$origin" == "https://aur.archlinux.org/$pkg.git" ]] || die "Unexpected Git origin: $origin"
-    printf '\n===== Review PKGBUILD: %s =====\n' "$pkg"
-    sed -n '1,240p' "$work/PKGBUILD"
-    if [[ -f "$work/"*.install ]]; then
-      for f in "$work/"*.install; do
-        [[ -f "$f" ]] || continue
-        printf '\n===== Review install script: %s =====\n' "$(basename "$f")"
-        sed -n '1,200p' "$f"
-      done
-    fi
+    printf '\n===== Review complete PKGBUILD: %s =====\n' "$pkg"
+    cat "$work/PKGBUILD"
+    shopt -s nullglob
+    install_scripts=("$work"/*.install)
+    for f in "${install_scripts[@]}"; do
+      printf '\n===== Review install script: %s =====\n' "$(basename "$f")"
+      cat "$f"
+    done
     printf '\nThis community recipe is not reviewed or endorsed by Goon OS.\n'
     read -r -p "Build and install this PKGBUILD as your user? Type BUILD to continue: " answer
     [[ "$answer" == "BUILD" ]] || die "Build cancelled. Source checkout retained at $work"
