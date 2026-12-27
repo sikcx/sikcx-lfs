@@ -69,4 +69,11 @@ Installer and filesystem development must use disposable VMs and virtual disks. 
 ### Software Center
 
 The GTK4 Software Center searches configured official pacman repositories and displays package details. Install/remove actions require a separate confirmation and open the existing `comatozze-pkg` CLI in Konsole; pacman presents its own transaction summary and confirmation. The GUI does not elevate itself, execute shell strings, or build AUR recipes.
-\n### Backup integrity verification\n\nRun `comatozze-migrate catalog /path/to/backup-parent` to list versioned migration backups and see which pass integrity checks. The catalog is read-only and returns a non-zero status if any backup needs review. Run `comatozze-migrate verify /path/to/backup` before inspecting or staging an individual backup. Verification checks mandatory manifest/payload checksums, every listed checksum entry, archive readability, and path safety. It does not guarantee that a restore will succeed on different hardware or prove that every application setting is portable. The Control Center includes a Backup verification launcher.\n
+
+### Backup integrity verification
+
+Run `comatozze-migrate catalog /path/to/backup-parent` to list versioned migration backups and see which pass integrity checks. The catalog is read-only and returns a non-zero status if any backup needs review. Run `comatozze-migrate verify /path/to/backup` before inspecting or staging an individual backup. Verification checks mandatory manifest/payload checksums, every listed checksum entry, archive readability, and path safety. It does not guarantee that a restore will succeed on different hardware or prove that every application setting is portable. The Control Center includes a Backup verification launcher.
+
+## Build and test quickly
+
+See [the live ISO testing quickstart](docs/TESTING-QUICKSTART.md). To build and run a disposable QEMU test in one command on an Arch/CachyOS build host: `bash scripts/test-comatozze-live.sh --build --seconds 120 --output /tmp/comatozze-first-boot`. This does not install to the host and does not prove the desktop or installer is working.
