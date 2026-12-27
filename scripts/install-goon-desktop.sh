@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+PACKAGES="$ROOT/iso/packages.x86_64"
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+[[ $EUID -ne 0 ]] || die "Run as your normal user; this script uses sudo."
+command -v sudo >/dev/null 2>&1 || die "sudo is required."
+command -v pacman >/dev/null 2>&1 || die "This script requires an Arch-based system with pacman."
+[[ -r "$PACKAGES" ]] || die "Package profile missing: $PACKAGES"
+cat <<'EOF'
+Goon OS post-install setup
+
+This installs the Goon OS desktop package profile onto the current Arch system,
+then installs the Goon OS command-line and GTK control-center utilities.
+It does not partition disks, change bootloader configuration, or enable
+CachyOS repositories. Review the package list before continuing.
+EOF
+read -r -p "Type GOON-OS to install this desktop profile: " answer
+[[ "$answer" == "GOON-OS" ]] || die "Cancelled."
+mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES")
+(("${#packages[@]}" > 0)) || die "Package list is empty."
+sudo pacman -Syu --needed "${packages[@]}"
+
+sudo install -d /usr/local/bin /usr/local/lib/goon-os /usr/share/applications
+for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center goon-install; do
+  sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
+done
+sudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/goon-os/configure-cachyos-repos.sh
+
+sudo tee /usr/share/applications/goon-control-center.desktop >/dev/null <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Goon OS Control Center
+Comment=System information, diagnostics, package tools and performance profiles
+Exec=goon-center
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;
+DESKTOP
+sudo tee /usr/share/applications/goon-packages.desktop >/dev/null <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Goon OS Package Manager
+Comment=Manage native packages and review community build recipes
+Exec=konsole -e goon-pkg
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+DESKTOP
+for service in NetworkManager.service sddm.service bluetooth.service cups.service power-profiles-daemon.service; do
+  if systemctl list-unit-files "$service" --no-legend 2>/dev/null | grep -q "$service"; then
+    sudo systemctl enable "$service" || printf 'WARNING: could not enable %s\n' "$service" >&2
+  fi
+done
+printf '\nGoon OS desktop packages and utilities are installed.\n'
+printf 'Reboot when ready. Review the kernel boot entries and keep a recovery option.\n'
