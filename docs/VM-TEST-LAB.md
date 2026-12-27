@@ -45,3 +45,14 @@ python3 scripts/verify-comatozze-vm-lab.py /tmp/comatozze-vm-fixtures/manifest.j
 ```
 
 The verifier rejects duplicate JSON keys, unexpected or duplicate scenarios, altered metadata, symlinked fixtures, path substitutions, and QEMU integrity failures. It is read-only and does not launch a VM.
+
+## Bounded ISO runtime smoke test
+
+Once an ISO has been built, run it in QEMU with a fresh disposable qcow2 guest disk:
+
+```bash
+bash scripts/comatozze-iso-smoke-test.sh /path/to/comatozze.iso \\
+  --output /tmp/comatozze-iso-smoke --memory 4096 --seconds 90
+```
+
+The ISO is attached as a CD-ROM and its SHA-256 is checked before and after. QEMU uses software emulation (TCG), no host block devices are attached, and the test never runs an installer. The command retains the guest disk, serial log, QEMU log, and a result report in the new output directory. It requires QEMU to remain running until the configured timeout. **This is only a bounded emulator-runtime smoke test:** it does not establish that the guest reached a login screen, that the desktop works, or that installation succeeds. Inspect the serial and QEMU logs before drawing conclusions.
