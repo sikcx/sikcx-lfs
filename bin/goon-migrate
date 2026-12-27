@@ -140,6 +140,10 @@ inspect_backup() {
   done
   printf '\n--- First 30 archived paths ---\n'
   tar -tzf "$archive/home-data.tar.gz" | sed -n '1,30p'
+  if [[ -f "$archive/foreign-artifacts.tar.gz" ]]; then
+    printf '\n--- Foreign package artifacts ---\n'
+    tar -tzf "$archive/foreign-artifacts.tar.gz" | sed -n '1,80p'
+  fi
   printf '\nChecksums: valid\n'
 }
 stage_restore() {
@@ -217,6 +221,35 @@ restore_flatpaks() {
   done < "$archive/flatpak-apps.txt"
   note "Saved Flatpak applications installed for this user."
 }
+inspect_foreign() {
+  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate foreign BACKUP_DIRECTORY [--apply-archives]"
+  local archive="$1" mode="${2:-}" answer
+  [[ -z "$mode" || "$mode" == "--apply-archives" ]] || die "Unknown foreign package option: $mode"
+  [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
+  safe_archive "$archive"
+  [[ -f "$archive/foreign-artifacts.tar.gz" ]] || die "No foreign package artifact archive found."
+  local stage
+  stage="$(mktemp -d "${TMPDIR:-/tmp}/goon-foreign-review-XXXXXX")"
+  chmod 0700 "$stage"
+  tar -xzf "$archive/foreign-artifacts.tar.gz" -C "$stage" --no-same-owner --no-same-permissions
+  printf '\n--- Saved foreign package versions ---\n'
+  [[ -f "$archive/foreign-package-info.txt" ]] && cat "$archive/foreign-package-info.txt"
+  printf '\n--- Archived package files and build recipes ---\n'
+  find "$stage" -type f -printf '%P\n' | sort
+  note "Artifacts extracted for review at: $stage"
+  note "PKGBUILDs are untrusted build scripts. Inspect them before building; no recipes are executed."
+  [[ "$mode" == "--apply-archives" ]] || { note "Preview only. Add --apply-archives to install available saved package archives."; return 0; }
+  local -a files=()
+  mapfile -d '' -t files < <(find "$stage/archives" -maxdepth 1 -type f -name '*.pkg.tar.*' -print0 2>/dev/null)
+  [[ ${#files[@]} -gt 0 ]] || die "No cached package archives were captured. Rebuild from reviewed PKGBUILDs instead."
+  printf '\nThe following local package archives will be installed:\n'
+  printf '  %s\n' "${files[@]}"
+  read -r -p 'Type INSTALL SAVED FOREIGN PACKAGES to continue: ' answer
+  [[ "$answer" == "INSTALL SAVED FOREIGN PACKAGES" ]] || die "Foreign package installation cancelled."
+  command -v sudo >/dev/null || die "sudo is required."
+  sudo pacman -U --needed -- "${files[@]}"
+  note "Saved foreign package archives installed."
+}
 main() {
   [[ $# -ge 1 ]] || { echo "Use: goon-migrate help"; exit 0; }
   local command="$1"
@@ -226,6 +259,7 @@ main() {
     inspect) inspect_backup "$@" ;;
     restore) stage_restore "$@" ;;
     packages) restore_packages "$@" ;;
+    foreign) inspect_foreign "$@" ;;
     flatpaks) restore_flatpaks "$@" ;;
     help|-h|--help) usage ;;
     *) usage >&2; die "Unknown command: $command" ;;
