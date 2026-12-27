@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-note() { printf '[goon-migrate] %s\n' "$*"; }
+note() { printf '[comatozze-migrate] %s\n' "$*"; }
 usage() {
   cat <<'EOF'
-Goon OS migration utility — CachyOS/Arch to Goon OS
+Comatozze OS migration utility — CachyOS/Arch to Comatozze OS
 
-  goon-migrate backup DESTINATION
-  goon-migrate inspect BACKUP_DIRECTORY
-  goon-migrate restore BACKUP_DIRECTORY [--merge]
-  goon-migrate packages BACKUP_DIRECTORY [--apply]
-  goon-migrate foreign BACKUP_DIRECTORY [--apply-archives]
-  goon-migrate help
+  comatozze-migrate backup DESTINATION
+  comatozze-migrate inspect BACKUP_DIRECTORY
+  comatozze-migrate restore BACKUP_DIRECTORY [--merge]
+  comatozze-migrate packages BACKUP_DIRECTORY [--apply]
+  comatozze-migrate foreign BACKUP_DIRECTORY [--apply-archives]
+  comatozze-migrate help
 
 Backs up visible home folders, selected KDE/GTK preferences, user scripts,\ninstalled fonts/icons/themes/wallpapers and desktop launchers, package inventories,
 Flatpak app IDs, enabled services and hardware/storage summaries.
@@ -28,14 +28,14 @@ EOF
 safe_archive() {
   local archive="$1" member
   [[ -d "$archive" ]] || die "Backup directory not found: $archive"
-  [[ -f "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" ]] || die "Not a Goon migration backup."
+  [[ -f "$archive/home-data.tar.gz" && -f "$archive/SHA256SUMS" ]] || die "Not a Comatozze migration backup."
   (cd "$archive" && sha256sum -c SHA256SUMS >/dev/null) || die "Backup checksum verification failed."
   while IFS= read -r member; do
     case "$member" in /*|..|../*|*/../*|*/..) die "Unsafe archive path: $member" ;; esac
   done < <(tar -tzf "$archive/home-data.tar.gz")
 }
 backup_system() {
-  [[ $# -eq 1 ]] || die "Usage: goon-migrate backup DESTINATION"
+  [[ $# -eq 1 ]] || die "Usage: comatozze-migrate backup DESTINATION"
   [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
   command -v pacman >/dev/null || die "pacman is required."
   command -v tar >/dev/null || die "tar is required."
@@ -102,7 +102,7 @@ backup_system() {
   if command -v findmnt >/dev/null 2>&1; then findmnt -rn -o TARGET,SOURCE,FSTYPE,OPTIONS > "$backup_dir/mounts.txt" 2>/dev/null || :; fi
   cp /etc/os-release "$backup_dir/source-os-release" 2>/dev/null || :
   {
-    printf 'Goon OS migration backup format: 1.2.0\n'
+    printf 'Comatozze OS migration backup format: 1.2.0\n'
     printf 'Created: %s\n' "$(date --iso-8601=seconds)"
     printf 'Hostname: %s\n' "$(hostname)"
     printf 'Source home: %s\n' "$HOME"
@@ -130,7 +130,7 @@ backup_system() {
   note "Copy the entire backup directory to a second disk before reinstalling."
 }
 inspect_backup() {
-  [[ $# -eq 1 ]] || die "Usage: goon-migrate inspect BACKUP_DIRECTORY"
+  [[ $# -eq 1 ]] || die "Usage: comatozze-migrate inspect BACKUP_DIRECTORY"
   local archive="$1" item
   safe_archive "$archive"
   printf '\n--- Backup manifest ---\n'
@@ -148,7 +148,7 @@ inspect_backup() {
   printf '\nChecksums: valid\n'
 }
 stage_restore() {
-  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate restore BACKUP_DIRECTORY [--merge]"
+  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: comatozze-migrate restore BACKUP_DIRECTORY [--merge]"
   local archive="$1" mode="${2:-}"
   [[ -z "$mode" || "$mode" == "--merge" ]] || die "Unknown restore option: $mode"
   [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
@@ -175,7 +175,7 @@ stage_restore() {
   note "Package lists are in metadata/."
 }
 restore_packages() {
-  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate packages BACKUP_DIRECTORY [--apply]"
+  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: comatozze-migrate packages BACKUP_DIRECTORY [--apply]"
   local archive="$1" mode="${2:-}" package
   [[ -z "$mode" || "$mode" == "--apply" ]] || die "Unknown package option: $mode"
   [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
@@ -190,7 +190,7 @@ restore_packages() {
   [[ -s "$available_file" ]] || die "No saved native packages are available in current repositories."
   printf '\nAvailable native packages:\n'
   cat "$available_file"
-  printf '\nForeign/AUR packages are not installed by this command. Review their saved metadata and artifacts with: goon-migrate foreign BACKUP_DIRECTORY\n'
+  printf '\nForeign/AUR packages are not installed by this command. Review their saved metadata and artifacts with: comatozze-migrate foreign BACKUP_DIRECTORY\n'
   [[ "$mode" == "--apply" ]] || { note "Preview only. Add --apply to install."; return 0; }
   read -r -p 'Type INSTALL NATIVE PACKAGES to continue: ' answer
   [[ "$answer" == "INSTALL NATIVE PACKAGES" ]] || die "Package installation cancelled."
@@ -200,7 +200,7 @@ restore_packages() {
   trap - EXIT
 }
 restore_flatpaks() {
-  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate flatpaks BACKUP_DIRECTORY [--apply]"
+  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: comatozze-migrate flatpaks BACKUP_DIRECTORY [--apply]"
   local archive="$1" mode="${2:-}" app
   [[ -z "$mode" || "$mode" == "--apply" ]] || die "Unknown Flatpak option: $mode"
   [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
@@ -223,7 +223,7 @@ restore_flatpaks() {
   note "Saved Flatpak applications installed for this user."
 }
 inspect_foreign() {
-  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate foreign BACKUP_DIRECTORY [--apply-archives]"
+  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: comatozze-migrate foreign BACKUP_DIRECTORY [--apply-archives]"
   local archive="$1" mode="${2:-}" answer
   [[ -z "$mode" || "$mode" == "--apply-archives" ]] || die "Unknown foreign package option: $mode"
   [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
@@ -256,7 +256,7 @@ inspect_foreign() {
   note "Saved foreign package archives installed."
 }
 main() {
-  [[ $# -ge 1 ]] || { echo "Use: goon-migrate help"; exit 0; }
+  [[ $# -ge 1 ]] || { echo "Use: comatozze-migrate help"; exit 0; }
   local command="$1"
   shift
   case "$command" in
