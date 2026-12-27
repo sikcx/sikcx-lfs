@@ -6,7 +6,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 [[ -f "$APP" ]] || { echo "System Monitor source missing." >&2; exit 1; }
 PYTHONPYCACHEPREFIX="$TMP/pycache" python -m py_compile "$APP"
-for marker in "/proc/meminfo" "/proc/stat" "/proc" "System Monitor" "Top processes by resident memory" "Refresh now"; do
+for marker in "/proc/meminfo" "/proc/stat" "/proc" "/sys/class/drm" "/sys/class/hwmon" "System Monitor" "Top processes by resident memory" "Refresh now"; do
   grep -Fq "$marker" "$APP"
 done
 grep -q "read-only" "$APP"
