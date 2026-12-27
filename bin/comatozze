@@ -30,7 +30,7 @@ case "$cmd" in
   need pacman; mode="${1:---check}"
   [[ $# -le 1 ]] || die "Usage: comatozze update [--check|--apply]"
   case "$mode" in
-   --check) echo "Comatozze update preview using cached sync databases (no packages changed):"; pacman -Qu || true ;;
+   --check) need sudo; echo "Comatozze system update preview (repository metadata may refresh; packages are not installed):"; sudo pacman -Syu --print --print-format '%n %v' ;;
    --apply) need sudo; read -r -p "Type COMATOZZE-UPDATE to run a full system upgrade: " answer
     [[ "$answer" == COMATOZZE-UPDATE ]] || die "Cancelled."
     sudo pacman -Syu ;;
