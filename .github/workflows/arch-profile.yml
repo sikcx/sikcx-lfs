@@ -45,6 +45,8 @@ jobs:
           bash -n tests/test-comatozze-installer.sh
           bash -n scripts/comatozze-vm-lab.sh
           bash -n tests/test-comatozze-vm-lab.sh
+          bash -n tests/test-comatozze-vm-lab-verifier.sh
+          python -m py_compile scripts/verify-comatozze-vm-lab.py
           bash -n tests/test-comatozze-welcome.sh
           bash -n tests/test-comatozze-hardware.sh
           bash -n tests/test-comatozze-maintenance.sh
@@ -109,6 +111,8 @@ jobs:
         run: bash tests/test-comatozze-installer.sh
       - name: Test disposable VM lab safety contract
         run: bash tests/test-comatozze-vm-lab.sh
+      - name: Test disposable VM lab integrity verifier
+        run: bash tests/test-comatozze-vm-lab-verifier.sh
       - name: Test Comatozze OS live identity staging
         run: bash tests/test-comatozze-identity.sh
       - name: Test Comatozze OS status and support reports
