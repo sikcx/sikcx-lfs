@@ -1,61 +1,54 @@
 # CachyOS technology integration plan
 
-Goon OS is an independent Arch-based project. “CachyOS-inspired” describes
-the performance-oriented direction; it does not imply affiliation or that
-CachyOS packages are already integrated.
+Goon OS is an independent Arch-based project. “CachyOS-inspired” describes its performance direction; it does not imply affiliation.
 
-## Current state
+## Current implementation
 
-The branch prepares an Archiso releng profile and selects a KDE live
-environment. It does not yet configure CachyOS repositories, import signing
-keys, ship a CachyOS kernel, or enable CPU-specific package repositories.
+- A CPU feature detector reports generic x86-64, x86-64-v3, or x86-64-v4.
+- An opt-in configurator can add the matching CachyOS v3/v4 repository stanzas after checking that the CachyOS keyring and relevant mirrorlist are already installed.
+- The configurator backs up /etc/pacman.conf, inserts a Goon-managed include, and has a disable path.
+- It does not import keys, download package files, replace pacman, refresh databases, migrate packages, or install a CachyOS kernel.
+- Generic CPUs remain on the generic Arch repositories.
 
-## Integration stages
+## Enabling optimized repositories
 
-### 1. Reproducible baseline
+First read the current official CachyOS documentation, including CPU compatibility, repository setup, and signing-key guidance:
 
-- Keep the generic Arch x86-64 package set bootable.
-- Record exact repository configuration and package versions per build.
-- Verify package signatures through the package manager's normal trust model.
-- Keep a known-good generic kernel and initramfs as recovery choices.
+https://wiki.cachyos.org/features/optimized_repos/
 
-### 2. Repository and signing review
+Do not use the repository configurator until the official CachyOS keyring and matching mirrorlist package have been installed and their signing trust reviewed. The expected signing key ID documented by CachyOS is F3B607488DB35A47.
 
-Before enabling a third-party repository:
-- document its owner, URL, supported architectures, and update policy;
-- verify signing-key fingerprints against independently published docs;
-- never disable signature checking or use TrustAll;
-- pin repository configuration in source control and review changes;
-- test clean installation and rollback in disposable virtual machines.
+Then inspect the detected CPU tier:
 
-No repository or key is enabled by this document.
+~~~
+goon-detect-cpu-tier
+~~~
 
-### 3. Kernel variants
+Only x86-64-v3 and x86-64-v4 tiers are eligible for the corresponding optimized repositories. The generic tier must remain on generic Arch packages.
 
-Introduce variants only after a baseline VM boot test exists. Every variant
-needs matching headers where required, a valid initramfs, module-signing
-policy, and a documented fallback kernel. Kernel changes must be reversible.
+Enable or disable the Goon-managed repository include explicitly:
 
-### 4. CPU optimization
+~~~
+goon-cachyos enable
+goon-cachyos disable
+~~~
 
-The generic x86-64 build remains mandatory. Select optimized package sets
-only after reliable CPU feature detection. Never install optimized packages
-on unsupported hardware. Build separate artifacts and test on matching CPUs.
+Enabling changes pacman configuration only. It does not automatically replace installed packages. Review the generated configuration and backup before running any system update. Never use an automated mass package-replacement command as part of initial testing.
 
-### 5. Performance claims
+The configurator deliberately does not add the general [cachyos] repository, because the official documentation warns that it supplies a CachyOS-specific pacman build. It also does not install kernels or switch package architecture automatically.
 
-Publish repeatable benchmark methods and raw results. Compare equivalent
-software versions, power profiles, graphics settings, and hardware. Avoid
-claims of superiority without reproducible evidence.
+## Kernel integration
 
-## Acceptance criteria
+The live profile now includes generic linux and linux-lts kernels plus their headers. This provides a baseline and LTS fallback. CachyOS kernel packages remain a later opt-in integration after repository trust, initramfs, bootloader entries, and rollback tests have been proven in disposable VMs.
 
-- clean VM installation and boot;
-- fallback kernel boot;
-- package signature verification;
-- upgrade and rollback test;
-- generic CPU fallback test;
-- hardware compatibility matrix;
-- published build manifest and checksums.
+## Acceptance gates
 
-Until these gates pass, this remains an experimental Archiso profile.
+- Clean VM install and boot on generic x86-64.
+- Correct v3/v4 detection and generic fallback.
+- Repository signing and package signature verification.
+- No accidental selection of optimized packages on unsupported CPUs.
+- Bootable fallback kernel after kernel updates.
+- Upgrade and rollback test.
+- Hardware compatibility matrix and release manifest.
+
+No performance superiority claim should be made without reproducible benchmarks.
