@@ -185,12 +185,12 @@ restore_flatpaks() {
     printf '  %s\n' "$app"
   done < "$archive/flatpak-apps.txt"
   [[ "$mode" == "--apply" ]] || { note "Preview only. Add --apply to install from the flathub remote."; return 0; }
-  flatpak remotes --user | grep -qx 'flathub' || die "The user-level flathub remote is not configured. Add it yourself, then retry."
+  flatpak remotes --user --columns=name | grep -qx 'flathub' || die "The user-level flathub remote is not configured. Add it yourself, then retry."
   read -r -p 'Type INSTALL FLATPAK APPS to continue: ' answer
   [[ "$answer" == "INSTALL FLATPAK APPS" ]] || die "Flatpak installation cancelled."
   while IFS= read -r app; do
     [[ "$app" =~ ^[A-Za-z0-9._-]+$ ]] || continue
-    flatpak install --user --noninteractive flathub "$app"
+    flatpak install --user --noninteractive --or-update flathub "$app"
   done < "$archive/flatpak-apps.txt"
   note "Saved Flatpak applications installed for this user."
 }
