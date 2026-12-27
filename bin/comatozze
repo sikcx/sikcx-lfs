@@ -8,6 +8,8 @@ Comatozze OS system toolkit
   comatozze info
   comatozze doctor
   comatozze update [--check|--apply]
+  comatozze diagnostics
+  comatozze performance [show|set PROFILE]
   comatozze kernels
   comatozze backup schedule DESTINATION [daily|weekly]
   comatozze backup run|unschedule
@@ -25,15 +27,31 @@ case "$cmd" in
   [[ -x "$D/comatozze-doctor" ]] || die "Comatozze Doctor is not installed."
   exec "$D/comatozze-doctor" ;;
  update)
-  need pacman; need sudo; mode="${1:---check}"
+  need pacman; mode="${1:---check}"
   [[ $# -le 1 ]] || die "Usage: comatozze update [--check|--apply]"
   case "$mode" in
-   --check) echo "Comatozze update preview (no changes):"; pacman -Qu || true ;;
-   --apply) read -r -p "Type COMATOZZE-UPDATE to run a full system upgrade: " answer
+   --check) echo "Comatozze update preview using cached sync databases (no packages changed):"; pacman -Qu || true ;;
+   --apply) need sudo; read -r -p "Type COMATOZZE-UPDATE to run a full system upgrade: " answer
     [[ "$answer" == COMATOZZE-UPDATE ]] || die "Cancelled."
     sudo pacman -Syu ;;
    *) die "Usage: comatozze update [--check|--apply]" ;;
   esac ;;
+ diagnostics)
+  for tool in pacman systemctl NetworkManager nmcli podman makepkg; do
+   if command -v "$tool" >/dev/null 2>&1; then printf 'OK      %s\\n' "$tool"; else printf 'MISSING %s\\n' "$tool"; fi
+  done
+  systemctl is-active --quiet NetworkManager && echo "OK      NetworkManager active" || echo "WARN    NetworkManager not active"
+  ;;
+ performance)
+  need powerprofilesctl
+  action="${1:-show}"
+  case "$action" in
+   show) powerprofilesctl get; powerprofilesctl list ;;
+   set) [[ $# -eq 2 ]] || die "Usage: comatozze performance set balanced|power-saver|performance"
+    case "$2" in balanced|power-saver|performance) powerprofilesctl set "$2" ;; *) die "Invalid power profile." ;; esac ;;
+   *) die "Usage: comatozze performance [show|set PROFILE]" ;;
+  esac
+  ;;
  kernels)
   [[ $# -eq 0 ]] || die "Usage: comatozze kernels"; need pacman
   echo "Installed kernel packages:"; pacman -Q | awk 'tolower($1) ~ /^(linux|cachyos|zen|hardened)/'
