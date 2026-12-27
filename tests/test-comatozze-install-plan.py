@@ -77,6 +77,65 @@ class InstallerPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(PlanError, "exactly one"):
             build_plan(payload, "/dev/vda")
 
+    def test_non_object_inventory_rejected(self):
+        with self.assertRaisesRegex(PlanError, "root must be an object"):
+            inspect_targets([])
+
+    def test_malformed_top_level_device_rejected(self):
+        with self.assertRaisesRegex(PlanError, "malformed device"):
+            inspect_targets({"blockdevices": [None]})
+
+    def test_malformed_children_rejected(self):
+        with self.assertRaisesRegex(PlanError, "children must be a list"):
+            inspect_targets(fixture(children="not-a-list"))
+
+    def test_malformed_child_entry_rejected(self):
+        with self.assertRaisesRegex(PlanError, "malformed child"):
+            inspect_targets(fixture(children=[None]))
+
+    def test_invalid_mountpoints_rejected(self):
+        with self.assertRaisesRegex(PlanError, "mountpoints must"):
+            inspect_targets(fixture(mountpoints={"bad": "shape"}))
+
+    def test_whitespace_mountpoint_is_ignored(self):
+        payload = fixture(mountpoints=["  "])
+        self.assertTrue(inspect_targets(payload)[0]["eligible_for_dry_run"])
+
+    def test_false_string_flags_are_not_true(self):
+        for value in ("false", "no", "off", "0", ""):
+            self.assertTrue(build_plan(fixture(rm=value, ro=value), "/dev/vda"))
+
+    def test_boolean_size_is_invalid(self):
+        self.assertFalse(inspect_targets(fixture(size=True))[0]["eligible_for_dry_run"])
+
+    def test_negative_size_is_invalid(self):
+        self.assertFalse(inspect_targets(fixture(size=-1))[0]["eligible_for_dry_run"])
+
+    def test_float_size_is_invalid(self):
+        self.assertFalse(inspect_targets(fixture(size=64.5))[0]["eligible_for_dry_run"])
+
+    def test_invalid_target_argument_rejected(self):
+        with self.assertRaisesRegex(PlanError, "canonical"):
+            build_plan(fixture(), "/dev/../vda")
+
+    def test_mismatched_path_and_name_rejected(self):
+        with self.assertRaisesRegex(PlanError, "does not match"):
+            build_plan(fixture(path="/dev/sda"), "/dev/sda")
+
+    def test_duplicate_path_inventory_rejected(self):
+        payload = fixture()
+        payload["blockdevices"].append(dict(payload["blockdevices"][0]))
+        with self.assertRaisesRegex(PlanError, "ambiguous"):
+            build_plan(payload, "/dev/vda")
+
+    def test_case_insensitive_firmware(self):
+        self.assertEqual(build_plan(fixture(), "/dev/vda", "UEFI")["boot_mode"], "UEFI")
+
+    def test_invalid_json_input_type_rejected(self):
+        from comatozze.installer_plan import load_lsblk_json
+        with self.assertRaisesRegex(PlanError, "input must be text"):
+            load_lsblk_json(None)
+
 
 if __name__ == "__main__":
     unittest.main()
