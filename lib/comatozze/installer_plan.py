@@ -46,9 +46,19 @@ def _mounted_paths(device: dict[str, Any]) -> list[str]:
     return sorted(set(mounts))
 
 
+def _flag_enabled(value: Any) -> bool:
+    """Normalize lsblk boolean representations conservatively."""
+    if value is True or value == 1:
+        return True
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+    return False
+
+
 def _device_path(device: dict[str, Any]) -> str:
     path = device.get("path")
-    if not isinstance(path, str) or not path.startswith("/dev/"):
+    if (not isinstance(path, str) or not path.startswith("/dev/")
+            or path == "/dev/" or ".." in PurePosixPath(path).parts):
         raise PlanError("device has no canonical /dev path")
     return path
 
@@ -64,9 +74,9 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
             size = 0
         mounts = _mounted_paths(disk)
         reasons = []
-        if disk.get("rm") in (True, 1, "1"):
+        if _flag_enabled(disk.get("rm")):
             reasons.append("removable media is excluded by default")
-        if disk.get("ro") in (True, 1, "1"):
+        if _flag_enabled(disk.get("ro")):
             reasons.append("device is read-only")
         if mounts:
             reasons.append("device or a child partition is mounted")
