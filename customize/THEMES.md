@@ -1,18 +1,18 @@
 # Comatozze OS visual identity
 
-A non-sexual, high-contrast cyberpunk desktop identity.
+A strictly SFW, high-contrast AMOLED desktop identity with a paired-orbit motif.
 
-- Direction: midnight-terminal / retro-futurist
-- Base: near-black graphite
-- Primary accent: electric violet
-- Secondary accent: cold cyan
-- Highlight: restrained magenta
-- Surfaces: translucent charcoal panels with subtle borders
+- Direction: dark cyberpunk / minimal retro-futurist
+- Base: true AMOLED black (#000000), with near-black charcoal surfaces
+- Primary accent: vivid electric green
+- Secondary accent: signal red
+- Text: soft white with muted grey-green secondary labels
+- Surfaces: restrained charcoal panels; avoid purple, violet, cyan, and magenta
 - Typography: clean geometric sans-serif; monospace for terminal elements
-- Icons: consistent symbolic monochrome set with violet active states
-- Boot/login: minimal Comatozze wordmark, no performer photographs or adult imagery
-- Wallpaper: abstract neon orbital geometry, no people
-- Panel: compact top panel, readable system tray, uncluttered application launcher
-- Accessibility: preserve contrast, keyboard navigation, and reduced-motion support
+- Icons: consistent monochrome set; green active states and restrained red warnings
+- Boot/login: minimal Comatozze wordmark with paired orbital shapes, no people or adult imagery
+- Wallpaper: original abstract paired-orbit artwork in green, red, and black; no performer likenesses
+- Panel: compact, uncluttered, readable system tray and application launcher
+- Accessibility: maintain text contrast, keyboard navigation, and reduced-motion support
 
-Keep the system name and artwork original. Do not use third-party performer photographs, logos, or likenesses without permission.
+Keep the theme fully SFW and the artwork original. Do not use third-party photographs, logos, or likenesses without permission.
