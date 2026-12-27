@@ -1,4 +1,4 @@
-name: Validate Goon OS Arch edition
+name: Validate Goon OS Arch edition and CachyOS migration
 
 on:
   push:
