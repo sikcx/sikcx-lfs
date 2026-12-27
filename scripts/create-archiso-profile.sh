@@ -182,4 +182,3 @@ Terminal=false
 Categories=System;Monitor;
 DESKTOP
 done
-e
