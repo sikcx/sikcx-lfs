@@ -24,8 +24,7 @@ set -Eeuo pipefail
 shift 2
 [[ "$1" =~ ^[0-9]+s$ ]] || exit 42
 shift
-"$@"
-status=$?
+if "$@"; then status=0; else status=$?; fi
 [[ "$status" == 124 || "$status" == 137 ]]
 MOCK
 cat > "$TMP/mock-bin/qemu-system-x86_64" <<'MOCK'
