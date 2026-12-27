@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
-bash -n "$ROOT/bin/comatozze"
+bash -n bash "$ROOT/bin/comatozze"
 "$ROOT/bin/comatozze" --help | grep -q 'Comatozze OS'
 "$ROOT/bin/comatozze" --help | grep -q 'backup schedule'
 "$ROOT/bin/comatozze" --help | grep -q 'diagnostics'
