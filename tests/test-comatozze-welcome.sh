@@ -9,6 +9,7 @@ PYTHONPYCACHEPREFIX="$TMP/pycache" python -m py_compile "$APP"
 grep -q 'Welcome to Comatozze OS' "$APP"
 grep -q 'comatozze-installer' "$APP"
 grep -q 'comatozze-center' "$APP"
+grep -q 'comatozze-recovery' "$APP"
 grep -q 'DEVELOPMENT BUILD' "$APP"
 echo "Comatozze welcome app checks passed."
 
