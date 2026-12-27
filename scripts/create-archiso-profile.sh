@@ -33,7 +33,7 @@ install -m 0755 "$ROOT/scripts/install-comatozze-identity.sh" "$PROFILE/airootfs
 cat > "$PROFILE/airootfs/root/customize_airootfs.sh" <<'CUSTOMIZE'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-/usr/local/lib/comatozze/install-comatozze-identity.sh /
+bash /usr/local/lib/comatozze/install-comatozze-identity.sh /
 CUSTOMIZE
 chmod 0755 "$PROFILE/airootfs/root/customize_airootfs.sh"
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
