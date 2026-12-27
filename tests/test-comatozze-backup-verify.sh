@@ -37,4 +37,22 @@ if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
   echo 'Empty checksum manifest unexpectedly passed verification' >&2
   exit 1
 fi
-echo 'Comatozze backup verification tests passed.'
+# Catalog reports valid and damaged backups without modifying either.
+catalog="$tmp/catalog"
+good="$catalog/comatozze-migration-good"
+bad="$catalog/comatozze-migration-damaged"
+mkdir -p "$good/input"
+printf 'catalog test\\n' > "$good/input/example.txt"
+tar -czf "$good/home-data.tar.gz" -C "$good/input" .
+printf 'Comatozze catalog test\\n' > "$good/manifest.txt"
+(cd "$good" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+cp -a "$good" "$bad"
+printf 'tamper' >> "$bad/home-data.tar.gz"
+if catalog_output="$("$ROOT/bin/comatozze-migrate" catalog "$catalog")"; then
+  echo 'Catalog unexpectedly returned success despite a damaged backup' >&2
+  exit 1
+fi
+grep -q 'comatozze-migration-good.*VERIFIED' <<<"$catalog_output"
+grep -q 'comatozze-migration-damaged.*NEEDS REVIEW' <<<"$catalog_output"
+grep -q 'Catalog is read-only' <<<"$catalog_output"
+echo 'Comatozze backup verification and catalog tests passed.'
