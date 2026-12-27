@@ -85,7 +85,7 @@ backup_system() {
     printf 'Architecture: %s\n' "$(uname -m)"
     printf 'Kernel: %s\n' "$(uname -r)"
     . /etc/os-release 2>/dev/null || true
-    printf 'Source distribution: %s\n' "\${PRETTY_NAME:-unknown}"
+    printf 'Source distribution: %s\n' "${PRETTY_NAME:-unknown}"
     printf '\nSelective user-data and inventory backup; not a disk image.\n'
     printf 'Credentials, hidden app profiles, /etc, bootloader and package database are excluded.\n'
   } > "$backup_dir/manifest.txt"
@@ -121,7 +121,7 @@ inspect_backup() {
 }
 stage_restore() {
   [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate restore BACKUP_DIRECTORY [--merge]"
-  local archive="$1" mode="\${2:-}"
+  local archive="$1" mode="${2:-}"
   [[ -z "$mode" || "$mode" == "--merge" ]] || die "Unknown restore option: $mode"
   [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
   safe_archive "$archive"
@@ -147,7 +147,7 @@ stage_restore() {
 }
 restore_packages() {
   [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate packages BACKUP_DIRECTORY [--apply]"
-  local archive="$1" mode="\${2:-}" package
+  local archive="$1" mode="${2:-}" package
   [[ -z "$mode" || "$mode" == "--apply" ]] || die "Unknown package option: $mode"
   [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
   safe_archive "$archive"
