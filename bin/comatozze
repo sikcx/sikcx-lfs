@@ -24,8 +24,8 @@ case "$cmd" in
   echo "Kernel: $(uname -r)"; echo "Architecture: $(uname -m)"
   command -v free >/dev/null && free -h || true ;;
  doctor)
-  [[ -x "$D/comatozze-doctor" ]] || die "Comatozze Doctor is not installed."
-  exec "$D/comatozze-doctor" ;;
+  [[ -r "$D/comatozze-doctor" ]] || die "Comatozze Doctor is not installed."
+  exec bash "$D/comatozze-doctor" ;;
  update)
   need pacman; mode="${1:---check}"
   [[ $# -le 1 ]] || die "Usage: comatozze update [--check|--apply]"
