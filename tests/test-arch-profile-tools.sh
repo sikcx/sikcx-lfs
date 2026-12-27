@@ -33,7 +33,7 @@ bash "$ROOT/scripts/audit-archiso-profile.sh" "$TMP/profile" > "$TMP/profile-ok.
 grep -q 'passed' "$TMP/profile-ok.log"
 
 printf 'tampered-package\n' >> "$TMP/profile/packages.x86_64"
-if "$ROOT/scripts/audit-archiso-profile.sh" "$TMP/profile" > "$TMP/profile-bad.log" 2>&1; then
+if bash "$ROOT/scripts/audit-archiso-profile.sh" "$TMP/profile" > "$TMP/profile-bad.log" 2>&1; then
   echo "Profile audit test failed to detect a changed package list." >&2
   exit 1
 fi
