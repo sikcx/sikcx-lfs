@@ -21,7 +21,10 @@ for candidate in (Path("/usr/local/lib/comatozze"), Path(__file__).resolve().par
 try:
     from comatozze.installer_plan import (PlanError, build_plan, inspect_targets,\n                                              load_lsblk_json, review_phrase, verify_review)
 except ImportError:
-    from installer_plan import PlanError, build_plan, inspect_targets, load_lsblk_json
+    from installer_plan import (
+        PlanError, build_plan, inspect_targets, load_lsblk_json,
+        review_phrase, verify_review
+    )
 
 
 CSS = """
