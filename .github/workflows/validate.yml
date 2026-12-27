@@ -21,7 +21,7 @@ jobs:
           bash -n tests/test-comatozze-identity.sh
           bash -n tests/test-comatozze-status.sh
           bash -n bin/*
-          python -m py_compile bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor
+          python -m py_compile bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor bin/comatozze-driver bin/comatozze-gaming bin/comatozze-theme bin/comatozze-security bin/comatozze-storage
           bash -n tests/*.sh
       - name: Test Comatozze Hardware Center
         run: bash tests/test-comatozze-hardware.sh
@@ -35,6 +35,16 @@ jobs:
         run: bash tests/test-comatozze-desktop.sh
       - name: Test Comatozze System Monitor
         run: bash tests/test-comatozze-system-monitor.sh
+      - name: Test Comatozze Driver Center
+        run: bash tests/test-comatozze-driver.sh
+      - name: Test Comatozze Gaming Center
+        run: bash tests/test-comatozze-gaming.sh
+      - name: Test Comatozze Theme Studio
+        run: bash tests/test-comatozze-theme.sh
+      - name: Test Comatozze Security Center
+        run: bash tests/test-comatozze-security.sh
+      - name: Test Comatozze Storage Center
+        run: bash tests/test-comatozze-storage.sh
       - name: Test Comatozze OS live identity staging
         run: bash tests/test-comatozze-identity.sh
       - name: Test Comatozze OS status and support reports
