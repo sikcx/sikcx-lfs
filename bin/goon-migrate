@@ -203,6 +203,7 @@ main() {
     inspect) inspect_backup "$@" ;;
     restore) stage_restore "$@" ;;
     packages) restore_packages "$@" ;;
+    flatpaks) restore_flatpaks "$@" ;;
     help|-h|--help) usage ;;
     *) usage >&2; die "Unknown command: $command" ;;
   esac
