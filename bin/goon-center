@@ -117,7 +117,7 @@ class GoonCenter(Gtk.Application):
                               + " ".join(argv))
             return
         try:
-            subprocess.Popen(["konsole", "-e", *argv])
+            subprocess.Popen(["konsole", "--hold", "-e", *argv])
             self.write_output("Opened a terminal for: " + " ".join(argv))
         except OSError as exc:
             self.write_output(f"Could not open terminal: {exc}")
