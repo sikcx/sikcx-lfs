@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Development version label
+        description: Development version label (for example 0.1.0-dev)
         required: true
         default: 0.1.0-dev
         type: string
@@ -12,9 +12,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: comatozze-development-iso-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-iso:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     container:
       image: archlinux:latest
     steps:
@@ -23,11 +28,20 @@ jobs:
           pacman -Syu --noconfirm --needed archiso base-devel git sudo python rsync nodejs
           pacman -Scc --noconfirm
       - uses: actions/checkout@v4
+      - name: Validate development version
+        env:
+          COMATOZZE_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$COMATOZZE_VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z.+_-]*$ ]]; then
+            echo "Invalid version label." >&2
+            exit 2
+          fi
       - name: Prepare unprivileged builder
         run: |
           useradd --create-home --shell /bin/bash builder
-          printf 'builder ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/comatozze-builder
+          printf 'builder ALL=(root) NOPASSWD: /usr/bin/mkarchiso\n' > /etc/sudoers.d/comatozze-builder
           chmod 0440 /etc/sudoers.d/comatozze-builder
+          visudo --check --file=/etc/sudoers.d/comatozze-builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
       - name: Build development ISO and metadata
         env:
@@ -35,6 +49,15 @@ jobs:
           COMATOZZE_CHANNEL: nightly
         run: |
           su - builder -c "cd '$GITHUB_WORKSPACE' && COMATOZZE_VERSION='$COMATOZZE_VERSION' COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh"
+      - name: Verify generated release metadata
+        run: |
+          shopt -s nullglob
+          manifests=(out/iso/*.manifest.*.json)
+          isos=(out/iso/*.iso)
+          checksums=(out/iso/*.iso.sha256)
+          (( ${#manifests[@]} == 1 && ${#isos[@]} == 1 && ${#checksums[@]} == 1 ))
+          bash scripts/verify-release-manifest.sh "${manifests[0]}" --allow-unsigned
+          sha256sum --check "${checksums[0]}"
       - name: Upload ISO, checksum, and manifest
         uses: actions/upload-artifact@v4
         with:
