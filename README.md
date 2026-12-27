@@ -46,6 +46,8 @@ The canonical user-facing command is `comatozze`; the older `goon-*` command nam
 
 
 
+## Installation prototype
+
 The current prototype uses a two-stage process:
 1. Boot the live ISO and use the experimental Archinstall launcher only in a disposable VM.
 2. After installing and booting into the Arch system, clone this branch and run scripts/install-goon-desktop.sh after reviewing the package list. For example:
@@ -63,8 +65,14 @@ This flow has not been VM-tested. It does not yet configure a custom Comatozze b
 On the existing CachyOS system, connect a separate backup drive and run:
 
 ~~~
+goon-migrate backup /path/to/external-drive
+
+For a separate versioned home-folder backup, you can also configure the Comatozze scheduler:
+
+~~~
 comatozze backup schedule /path/to/external-drive weekly
 comatozze backup run
+~~~
 ~~~
 
 Copy the complete goon-migration-* folder to a second safe location. On the new Comatozze OS system:
