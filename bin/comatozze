@@ -60,6 +60,7 @@ case "$cmd" in
   dest="$(realpath -m -- "$dest")"
   mkdir -p "$(dirname -- "$dest")"
   [[ ! -d "$dest" ]] || die "Output path is a directory."
+  [[ ! -L "$dest" ]] || die "Refusing to overwrite a symbolic link."
   umask 077
   tmp="$(mktemp "${dest}.tmp.XXXXXX")"
   trap 'rm -f "$tmp"' EXIT
@@ -68,10 +69,10 @@ case "$cmd" in
    echo "Generated UTC: $stamp"
    echo "Privacy: excludes journal contents, usernames, home paths, network addresses, MAC addresses, and hardware serial numbers."
    echo
-   "$0" status
-   echo "\nINSTALLED PACKAGE VERSIONS"
+   bash "$0" status
+   printf "\nINSTALLED PACKAGE VERSIONS\n"
    if command -v pacman >/dev/null 2>&1; then pacman -Q 2>/dev/null || true; fi
-   echo "\nBOOT STATUS"
+   printf "\nBOOT STATUS\n"
    if command -v bootctl >/dev/null 2>&1; then bootctl status --no-pager 2>&1 | sed -n '1,35p' || true; else echo "systemd-boot status unavailable"; fi
   } > "$tmp"
   chmod 600 "$tmp"
