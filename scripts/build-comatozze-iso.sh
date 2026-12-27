@@ -7,20 +7,21 @@ PROFILE="$OUT/profile"
 WORK="$OUT/work"
 ISO_DIR="$OUT/iso"
 SKIP_PACKAGE_CHECK=0
+REFRESH_PROFILE=0
 
 usage() {
   cat <<'USAGE'
-Usage: bash scripts/build-comatozze-iso.sh [--skip-package-check]
+Usage: bash scripts/build-comatozze-iso.sh [--skip-package-check] [--refresh-profile]
 
 Prepares and builds the Comatozze OS Archiso image.
 Runs as a normal user; sudo is used only for mkarchiso.
-The build never partitions, formats, or installs to the host.
+The build never partitions, formats, or installs to the host.\n--refresh-profile preserves the old profile as a timestamped backup, then regenerates it.
 USAGE
 }
 
 for arg in "$@"; do
   case "$arg" in
-    --skip-package-check) SKIP_PACKAGE_CHECK=1 ;;
+    --skip-package-check) SKIP_PACKAGE_CHECK=1 ;;\n    --refresh-profile) REFRESH_PROFILE=1 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $arg" >&2; usage >&2; exit 2 ;;
   esac
