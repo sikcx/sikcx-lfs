@@ -11,3 +11,8 @@ grep -q 'comatozze-installer' "$APP"
 grep -q 'comatozze-center' "$APP"
 grep -q 'DEVELOPMENT BUILD' "$APP"
 echo "Comatozze welcome app checks passed."
+
+if grep -q 'hands off to upstream Archinstall' "$APP"; then
+  echo "Welcome hub contains an obsolete installer description." >&2
+  exit 1
+fi

@@ -36,7 +36,7 @@ class Welcome(Gtk.Application):
 
         notice = Gtk.Label(
             label=("DEVELOPMENT BUILD — This is an experimental live system. "
-                   "The installer currently hands off to upstream Archinstall. "
+                   "The graphical installer currently builds a read-only installation blueprint and does not modify disks. "
                    "Use a disposable virtual machine and virtual disk for installation tests."),
             xalign=0, wrap=True
         )
