@@ -21,6 +21,7 @@ This is a QEMU runtime smoke test, not proof that the desktop or installer works
 EOF
 }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+if (($# == 1)) && [[ "$1" == "-h" || "$1" == "--help" ]]; then usage; exit 0; fi
 (($# >= 1)) || { usage >&2; exit 2; }
 ISO=$1; shift
 OUT=""
