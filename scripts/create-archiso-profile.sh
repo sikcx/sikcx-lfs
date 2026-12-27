@@ -26,7 +26,16 @@ install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" "$PROFILE/airootfs/usr/l
 install -m 0644 "$ROOT/customize/comatozze.css" "$PROFILE/airootfs/usr/share/gtk-4.0/comatozze.css"
 install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/comatozze/configure-cachyos-repos.sh"
 DESTDIR="$PROFILE/airootfs" bash "$ROOT/scripts/install-comatozze-artwork.sh"
-bash "$ROOT/scripts/install-comatozze-identity.sh" "$PROFILE/airootfs"
+install -m 0755 "$ROOT/scripts/install-comatozze-identity.sh" "$PROFILE/airootfs/usr/local/lib/comatozze/install-comatozze-identity.sh"
+# Archiso copies the airootfs overlay before pacman installs the base system.
+# Defer os-release branding until the post-pacstrap customization stage so
+# the filesystem package can install and own /usr/lib/os-release first.
+cat > "$PROFILE/airootfs/root/customize_airootfs.sh" <<'CUSTOMIZE'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+/usr/local/lib/comatozze/install-comatozze-identity.sh /
+CUSTOMIZE
+chmod 0755 "$PROFILE/airootfs/root/customize_airootfs.sh"
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
 cat > "$PROFILE/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
