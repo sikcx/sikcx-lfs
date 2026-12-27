@@ -43,8 +43,22 @@ class ComatozzeCenter(Gtk.Application):
         outer.append(title)
         outer.append(subtitle)
 
-        grid = Gtk.Grid(column_spacing=10, row_spacing=10)
-        actions = [
+        search_label = Gtk.Label(label="Find a tool", xalign=0)
+        search_label.add_css_class("heading")
+        outer.append(search_label)
+        self.search_entry = Gtk.SearchEntry()
+        self.search_entry.set_placeholder_text("Search tools, diagnostics, packages…")
+        self.search_entry.set_hexpand(True)
+        self.search_entry.connect("search-changed", self.filter_actions)
+        outer.append(self.search_entry)
+
+        self.result_count = Gtk.Label(xalign=0)
+        self.result_count.add_css_class("dim-label")
+        outer.append(self.result_count)
+
+        self.grid = Gtk.Grid(column_spacing=10, row_spacing=10)
+        grid = self.grid
+        self.actions = [
             ("System overview", self.show_info),
             ("Hardware Center", lambda *_: self.open_terminal(["comatozze-hardware"])),
             ("Maintenance Center", lambda *_: self.open_terminal(["comatozze-maintenance"])),
@@ -75,11 +89,7 @@ class ComatozzeCenter(Gtk.Application):
             ("Recovery inspection", lambda *_: self.open_terminal(["comatozze", "recovery", "inspect"])),
             ("Create support report", lambda *_: self.open_terminal(["comatozze", "support-bundle"])),
         ]
-        for index, (label, callback) in enumerate(actions):
-            button = Gtk.Button(label=label)
-            button.set_hexpand(True)
-            button.connect("clicked", callback)
-            grid.attach(button, index % 2, index // 2, 1, 1)
+        self.render_actions(self.actions)
         outer.append(grid)
 
         profile_label = Gtk.Label(label="Power profile (reversible)", xalign=0)
@@ -117,6 +127,28 @@ class ComatozzeCenter(Gtk.Application):
         window.set_child(outer)
         window.present()
         self.show_info()
+
+    def render_actions(self, actions):
+        while self.grid.get_first_child() is not None:
+            self.grid.remove(self.grid.get_first_child())
+        for index, (label, callback) in enumerate(actions):
+            button = Gtk.Button(label=label)
+            button.set_hexpand(True)
+            button.connect("clicked", callback)
+            self.grid.attach(button, index % 2, index // 2, 1, 1)
+        count = len(actions)
+        self.result_count.set_text(
+            f"{count} tool{'s' if count != 1 else ''} available"
+            if count else "No matching tools. Try a different search."
+        )
+
+    def filter_actions(self, entry):
+        query = entry.get_text().strip().casefold()
+        matches = [
+            action for action in self.actions
+            if query in action[0].casefold()
+        ] if query else self.actions
+        self.render_actions(matches)
 
     def write_output(self, text):
         if self.output is not None:
