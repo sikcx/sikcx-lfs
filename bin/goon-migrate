@@ -46,13 +46,13 @@ backup_system() {
   home_real="$(realpath -e -- "$HOME")"
   [[ "$destination" != "$home_real" && "$destination" != "$home_real/"* ]] || die "Choose a destination outside your home directory, ideally a separate external drive."
   [[ -w "$destination" ]] || die "Destination is not writable."
-  local stamp backup_dir tmp item
+  local stamp backup_dir item
   stamp="$(date +%Y%m%d-%H%M%S)"
   backup_dir="$destination/goon-migration-$stamp"
   [[ ! -e "$backup_dir" ]] || die "Backup already exists: $backup_dir"
   mkdir -m 0700 -- "$backup_dir"
   tmp="$(mktemp -d)"
-  trap 'rm -rf -- "$tmp"' RETURN
+  trap 'rm -rf -- "$tmp"' EXIT
   find "$HOME" -mindepth 1 -maxdepth 1 ! -name '.*' -printf '%f\0' | sort -z > "$tmp/home-files"
   for item in kdeglobals kwinrc plasmarc plasma-org.kde.plasma.desktop-appletsrc dolphinrc konsolerc kglobalshortcutsrc kscreenlockerrc ksmserverrc spectacle.conf mimeapps.list; do
     if [[ -f "$HOME/.config/$item" ]]; then printf '.config/%s\0' "$item" >> "$tmp/home-files"; fi
@@ -99,6 +99,8 @@ backup_system() {
     find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
   )
   chmod -R go-rwx "$backup_dir"
+  rm -rf -- "$tmp"
+  trap - EXIT
   note "Backup created: $backup_dir"
   note "Archive size: $(du -h "$backup_dir/home-data.tar.gz" | awk '{print $1}')"
   note "Copy the entire backup directory to a second disk before reinstalling."
@@ -150,9 +152,8 @@ restore_packages() {
   [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
   safe_archive "$archive"
   [[ -s "$archive/packages-native.txt" ]] || die "No native package list in backup."
-  local available_file
   available_file="$(mktemp)"
-  trap 'rm -f -- "$available_file"' RETURN
+  trap 'rm -f -- "$available_file"' EXIT
   while IFS= read -r package; do
     [[ "$package" =~ ^[a-zA-Z0-9@._+-]+$ ]] || continue
     if pacman -Si "$package" >/dev/null 2>&1; then printf '%s\n' "$package" >> "$available_file"; fi
@@ -166,6 +167,8 @@ restore_packages() {
   [[ "$answer" == "INSTALL NATIVE PACKAGES" ]] || die "Package installation cancelled."
   command -v sudo >/dev/null || die "sudo is required."
   xargs -r sudo pacman -S --needed -- < "$available_file"
+  rm -f -- "$available_file"
+  trap - EXIT
 }
 main() {
   [[ $# -ge 1 ]] || { echo "Use: goon-migrate help"; exit 0; }
