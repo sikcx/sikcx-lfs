@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+D="$(cd -- "$(dirname -- "$0")" && pwd)"
+die(){ echo "Comatozze: $*" >&2; exit 1; }
+need(){ command -v "$1" >/dev/null 2>&1 || die "Missing command: $1"; }
+usage(){ cat <<'EOF'
+Comatozze OS system toolkit
+  comatozze info
+  comatozze doctor
+  comatozze update [--check|--apply]
+  comatozze kernels
+  comatozze backup schedule DESTINATION [daily|weekly]
+  comatozze backup run|unschedule
+  comatozze recovery inspect
+EOF
+}
+cmd="\${1:-help}"; [[ $# -eq 0 ]] || shift
+case "$cmd" in
+ help|-h|--help) usage ;;
+ info)
+  echo "Comatozze OS"; [[ -r /etc/os-release ]] && . /etc/os-release && echo "OS: \${PRETTY_NAME:-unknown}"
+  echo "Kernel: $(uname -r)"; echo "Architecture: $(uname -m)"
+  command -v free >/dev/null && free -h || true ;;
+ doctor)
+  [[ -x "$D/comatozze-doctor" ]] || die "Comatozze Doctor is not installed."
+  exec "$D/comatozze-doctor" ;;
+ update)
+  need pacman; need sudo; mode="\${1:---check}"
+  [[ $# -le 1 ]] || die "Usage: comatozze update [--check|--apply]"
+  case "$mode" in
+   --check) echo "Comatozze update preview (no changes):"; pacman -Sy; pacman -Qu || true ;;
+   --apply) read -r -p "Type COMATOZZE-UPDATE to run a full system upgrade: " answer
+    [[ "$answer" == COMATOZZE-UPDATE ]] || die "Cancelled."
+    sudo pacman -Syu ;;
+   *) die "Usage: comatozze update [--check|--apply]" ;;
+  esac ;;
+ kernels)
+  [[ $# -eq 0 ]] || die "Usage: comatozze kernels"; need pacman
+  echo "Installed kernel packages:"; pacman -Q | awk 'tolower($1) ~ /^(linux|cachyos|zen|hardened)/'
+  echo "Running kernel: $(uname -r)"
+  command -v bootctl >/dev/null && bootctl status --no-pager 2>&1 | sed -n '1,20p' || true
+  echo "Inspection only: Comatozze will not remove kernels or alter boot entries." ;;
+ backup)
+  sub="\${1:-help}"; [[ $# -eq 0 ]] || shift
+  cfg="\${XDG_CONFIG_HOME:-$HOME/.config}/comatozze/backup-target"
+  units="\${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  case "$sub" in
+   schedule)
+    [[ $# -ge 1 && $# -le 2 ]] || die "Usage: comatozze backup schedule DESTINATION [daily|weekly]"
+    need rsync; need systemctl; dest="$(realpath -m -- "$1")"; cadence="\${2:-daily}"
+    [[ "$cadence" == daily || "$cadence" == weekly ]] || die "Cadence must be daily or weekly."
+    [[ "$dest" != "$HOME" && "$dest" != "$HOME/"* ]] || die "Destination must be outside home."
+    mkdir -p "$(dirname "$cfg")" "$units" "$dest"; [[ -w "$dest" ]] || die "Destination is not writable."
+    printf '%s\n' "$dest" > "$cfg"
+    cat > "$units/comatozze-backup.service" <<'UNIT'
+[Unit]
+Description=Comatozze OS versioned home backup
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/comatozze backup run
+UNIT
+    cat > "$units/comatozze-backup.timer" <<UNIT
+[Unit]
+Description=Comatozze OS scheduled backup
+[Timer]
+OnCalendar=$cadence
+Persistent=true
+RandomizedDelaySec=20m
+[Install]
+WantedBy=timers.target
+UNIT
+    systemctl --user daemon-reload; systemctl --user enable --now comatozze-backup.timer
+    echo "Comatozze $cadence backups scheduled to $dest" ;;
+   run)
+    need rsync; [[ -r "$cfg" ]] || die "No target configured; run comatozze backup schedule first."
+    dest="$(<"$cfg")"; [[ -d "$dest" && -w "$dest" ]] || die "Backup destination unavailable."
+    [[ "$dest" != "$HOME" && "$dest" != "$HOME/"* ]] || die "Refusing destination inside home."
+    stamp="$(date -u +%Y%m%dT%H%M%SZ)"; root="$dest/comatozze-home-backups"; mkdir -p "$root"
+    target="$root/$stamp"; [[ ! -e "$target" ]] || die "Snapshot already exists."
+    args=(-a --exclude=.cache/ --exclude=.ssh/ --exclude=.gnupg/ --exclude=.pki/ --exclude=.local/share/keyrings/ --exclude='*/Cache/' --exclude='*/cache/')
+    if [[ -L "$root/latest" && -d "$root/latest" ]]; then args+=(--link-dest="$(readlink -f "$root/latest")"); fi
+    mkdir "$target"; rsync "\${args[@]}" "$HOME/" "$target/"
+    ln -s "$stamp" "$root/latest.new"; mv -Tf "$root/latest.new" "$root/latest"
+    echo "Comatozze backup complete: $target" ;;
+   unschedule)
+    need systemctl; systemctl --user disable --now comatozze-backup.timer 2>/dev/null || true
+    rm -f "$units/comatozze-backup.timer" "$units/comatozze-backup.service"
+    systemctl --user daemon-reload; echo "Schedule disabled; existing snapshots kept." ;;
+   *) die "Usage: comatozze backup schedule DESTINATION [daily|weekly] | run | unschedule" ;;
+  esac ;;
+ recovery)
+  [[ "\${1:-}" == inspect && $# -eq 1 ]] || die "Usage: comatozze recovery inspect"
+  echo "Comatozze recovery inspection (read-only)"
+  findmnt -no SOURCE,FSTYPE,OPTIONS / 2>/dev/null || true
+  if command -v snapper >/dev/null; then snapper list-configs 2>&1 || true; snapper list 2>&1 | tail -n 18 || true; fi
+  echo "Recent package transactions:"; tail -n 25 /var/log/pacman.log 2>/dev/null || true
+  echo "Recent boot errors:"; command -v journalctl >/dev/null && journalctl -b -p err --no-pager -n 20 2>&1 || true
+  echo "Inspection only: no rollback, repair, or boot changes performed." ;;
+ *) usage; die "Unknown command: $cmd" ;;
+esac
