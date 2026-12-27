@@ -48,6 +48,7 @@ class ComatozzeCenter(Gtk.Application):
             ("System overview", self.show_info),
             ("Hardware Center", lambda *_: self.open_terminal(["comatozze-hardware"])),
             ("Maintenance Center", lambda *_: self.open_terminal(["comatozze-maintenance"])),
+            ("First Boot Assistant", lambda *_: self.open_terminal(["comatozze-first-boot"])),
             ("Live system status", self.show_status),
             ("Diagnostics", self.show_diagnostics),
             ("Native packages", lambda *_: self.open_terminal(["comatozze-pkg"])),
