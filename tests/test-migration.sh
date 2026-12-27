@@ -49,4 +49,14 @@ fi
 HOME="$TMP/target-home" bash "$ROOT/bin/goon-migrate" packages "$BACKUP" > "$TMP/packages.txt"
 grep -q 'firefox' "$TMP/packages.txt"
 ! grep -q 'paru' "$TMP/packages.txt"
+printf "org.mozilla.firefox\\norg.kde.Platform\\n" > "$BACKUP/flatpak-apps.txt"
+(cd "$BACKUP" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+cat > "$TMP/bin/flatpak" <<'SH'
+#!/usr/bin/env bash
+[[ "$1" == "remotes" ]] && { printf "flathub\\n"; exit 0; }
+exit 2
+SH
+chmod +x "$TMP/bin/flatpak"
+HOME="$TMP/target-home" bash "$ROOT/bin/goon-migrate" flatpaks "$BACKUP" > "$TMP/flatpaks.txt"
+grep -q "org.mozilla.firefox" "$TMP/flatpaks.txt"
 echo "Goon OS migration backup/restore tests passed."
