@@ -30,6 +30,7 @@ Review out/profile before building. Boot-test the ISO in a disposable VM.
 - goon-detect-cpu-tier: reports generic, x86-64-v3, or x86-64-v4 CPU capability.
 - goon-cachyos enable|disable: opt-in configuration of matching CachyOS optimized repositories after the official keyring and mirrorlists have been installed and reviewed.
 - goon-install: explicit-confirmation launcher for the upstream Archinstall TUI. It is not yet a Goon-specific graphical installer.
+- goon-migrate: backs up user files, selected KDE preferences, native/AUR package inventories, Flatpak IDs, enabled services and hardware summaries; verifies checksums; stages restores; and previews native package reinstalls.
 - scripts/install-goon-desktop.sh: post-install package setup after an Archinstall-created Arch system.
 
 ## Installation prototype
@@ -39,6 +40,26 @@ The current prototype uses a two-stage process:
 2. After installing and booting into the Arch system, clone this branch and run scripts/install-goon-desktop.sh after reviewing the package list. For example:\n\n~~~\ngit clone --branch cachyos-inspired https://github.com/sikcx/sikcx-lfs.git goon-os\ncd goon-os\nbash scripts/install-goon-desktop.sh\n~~~
 
 This flow has not been VM-tested. It does not yet configure a custom Goon bootloader layout or provide a graphical disk installer.
+
+## CachyOS migration and backup
+
+On the existing CachyOS system, connect a separate backup drive and run:
+
+~~~
+goon-migrate backup /path/to/external-drive
+~~~
+
+Copy the complete goon-migration-* folder to a second safe location. On the new Goon OS system:
+
+~~~
+goon-migrate inspect /path/to/goon-migration-DATE
+goon-migrate restore /path/to/goon-migration-DATE
+goon-migrate packages /path/to/goon-migration-DATE
+~~~
+
+Restore extracts to ~/.local/share/goon-migration first. After inspecting staged files, optional --merge copies files that do not already exist. Native package installation requires a separate --apply and typed confirmation. Foreign/AUR packages are only listed for manual review.
+
+The backup intentionally excludes browser profiles, credentials, SSH keys, hidden app profiles, /etc, bootloader configuration, kernel modules, package databases and raw disk images. It is a selective migration backup, not a complete system image. Recreate hardware-specific settings on the new install rather than copying CachyOS boot and driver configuration.
 
 ## Package manager boundaries
 
