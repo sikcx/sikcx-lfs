@@ -21,6 +21,8 @@ jobs:
           bash -n scripts/audit-archiso-profile.sh
           bash -n scripts/verify-iso.sh
           bash -n scripts/create-release-manifest.sh
+          bash -n scripts/verify-release-manifest.sh
+          bash -n tests/test-comatozze-release-manifest.sh
           bash -n scripts/configure-cachyos-repos.sh
           bash -n scripts/install-comatozze-artwork.sh
           bash -n scripts/configure-comatozze-plymouth-profile.sh
@@ -46,6 +48,8 @@ jobs:
           bash -n tests/test-cachyos-configurator.sh
       - name: Validate Archiso package profile
         run: bash scripts/validate-arch-profile.sh
+      - name: Test signed release metadata format and artifact integrity
+        run: bash tests/test-comatozze-release-manifest.sh
       - name: Test ISO build driver help
         run: bash scripts/build-comatozze-iso.sh --help
       - name: Test profile helper scripts
