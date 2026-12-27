@@ -22,7 +22,7 @@ mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES")
 sudo pacman -Syu --needed "${packages[@]}"
 
 sudo install -d /usr/share/gtk-4.0 /usr/local/bin /usr/local/lib/comatozze /usr/share/applications
-for tool in comatozze-pkg comatozze-deb comatozzectl comatozze-doctor comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze; do
+for tool in comatozze-pkg comatozze-deb comatozzectl comatozze-doctor comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze; do
   sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
 done
 sudo ln -sfn comatozze-detect-cpu-tier /usr/local/bin/comatozze-cpu-tier
@@ -84,4 +84,15 @@ Exec=comatozze-installer
 Icon=system-software-install
 Terminal=false
 Categories=System;
+DESKTOP
+
+sudo tee /usr/share/applications/comatozze-maintenance.desktop >/dev/null <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Comatozze Maintenance Center
+Comment=Read-only storage, package database, service and memory checks
+Exec=comatozze-maintenance
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
 DESKTOP
