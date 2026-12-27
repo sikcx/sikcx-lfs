@@ -12,10 +12,13 @@ jobs:
       - name: Check shell syntax
         run: |
           bash -n scripts/*.sh
+          bash -n tests/test-comatozze-hardware.sh
           bash -n tests/test-comatozze-identity.sh
           bash -n tests/test-comatozze-status.sh
           bash -n bin/*
           bash -n tests/*.sh
+      - name: Test Comatozze Hardware Center
+        run: bash tests/test-comatozze-hardware.sh
       - name: Test Comatozze OS live identity staging
         run: bash tests/test-comatozze-identity.sh
       - name: Test Comatozze OS status and support reports
