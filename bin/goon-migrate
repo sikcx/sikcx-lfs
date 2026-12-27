@@ -48,9 +48,8 @@ backup_system() {
   [[ -w "$destination" ]] || die "Destination is not writable."
   local stamp backup_dir item
   stamp="$(date +%Y%m%d-%H%M%S)"
-  backup_dir="$destination/goon-migration-$stamp"
-  [[ ! -e "$backup_dir" ]] || die "Backup already exists: $backup_dir"
-  mkdir -m 0700 -- "$backup_dir"
+  backup_dir="$(mktemp -d "$destination/goon-migration-$stamp-XXXXXX")"
+  chmod 0700 "$backup_dir"
   tmp="$(mktemp -d)"
   trap 'rm -rf -- "$tmp"' EXIT
   find "$HOME" -mindepth 1 -maxdepth 1 ! -name '.*' -printf '%f\0' | sort -z > "$tmp/home-files"
@@ -84,7 +83,7 @@ backup_system() {
   if command -v findmnt >/dev/null 2>&1; then findmnt -rn -o TARGET,SOURCE,FSTYPE,OPTIONS > "$backup_dir/mounts.txt" 2>/dev/null || :; fi
   cp /etc/os-release "$backup_dir/source-os-release" 2>/dev/null || :
   {
-    printf 'Goon OS migration backup format: 1.0.0\n'
+    printf 'Goon OS migration backup format: 1.1.0\n'
     printf 'Created: %s\n' "$(date --iso-8601=seconds)"
     printf 'Hostname: %s\n' "$(hostname)"
     printf 'Source home: %s\n' "$HOME"
