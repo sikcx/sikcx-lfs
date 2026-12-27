@@ -171,6 +171,29 @@ restore_packages() {
   rm -f -- "$available_file"
   trap - EXIT
 }
+restore_flatpaks() {
+  [[ $# -ge 1 && $# -le 2 ]] || die "Usage: goon-migrate flatpaks BACKUP_DIRECTORY [--apply]"
+  local archive="$1" mode="${2:-}" app
+  [[ -z "$mode" || "$mode" == "--apply" ]] || die "Unknown Flatpak option: $mode"
+  [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
+  safe_archive "$archive"
+  [[ -s "$archive/flatpak-apps.txt" ]] || die "No saved Flatpak app list in backup."
+  command -v flatpak >/dev/null || die "flatpak is required."
+  printf '\\nSaved Flatpak applications:\\n'
+  while IFS= read -r app; do
+    [[ "$app" =~ ^[A-Za-z0-9._-]+$ ]] || continue
+    printf '  %s\\n' "$app"
+  done < "$archive/flatpak-apps.txt"
+  [[ "$mode" == "--apply" ]] || { note "Preview only. Add --apply to install from the flathub remote."; return 0; }
+  flatpak remotes --user | grep -qx 'flathub' || die "The user-level flathub remote is not configured. Add it yourself, then retry."
+  read -r -p 'Type INSTALL FLATPAK APPS to continue: ' answer
+  [[ "$answer" == "INSTALL FLATPAK APPS" ]] || die "Flatpak installation cancelled."
+  while IFS= read -r app; do
+    [[ "$app" =~ ^[A-Za-z0-9._-]+$ ]] || continue
+    flatpak install --user --noninteractive flathub "$app"
+  done < "$archive/flatpak-apps.txt"
+  note "Saved Flatpak applications installed for this user."
+}
 main() {
   [[ $# -ge 1 ]] || { echo "Use: goon-migrate help"; exit 0; }
   local command="$1"
