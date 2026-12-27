@@ -8,10 +8,10 @@ command -v sudo >/dev/null 2>&1 || die "sudo is required."
 command -v pacman >/dev/null 2>&1 || die "This script requires an Arch-based system with pacman."
 [[ -r "$PACKAGES" ]] || die "Package profile missing: $PACKAGES"
 cat <<'EOF'
-Goon OS post-install setup
+Comatozze OS post-install setup
 
-This installs the Goon OS desktop package profile onto the current Arch system,
-then installs the Goon OS command-line and GTK control-center utilities.
+This installs the Comatozze OS desktop package profile onto the current Arch system,
+then installs the Comatozze OS command-line and GTK control-center utilities.
 It does not partition disks, change bootloader configuration, or enable
 CachyOS repositories. Review the package list before continuing.
 EOF
@@ -21,16 +21,16 @@ mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES")
 (("${#packages[@]}" > 0)) || die "Package list is empty."
 sudo pacman -Syu --needed "${packages[@]}"
 
-sudo install -d /usr/local/bin /usr/local/lib/goon-os /usr/share/applications
+sudo install -d /usr/share/gtk-4.0 /usr/local/bin /usr/local/lib/goon-os /usr/share/applications
 for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center goon-install goon-migrate; do
   sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
 done
-sudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/goon-os/configure-cachyos-repos.sh
+sudo install -m 0644 "$ROOT/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css\nsudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/goon-os/configure-cachyos-repos.sh
 
 sudo tee /usr/share/applications/goon-control-center.desktop >/dev/null <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Goon OS Control Center
+Name=Comatozze OS Control Center
 Comment=System information, diagnostics, package tools and performance profiles
 Exec=goon-center
 Icon=preferences-system
@@ -40,7 +40,7 @@ DESKTOP
 sudo tee /usr/share/applications/goon-packages.desktop >/dev/null <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Goon OS Package Manager
+Name=Comatozze OS Package Manager
 Comment=Manage native packages and review community build recipes
 Exec=konsole -e goon-pkg
 Icon=system-software-install
@@ -52,5 +52,5 @@ for service in NetworkManager.service sddm.service bluetooth.service cups.servic
     sudo systemctl enable "$service" || printf 'WARNING: could not enable %s\n' "$service" >&2
   fi
 done
-printf '\nGoon OS desktop packages and utilities are installed.\n'
+printf '\nComatozze OS desktop packages and utilities are installed.\n'
 printf 'Reboot when ready. Review the kernel boot entries and keep a recovery option.\n'
