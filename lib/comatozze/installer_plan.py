@@ -74,13 +74,21 @@ def _mounted_paths(device: dict[str, Any]) -> list[str]:
     return sorted(set(mounts))
 
 
-def _flag_enabled(value: Any) -> bool:
-    """Normalize lsblk boolean representations conservatively."""
-    if value is True or (isinstance(value, int) and not isinstance(value, bool) and value == 1):
+def _flag_state(value: Any) -> bool | None:
+    """Parse lsblk boolean fields; None means the input is malformed/unknown."""
+    if value is True:
         return True
+    if value is False:
+        return False
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value == 1 if value in (0, 1) else None
     if isinstance(value, str):
-        return value.strip().lower() in {"1", "true", "yes", "on"}
-    return False
+        normalized = value.strip().lower()
+        if normalized in {"1", "true", "yes", "on"}:
+            return True
+        if normalized in {"0", "false", "no", "off"}:
+            return False
+    return None
 
 
 def _device_path(device: dict[str, Any]) -> str:
@@ -147,9 +155,15 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
             reasons.append("device has no canonical /dev path")
         if path and path_counts[path] > 1:
             reasons.append("duplicate device path in lsblk inventory")
-        if _flag_enabled(disk.get("rm")):
+        removable = _flag_state(disk.get("rm"))
+        read_only = _flag_state(disk.get("ro"))
+        if removable is None:
+            reasons.append("removable-media status is missing or malformed")
+        elif removable:
             reasons.append("removable media is excluded by default")
-        if _flag_enabled(disk.get("ro")):
+        if read_only is None:
+            reasons.append("read-only status is missing or malformed")
+        elif read_only:
             reasons.append("device is read-only")
         if mounts:
             reasons.append("device or a child partition is mounted")
