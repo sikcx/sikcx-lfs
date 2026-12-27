@@ -30,7 +30,7 @@ Review out/profile before building. Boot-test the ISO in a disposable VM.
 - goon-detect-cpu-tier: reports generic, x86-64-v3, or x86-64-v4 CPU capability.
 - goon-cachyos enable|disable: opt-in configuration of matching CachyOS optimized repositories after the official keyring and mirrorlists have been installed and reviewed.
 - goon-install: explicit-confirmation launcher for the upstream Archinstall TUI. It is not yet a Goon-specific graphical installer.
-- goon-migrate: backs up user files, selected KDE/GTK preferences, user scripts, fonts, icons, themes, wallpapers, desktop launchers, native/AUR package inventories, Flatpak IDs, enabled services and hardware summaries; verifies checksums; stages restores; and previews native package reinstalls.
+- goon-migrate: backs up user files, selected KDE/GTK preferences, user scripts, fonts, icons, themes, wallpapers, desktop launchers, native/AUR package inventories, cached foreign-package archives and available yay/paru build recipes, Flatpak IDs, enabled services and hardware summaries; verifies checksums; stages restores; and previews native package reinstalls.
 - scripts/install-goon-desktop.sh: post-install package setup after an Archinstall-created Arch system.
 
 ## Installation prototype
@@ -57,7 +57,7 @@ goon-migrate restore /path/to/goon-migration-DATE
 goon-migrate packages /path/to/goon-migration-DATE
 ~~~
 
-Restore extracts to ~/.local/share/goon-migration first. After inspecting staged files, optional --merge copies files that do not already exist. Native package installation requires a separate --apply and typed confirmation. Foreign/AUR packages are only listed for manual review.
+Restore extracts to ~/.local/share/goon-migration first. After inspecting staged files, optional --merge copies files that do not already exist. Native package installation requires a separate --apply and typed confirmation. Foreign/AUR packages include saved version metadata, any matching pacman-cache package archives, and available PKGBUILD/.SRCINFO/install/patch files from yay or paru caches. Preview them with `goon-migrate foreign /path/to/goon-migration-DATE`; cached archives can be installed only with `--apply-archives` and typed confirmation. Build recipes are never executed automatically and must be inspected as untrusted code.
 
 The backup intentionally excludes browser profiles, credentials, SSH keys, hidden app profiles, /etc, bootloader configuration, kernel modules, package databases and raw disk images. It is a selective migration backup, not a complete system image. Recreate hardware-specific settings on the new install rather than copying CachyOS boot and driver configuration.
 
