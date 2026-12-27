@@ -41,8 +41,9 @@ jobs:
           bash -n bin/comatozzectl
           bash -n bin/comatozze-cachyos
           bash -n bin/comatozze-install
-          python -m py_compile bin/comatozze-installer
+          python -m py_compile bin/comatozze-installer bin/comatozze-welcome
           bash -n tests/test-comatozze-installer.sh
+          bash -n tests/test-comatozze-welcome.sh
           bash -n bin/comatozze-migrate
           bash -n tests/test-migration.sh
           bash -n scripts/install-comatozze-desktop.sh
@@ -62,6 +63,8 @@ jobs:
         run: bash scripts/build-comatozze-iso.sh --help
       - name: Test profile helper scripts
         run: bash tests/test-arch-profile-tools.sh
+      - name: Test Comatozze welcome hub
+        run: bash tests/test-comatozze-welcome.sh
       - name: Test Comatozze graphical installer preflight
         run: bash tests/test-comatozze-installer.sh
       - name: Test Comatozze OS live identity staging
