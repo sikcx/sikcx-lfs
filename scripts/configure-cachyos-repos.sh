@@ -40,7 +40,10 @@ case "$cmd" in
     esac
     pacman -Q cachyos-keyring >/dev/null 2>&1 || die "cachyos-keyring is not installed. Follow official CachyOS keyring instructions first."
     [[ -r "$mirror" ]] || die "Required mirrorlist is missing: $mirror"
-    pacman-key --list-keys "$KEY" >/dev/null 2>&1 || die "CachyOS signing key $KEY is missing from pacman-key."
+    key_listing="$(pacman-key --list-keys "$KEY" 2>/dev/null || true)"
+    [[ -n "$key_listing" ]] || die "CachyOS signing key $KEY is missing from pacman-key."
+    echo "CachyOS signing key details (compare this fingerprint with official documentation):"
+    pacman-key --finger "$KEY"
     grep -qE '^[[:space:]]*\[core\][[:space:]]*$' "$CONF" || die "Could not find [core] in pacman.conf; refusing to guess insertion point."
     tmp="$(mktemp)"
     trap 'rm -f "$tmp"' EXIT
