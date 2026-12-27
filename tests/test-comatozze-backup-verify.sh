@@ -55,4 +55,36 @@ fi
 grep -q 'comatozze-migration-good.*VERIFIED' <<<"$catalog_output"
 grep -q 'comatozze-migration-damaged.*NEEDS REVIEW' <<<"$catalog_output"
 grep -q 'Catalog is read-only' <<<"$catalog_output"
+
+# Symlinked mandatory payloads must not be accepted.
+mv "$backup/manifest.txt" "$backup/manifest-real.txt"
+ln -s "$backup/manifest-real.txt" "$backup/manifest.txt"
+if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
+  echo 'Symlinked manifest unexpectedly passed verification' >&2
+  exit 1
+fi
+rm "$backup/manifest.txt"
+mv "$backup/manifest-real.txt" "$backup/manifest.txt"
+(cd "$backup" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+
+# Duplicate checksum entries are rejected.
+cp "$backup/SHA256SUMS" "$tmp/checksums.original"
+cat "$backup/SHA256SUMS" >> "$backup/SHA256SUMS"
+if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
+  echo 'Duplicate checksum entries unexpectedly passed verification' >&2
+  exit 1
+fi
+mv "$tmp/checksums.original" "$backup/SHA256SUMS"
+
+# A symlink in a tar archive cannot escape the extraction root.
+mkdir -p "$tmp/unsafe/home"
+ln -s ../../outside "$tmp/unsafe/home/escape"
+tar -czf "$tmp/unsafe.tar.gz" -C "$tmp/unsafe" .
+cp "$tmp/unsafe.tar.gz" "$backup/home-data.tar.gz"
+(cd "$backup" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+if "$ROOT/bin/comatozze-migrate" verify "$backup" >/dev/null 2>&1; then
+  echo 'Archive with escaping symlink unexpectedly passed verification' >&2
+  exit 1
+fi
+
 echo 'Comatozze backup verification and catalog tests passed.'
