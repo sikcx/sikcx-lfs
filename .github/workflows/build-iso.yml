@@ -26,7 +26,7 @@ jobs:
       - name: Prepare unprivileged builder
         run: |
           useradd --create-home --shell /bin/bash builder
-          printf 'builder ALL=(ALL) NOPASSWD: /usr/bin/mkarchiso\n' > /etc/sudoers.d/comatozze-builder
+          printf 'builder ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/comatozze-builder
           chmod 0440 /etc/sudoers.d/comatozze-builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
       - name: Build development ISO and metadata
