@@ -1,12 +1,12 @@
 # CachyOS technology integration plan
 
-Goon OS is an independent Arch-based project. “CachyOS-inspired” describes its performance direction; it does not imply affiliation.
+Comatozze OS is an independent Arch-based project. “CachyOS-inspired” describes its performance direction; it does not imply affiliation.
 
 ## Current implementation
 
 - A CPU feature detector reports generic x86-64, x86-64-v3, or x86-64-v4.
 - An opt-in configurator can add the matching CachyOS v3/v4 repository stanzas after checking that the CachyOS keyring and relevant mirrorlist are already installed.
-- The configurator backs up /etc/pacman.conf, inserts a Goon-managed include, and has a disable path.
+- The configurator backs up /etc/pacman.conf, inserts a Comatozze-managed include, and has a disable path.
 - It does not import keys, download package files, replace pacman, refresh databases, migrate packages, or install a CachyOS kernel.
 - Generic CPUs remain on the generic Arch repositories.
 
@@ -21,16 +21,16 @@ Do not use the repository configurator until the official CachyOS keyring and ma
 Then inspect the detected CPU tier:
 
 ~~~
-goon-detect-cpu-tier
+comatozze-detect-cpu-tier
 ~~~
 
 Only x86-64-v3 and x86-64-v4 tiers are eligible for the corresponding optimized repositories. The generic tier must remain on generic Arch packages.
 
-Enable or disable the Goon-managed repository include explicitly:
+Enable or disable the Comatozze-managed repository include explicitly:
 
 ~~~
-goon-cachyos enable
-goon-cachyos disable
+comatozze-cachyos enable
+comatozze-cachyos disable
 ~~~
 
 Enabling changes pacman configuration only. It does not automatically replace installed packages. Review the generated configuration and backup before running any system update. Never use an automated mass package-replacement command as part of initial testing.

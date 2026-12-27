@@ -9,7 +9,7 @@ Comatozze OS is an independent Arch-based distribution aiming for a familiar, pe
 - Optional CachyOS optimized repositories selected only after CPU capability checks and explicit trust review.
 - Generic Arch kernel plus Linux LTS fallback; CachyOS kernel variants remain future work.
 - Reversible power profiles rather than opaque tuning bundles.
-- A Goon control-center application for diagnostics, package tools, and power profiles.
+- A Comatozze control-center application for diagnostics, package tools, and power profiles.
 - A safe installer path with explicit disk-selection warnings; graphical installation remains future work.
 - Native pacman/ALPM on the host, an AUR-style helper that reviews recipes before unprivileged builds, and APT/dpkg only inside an isolated rootless Debian container.
 
@@ -18,7 +18,7 @@ Comatozze OS is an independent Arch-based distribution aiming for a familiar, pe
 | Command | Scope |
 |---|---|
 | pacman | Native host packages and the only owner of the host package database |
-| goon-pkg | Native pacman front end and reviewed AUR source builds |
+| comatozze-pkg | Native pacman front end and reviewed AUR source builds |
 | apt / dpkg | Isolated Debian Podman container only; never install into the host root |
 
 The Debian container has its own filesystem and dpkg database. Do not share host system directories or package databases.
@@ -54,13 +54,13 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 ### Phase 3 — Installer and recovery
 - [x] Experimental interactive Archinstall launcher with an explicit confirmation and VM-only warning.
 - [x] Post-install desktop setup script for an Archinstall-created Arch system.
-- [ ] Replace the upstream TUI handoff with a fully configured Goon graphical installer.
+- [ ] Replace the upstream TUI handoff with a fully configured Comatozze graphical installer.
 - [ ] Add filesystem, encryption, bootloader, and recovery choices with preflight validation.
 - [ ] Offer Btrfs snapshots and rollback only after testing the complete recovery path.
 
 ### Phase 4 — Comatozze OS tools
 - [x] GTK4 control-center application for system information, diagnostics, power profiles, and terminal launchers.
-- [x] goon-migrate selective CachyOS/Arch backup, checksum verification, staged user-data restore, and native package preview/reinstall, opt-in Flatpak restore, foreign package version metadata, cached package archives, and available yay/paru build-recipe files.
+- [x] comatozze-migrate selective CachyOS/Arch backup, checksum verification, staged user-data restore, and native package preview/reinstall, opt-in Flatpak restore, foreign package version metadata, cached package archives, and available yay/paru build-recipe files.
 - [x] Native pacman helper and AUR source-build review flow.
 - [x] Flatpak application inventory and opt-in per-user restore from a configured Flathub remote.\n- [ ] Add AppImage management and kernel/mirror/snapshot controls.
 - [ ] Add final theme, wallpapers, accessibility review, and first-boot setup.
@@ -68,7 +68,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 ### Phase 5 — Dual package ecosystem
 - [x] AUR-compatible source-build workflow with PKGBUILD and install-script review before makepkg.
 - [x] Rootless Podman Debian compatibility environment with apt/dpkg isolated from the host.
-- [ ] Add Goon-owned signed package repositories and reproducible build infrastructure.
+- [ ] Add Comatozze-owned signed package repositories and reproducible build infrastructure.
 - [ ] Add ownership/conflict reporting and integration tests.
 - [ ] Test package conflicts, interrupted transactions, export, cleanup, and recovery.
 
@@ -76,9 +76,9 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 
 This branch is an experimental prototype. The live profile now contains Comatozze OS utilities, a GTK4 control center, a terminal package helper, a rootless Debian container wrapper, CPU-tier detection, a guarded CachyOS repository configurator, and a Plymouth splash theme wired into the generated initramfs and BIOS/UEFI boot templates. The splash integration is covered by an isolated profile test; the resulting ISO still needs a real build and VM boot test. The optional repository configurator does not import signing keys, replace pacman, or mass-migrate installed packages.
 
-The migration utility backs up visible user folders, a conservative KDE/GTK preference allowlist, user scripts, installed fonts/icons/themes/wallpapers and desktop launchers, package inventories, Flatpak app IDs, enabled services, and hardware/storage summaries. It excludes credentials, browser profiles, hidden app state, /etc, bootloader data, package databases and raw disk images. Restore is staged and never overwrites existing home files; native packages and Flatpaks require explicit confirmation; foreign/AUR packages are captured with installed version metadata, matching cached package archives when present, and selected PKGBUILD/.SRCINFO/install/patch files from yay/paru caches. `goon-migrate foreign BACKUP_DIRECTORY` stages these artifacts for inspection; cached archives can be installed only after an explicit confirmation. Build recipes are never run automatically and must be treated as untrusted code. It has isolated automated tests but has not yet been exercised on a real CachyOS installation.
+The migration utility backs up visible user folders, a conservative KDE/GTK preference allowlist, user scripts, installed fonts/icons/themes/wallpapers and desktop launchers, package inventories, Flatpak app IDs, enabled services, and hardware/storage summaries. It excludes credentials, browser profiles, hidden app state, /etc, bootloader data, package databases and raw disk images. Restore is staged and never overwrites existing home files; native packages and Flatpaks require explicit confirmation; foreign/AUR packages are captured with installed version metadata, matching cached package archives when present, and selected PKGBUILD/.SRCINFO/install/patch files from yay/paru caches. `comatozze-migrate foreign BACKUP_DIRECTORY` stages these artifacts for inspection; cached archives can be installed only after an explicit confirmation. Build recipes are never run automatically and must be treated as untrusted code. It has isolated automated tests but has not yet been exercised on a real CachyOS installation.
 
-The installer path is still a two-stage prototype: the live launcher opens upstream Archinstall, then the user can clone the repository in the installed system and run scripts/install-goon-desktop.sh. This is not yet a Goon-specific graphical installer and the install flow has not been VM-tested.
+The installer path is still a two-stage prototype: the live launcher opens upstream Archinstall, then the user can clone the repository in the installed system and run scripts/install-comatozze-desktop.sh. This is not yet a Comatozze-specific graphical installer and the install flow has not been VM-tested.
 
 No ISO build, package-resolution run, VM boot test, or stable release is claimed yet.
 

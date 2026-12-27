@@ -34,7 +34,7 @@ This is a containerized Debian environment, not direct execution of .deb package
 
 ## Performance controls
 
-goonctl performance reports power profiles and goonctl performance set selects a power-profiles-daemon mode when the daemon is installed and active. This is a reversible power policy, not a CPU overclock or a guarantee of higher performance.
+comatozzectl performance reports power profiles and comatozzectl performance set selects a power-profiles-daemon mode when the daemon is installed and active. This is a reversible power policy, not a CPU overclock or a guarantee of higher performance.
 
 comatozze-cpu-tier reports generic x86-64, x86-64-v3, or x86-64-v4 capability based on Linux CPU flags. The generic package set remains mandatory. The detector does not compile optimized packages or prove that a third-party repository is safe.
 

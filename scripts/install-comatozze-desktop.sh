@@ -22,13 +22,11 @@ mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES")
 sudo pacman -Syu --needed "${packages[@]}"
 
 sudo install -d /usr/share/gtk-4.0 /usr/local/bin /usr/local/lib/comatozze /usr/share/applications
-for tool in goon-pkg goon-deb goonctl goon-doctor goon-detect-cpu-tier goon-cachyos goon-center goon-install goon-migrate comatozze comatozze-doctor; do
+for tool in comatozze-pkg comatozze-deb comatozzectl comatozze-doctor comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze; do
   sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
 done
-for pair in "comatozze-pkg:goon-pkg" "comatozze-deb:goon-deb" "comatozze-center:goon-center" "comatozze-cachyos:goon-cachyos" "comatozze-install:goon-install" "comatozze-migrate:goon-migrate" "comatozze-cpu-tier:goon-detect-cpu-tier"; do
-  name="${pair%%:*}"; target="${pair#*:}"
-  sudo ln -sfn "$target" "/usr/local/bin/$name"
-done
+sudo ln -sfn comatozze-detect-cpu-tier /usr/local/bin/comatozze-cpu-tier
+
 sudo install -m 0644 "$ROOT/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
 sudo install -m 0644 "$ROOT/customize/comatozze-google.desktop" /usr/share/applications/comatozze-google.desktop
 sudo install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" /usr/local/lib/comatozze/configure-cachyos-repos.sh

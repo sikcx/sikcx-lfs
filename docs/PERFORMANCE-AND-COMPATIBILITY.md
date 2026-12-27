@@ -1,6 +1,6 @@
-# Goon OS performance and compatibility policy
+# Comatozze OS performance and compatibility policy
 
-Goon OS aims for the performance-focused experience associated with CachyOS while remaining independently maintained and broadly bootable. Performance claims must be supported by repeatable measurements on named hardware.
+Comatozze OS aims for the performance-focused experience associated with CachyOS while remaining independently maintained and broadly bootable. Performance claims must be supported by repeatable measurements on named hardware.
 
 ## CPU compatibility tiers
 

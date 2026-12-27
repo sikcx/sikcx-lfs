@@ -1,4 +1,4 @@
-# Goon OS toolchain bootstrap
+# Comatozze OS toolchain bootstrap
 
 This repository now contains an executable first-stage cross-toolchain builder for the **x86_64 LFS 13.1-systemd** book.
 

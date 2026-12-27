@@ -49,7 +49,7 @@ backup_system() {
   [[ -w "$destination" ]] || die "Destination is not writable."
   local stamp backup_dir item
   stamp="$(date +%Y%m%d-%H%M%S)"
-  backup_dir="$(mktemp -d "$destination/goon-migration-$stamp-XXXXXX")"
+  backup_dir="$(mktemp -d "$destination/comatozze-migration-$stamp-XXXXXX")"
   chmod 0700 "$backup_dir"
   tmp="$(mktemp -d)"
   trap 'rm -rf -- "$tmp"' EXIT
@@ -70,7 +70,7 @@ backup_system() {
   pacman -Qqen 2>/dev/null | sort -u > "$backup_dir/packages-native.txt"
   pacman -Qqem 2>/dev/null | sort -u > "$backup_dir/packages-foreign-review.txt"
   pacman -Qq 2>/dev/null | sort -u > "$backup_dir/packages-all.txt"
-  local pacman_cache="${GOON_MIGRATE_PACMAN_CACHE:-/var/cache/pacman/pkg}"
+  local pacman_cache="${COMATOZZE_MIGRATE_PACMAN_CACHE:-/var/cache/pacman/pkg}"
   mkdir -p "$tmp/foreign/archives" "$tmp/foreign/build-recipes"
   : > "$backup_dir/foreign-package-info.txt"
   while read -r package version _; do
@@ -153,7 +153,7 @@ stage_restore() {
   [[ -z "$mode" || "$mode" == "--merge" ]] || die "Unknown restore option: $mode"
   [[ $EUID -ne 0 ]] || die "Run as your normal desktop user, not root."
   safe_archive "$archive"
-  local base="$HOME/.local/share/goon-migration"
+  local base="$HOME/.local/share/comatozze-migration"
   mkdir -p -m 0700 "$base"
   local stage
   stage="$(mktemp -d "$base/restore-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
@@ -230,7 +230,7 @@ inspect_foreign() {
   safe_archive "$archive"
   [[ -f "$archive/foreign-artifacts.tar.gz" ]] || die "No foreign package artifact archive found."
   local stage
-  stage="$(mktemp -d "${TMPDIR:-/tmp}/goon-foreign-review-XXXXXX")"
+  stage="$(mktemp -d "${TMPDIR:-/tmp}/comatozze-foreign-review-XXXXXX")"
   chmod 0700 "$stage"
   local member
   while IFS= read -r member; do

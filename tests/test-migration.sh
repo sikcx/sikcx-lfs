@@ -46,13 +46,13 @@ printf 'theme asset\n' > "$TMP/source-home/.local/share/themes/custom/theme.conf
 printf 'wallpaper asset\n' > "$TMP/source-home/.local/share/wallpapers/custom.jpg"
 
 export PATH="$TMP/bin:$PATH"
-HOME="$TMP/source-home" bash "$ROOT/bin/goon-migrate" backup "$TMP/backup"
-HOME="$TMP/source-home" bash "$ROOT/bin/goon-migrate" backup "$TMP/backup"
-[[ "$(find "$TMP/backup" -mindepth 1 -maxdepth 1 -type d -name 'goon-migration-*' | wc -l)" -eq 2 ]]
-BACKUP="$(find "$TMP/backup" -mindepth 1 -maxdepth 1 -type d -name 'goon-migration-*' | sort | head -n1)"
+HOME="$TMP/source-home" bash "$ROOT/bin/comatozze-migrate" backup "$TMP/backup"
+HOME="$TMP/source-home" bash "$ROOT/bin/comatozze-migrate" backup "$TMP/backup"
+[[ "$(find "$TMP/backup" -mindepth 1 -maxdepth 1 -type d -name 'comatozze-migration-*' | wc -l)" -eq 2 ]]
+BACKUP="$(find "$TMP/backup" -mindepth 1 -maxdepth 1 -type d -name 'comatozze-migration-*' | sort | head -n1)"
 [[ -n "$BACKUP" ]]
 
-HOME="$TMP/source-home" bash "$ROOT/bin/goon-migrate" inspect "$BACKUP" > "$TMP/inspect.txt"
+HOME="$TMP/source-home" bash "$ROOT/bin/comatozze-migrate" inspect "$BACKUP" > "$TMP/inspect.txt"
 grep -q 'Checksums: valid' "$TMP/inspect.txt"
 tar -tzf "$BACKUP/home-data.tar.gz" > "$TMP/archive-list.txt"
 grep -q '^home/Documents/notes.txt$' "$TMP/archive-list.txt"
@@ -69,24 +69,24 @@ grep -q '^paru$' "$BACKUP/packages-foreign-review.txt"
 
 mkdir -p "$TMP/target-home/Documents"
 printf 'target version\n' > "$TMP/target-home/Documents/conflict.txt"
-HOME="$TMP/target-home" bash "$ROOT/bin/goon-migrate" restore "$BACKUP" > "$TMP/restore.txt"
-STAGE="$(find "$TMP/target-home/.local/share/goon-migration" -mindepth 1 -maxdepth 1 -type d -name 'restore-*' | head -n1)"
+HOME="$TMP/target-home" bash "$ROOT/bin/comatozze-migrate" restore "$BACKUP" > "$TMP/restore.txt"
+STAGE="$(find "$TMP/target-home/.local/share/comatozze-migration" -mindepth 1 -maxdepth 1 -type d -name 'restore-*' | head -n1)"
 [[ -f "$STAGE/home/Documents/notes.txt" ]]
 [[ ! -f "$TMP/target-home/Documents/notes.txt" ]]
 
 if command -v rsync >/dev/null 2>&1; then
-  printf 'MERGE HOME\n' | HOME="$TMP/target-home" bash "$ROOT/bin/goon-migrate" restore "$BACKUP" --merge > "$TMP/merge.txt"
+  printf 'MERGE HOME\n' | HOME="$TMP/target-home" bash "$ROOT/bin/comatozze-migrate" restore "$BACKUP" --merge > "$TMP/merge.txt"
   [[ -f "$TMP/target-home/Documents/notes.txt" ]]
   grep -q 'target version' "$TMP/target-home/Documents/conflict.txt"
 fi
 
-HOME="$TMP/target-home" bash "$ROOT/bin/goon-migrate" packages "$BACKUP" > "$TMP/packages.txt"
+HOME="$TMP/target-home" bash "$ROOT/bin/comatozze-migrate" packages "$BACKUP" > "$TMP/packages.txt"
 grep -q 'firefox' "$TMP/packages.txt"
 ! grep -q 'paru' "$TMP/packages.txt"
 
 printf 'org.mozilla.firefox\norg.kde.Platform\n' > "$BACKUP/flatpak-apps.txt"
 (cd "$BACKUP" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-HOME="$TMP/target-home" bash "$ROOT/bin/goon-migrate" flatpaks "$BACKUP" > "$TMP/flatpaks.txt"
+HOME="$TMP/target-home" bash "$ROOT/bin/comatozze-migrate" flatpaks "$BACKUP" > "$TMP/flatpaks.txt"
 grep -q 'org.mozilla.firefox' "$TMP/flatpaks.txt"
 
-echo "Goon OS migration backup/restore tests passed."
+echo "Comatozze OS migration backup/restore tests passed."

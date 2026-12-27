@@ -6,7 +6,7 @@ Fill this in as the system takes shape. The project name is Comatozze OS.
 - OS name: Comatozze OS
 - Version: To be decided
 - Hostname: To be decided
-- Short description: Custom Linux From Scratch distribution
+- Short description: Standalone Arch-based Linux distribution
 
 ## Base choices
 - LFS book edition:

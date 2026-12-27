@@ -18,50 +18,50 @@ mkdir -p "$OUT"
 cp -a "$SOURCE_PROFILE" "$PROFILE"
 [[ -f "$PROFILE/profiledef.sh" && -f "$PROFILE/pacman.conf" ]] || { echo "Installed releng profile is missing expected files." >&2; exit 1; }
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
-install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/goon-os" "$PROFILE/airootfs/usr/share/applications"
-for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center goon-install goon-migrate; do
+install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/comatozze" "$PROFILE/airootfs/usr/share/applications"
+for tool in comatozze comatozze-doctor comatozze-pkg comatozze-deb comatozzectl comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate; do
   install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
 done
 install -m 0644 "$ROOT/customize/comatozze.css" "$PROFILE/airootfs/usr/share/gtk-4.0/comatozze.css"
-install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/goon-os/configure-cachyos-repos.sh"
+install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/comatozze/configure-cachyos-repos.sh"
 DESTDIR="$PROFILE/airootfs" bash "$ROOT/scripts/install-comatozze-artwork.sh"
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
-cat > "$PROFILE/airootfs/usr/share/applications/goon-control-center.desktop" <<'DESKTOP'
+cat > "$PROFILE/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Comatozze OS Control Center
 Comment=System information, diagnostics, package tools and performance profiles
-Exec=goon-center
+Exec=comatozze-center
 Icon=preferences-system
 Terminal=false
 Categories=System;Settings;
 DESKTOP
-cat > "$PROFILE/airootfs/usr/share/applications/goon-packages.desktop" <<'DESKTOP'
+cat > "$PROFILE/airootfs/usr/share/applications/comatozze-packages.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Comatozze OS Package Manager
 Comment=Manage native packages and review community build recipes
-Exec=konsole -e goon-pkg
+Exec=konsole -e comatozze-pkg
 Icon=system-software-install
 Terminal=false
 Categories=System;PackageManager;
 DESKTOP
-cat > "$PROFILE/airootfs/usr/share/applications/goon-migration.desktop" <<'DESKTOP'
+cat > "$PROFILE/airootfs/usr/share/applications/comatozze-migration.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Comatozze OS Migration and Backup
 Comment=Back up CachyOS user data and restore it safely
-Exec=konsole --hold -e goon-migrate help
+Exec=konsole --hold -e comatozze-migrate help
 Icon=drive-harddisk
 Terminal=false
 Categories=System;Utility;
 DESKTOP
-cat > "$PROFILE/airootfs/usr/share/applications/goon-installer.desktop" <<'DESKTOP'
+cat > "$PROFILE/airootfs/usr/share/applications/comatozze-installer.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Comatozze OS Experimental Installer
 Comment=Open the interactive Archinstall TUI (virtual-machine testing only)
-Exec=konsole -e goon-install
+Exec=konsole -e comatozze-install
 Icon=system-software-install
 Terminal=false
 Categories=System;

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-CONF="${GOON_PACMAN_CONF:-/etc/pacman.conf}"
-DROPIN="${GOON_PACMAN_DROPIN:-/etc/pacman.d/goon-cachyos-repos.conf}"
-MIRRORLIST_DIR="${GOON_CACHYOS_MIRRORLIST_DIR:-/etc/pacman.d}"
-CPU_DETECTOR="${GOON_CPU_DETECTOR:-/usr/local/bin/goon-detect-cpu-tier}"
+CONF="${COMATOZZE_PACMAN_CONF:-/etc/pacman.conf}"
+DROPIN="${COMATOZZE_PACMAN_DROPIN:-/etc/pacman.d/comatozze-cachyos-repos.conf}"
+MIRRORLIST_DIR="${COMATOZZE_CACHYOS_MIRRORLIST_DIR:-/etc/pacman.d}"
+CPU_DETECTOR="${COMATOZZE_CPU_DETECTOR:-/usr/local/bin/comatozze-detect-cpu-tier}"
 KEY="F3B607488DB35A47"
 INCLUDE_LINE="Include = $DROPIN"
 
@@ -29,14 +29,14 @@ cmd="${1:-help}"
 [[ -r "$CONF" ]] || die "Cannot read $CONF"
 
 backup() {
-  local dest="$CONF.goon-backup.$(date +%Y%m%d%H%M%S).$$"
+  local dest="$CONF.comatozze-backup.$(date +%Y%m%d%H%M%S).$$"
   cp -a -- "$CONF" "$dest"
   printf 'Backup: %s\n' "$dest"
 }
 
 case "$cmd" in
   enable)
-    [[ ! -e "$DROPIN" ]] || die "Goon CachyOS repository drop-in already exists; inspect it before changing anything."
+    [[ ! -e "$DROPIN" ]] || die "Comatozze CachyOS repository drop-in already exists; inspect it before changing anything."
     command -v pacman-key >/dev/null 2>&1 || die "pacman-key is unavailable."
     command -v pacman >/dev/null 2>&1 || die "pacman is unavailable."
     [[ -x "$CPU_DETECTOR" ]] || die "CPU detector is unavailable: $CPU_DETECTOR"
@@ -64,7 +64,7 @@ case "$cmd" in
 
     grep -qE '^[[:space:]]*\[core\][[:space:]]*$' "$CONF" || die "Could not find [core] in pacman.conf; refusing to guess insertion point."
     if grep -qF "$INCLUDE_LINE" "$CONF"; then
-      die "The Goon-managed include already exists in pacman.conf."
+      die "The Comatozze-managed include already exists in pacman.conf."
     fi
     for section in cachyos-v3 cachyos-core-v3 cachyos-extra-v3 cachyos-v4 cachyos-core-v4 cachyos-extra-v4; do
       if grep -qE "^[[:space:]]*\\[$section\\][[:space:]]*$" "$CONF"; then
@@ -76,7 +76,7 @@ case "$cmd" in
     tmp_conf="$(mktemp)"
     trap 'rm -f "$tmp_dropin" "$tmp_conf"' EXIT
     {
-      printf '# Managed by Goon OS. Review /usr/local/lib/goon-os/configure-cachyos-repos.sh\n'
+      printf '# Managed by Comatozze OS. Review /usr/local/lib/comatozze-os/configure-cachyos-repos.sh\n'
       printf '%s\n' "$repos"
     } > "$tmp_dropin"
     awk -v include_line="$INCLUDE_LINE" '
@@ -97,16 +97,16 @@ case "$cmd" in
     echo "Review $CONF and $DROPIN before running a full system update."
     ;;
   disable)
-    [[ -e "$DROPIN" ]] || die "Goon CachyOS repository drop-in is not present."
-    grep -qF "$INCLUDE_LINE" "$CONF" || die "pacman.conf does not reference the Goon-managed drop-in; refusing to guess."
-    grep -q 'Managed by Goon OS' "$DROPIN" || die "Refusing to remove a drop-in not marked as Goon OS managed."
+    [[ -e "$DROPIN" ]] || die "Comatozze CachyOS repository drop-in is not present."
+    grep -qF "$INCLUDE_LINE" "$CONF" || die "pacman.conf does not reference the Comatozze-managed drop-in; refusing to guess."
+    grep -q 'Managed by Comatozze OS' "$DROPIN" || die "Refusing to remove a drop-in not marked as Comatozze OS managed."
     tmp_conf="$(mktemp)"
     trap 'rm -f "$tmp_conf"' EXIT
     awk -v include_line="$INCLUDE_LINE" '$0 != include_line' "$CONF" > "$tmp_conf"
     backup
     install -m 0644 "$tmp_conf" "$CONF"
     rm -f "$DROPIN"
-    echo "Disabled the Goon-managed CachyOS repository include."
+    echo "Disabled the Comatozze-managed CachyOS repository include."
     echo "Installed CachyOS packages are not automatically downgraded or replaced."
     ;;
   *) usage; exit 2 ;;

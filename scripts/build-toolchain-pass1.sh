@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Goon OS / LFS 13.1-systemd Chapter 5: Binutils pass 1 + GCC pass 1.
+# Comatozze OS / LFS 13.1-systemd Chapter 5: Binutils pass 1 + GCC pass 1.
 # All generated files stay under $HOME/lfs; this never writes to /usr or /boot.
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -35,7 +35,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "Missing host command: $1"; }
 
 for cmd in bash make gcc g++ ld awk sed grep tar xz wget md5sum; do need "$cmd"; done
-[[ "$(uname -m)" == x86_64 ]] || die "This first Goon OS build targets x86_64 only."
+[[ "$(uname -m)" == x86_64 ]] || die "This first Comatozze OS build targets x86_64 only."
 [[ "$LFS_VARIANT" == systemd ]] || die "This script is pinned to LFS 13.1-systemd."
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || die "JOBS must be a positive integer."
 
@@ -82,7 +82,7 @@ for spec in "mpfr:mpfr-4.2.2.tar.xz" "gmp:gmp-6.3.0.tar.xz" "mpc:mpc-1.4.1.tar.x
   archive="${spec#*:}"
   version="${archive#"$name"-}"
   version="${version%.tar.*}"
-  marker="$GCC_SRC/$name/.goon-lfs-version-$version"
+  marker="$GCC_SRC/$name/.comatozze-lfs-version-$version"
   if [[ ! -f "$marker" ]]; then
     if [[ -d "$GCC_SRC/$name" && ! -e "$GCC_SRC/$name.host-prerequisite-backup" ]]; then
       mv "$GCC_SRC/$name" "$GCC_SRC/$name.host-prerequisite-backup"

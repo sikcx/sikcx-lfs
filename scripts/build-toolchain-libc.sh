@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Goon OS / LFS 13.1-systemd Chapter 5: Linux headers, Glibc, target Libstdc++.
+# Comatozze OS / LFS 13.1-systemd Chapter 5: Linux headers, Glibc, target Libstdc++.
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC1091
 source "$ROOT/lfs.conf"
@@ -73,11 +73,11 @@ else
 fi
 
 # Apply the exact LFS 13.1 Glibc patches once.
-if [[ ! -f "$GLIBC_SRC/.goon-lfs-13.1-patched" ]]; then
+if [[ ! -f "$GLIBC_SRC/.comatozze-lfs-13.1-patched" ]]; then
   cd "$GLIBC_SRC"
   patch -Np1 -i "$SOURCES/glibc-fhs-1.patch"
   patch -Np1 -i "$SOURCES/glibc-2.44-upstream_fixes-1.patch"
-  touch "$GLIBC_SRC/.goon-lfs-13.1-patched"
+  touch "$GLIBC_SRC/.comatozze-lfs-13.1-patched"
 fi
 
 # Glibc cross-build

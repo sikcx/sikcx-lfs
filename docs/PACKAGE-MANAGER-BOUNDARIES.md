@@ -1,8 +1,8 @@
-# Goon OS package manager boundaries
+# Comatozze OS package manager boundaries
 
 ## Native system: pacman
 
-The installed Goon OS system is Arch-based. Its only host package database is
+The installed Comatozze OS system is Arch-based. Its only host package database is
 pacman's local database, managed through libalpm. System updates, dependencies,
 hooks, and file ownership remain under pacman's control. A graphical store or
 CLI front end must use supported pacman interfaces, never edit its database.
@@ -15,7 +15,7 @@ A future yay-compatible helper must:
 - never run makepkg as root;
 - keep build dependencies and caches in documented locations;
 - pass resulting packages to pacman for installation;
-- label community-maintained packages as unaudited by Goon OS;
+- label community-maintained packages as unaudited by Comatozze OS;
 - never silently import third-party repositories or signing keys.
 
 This is a design contract, not an implemented helper.

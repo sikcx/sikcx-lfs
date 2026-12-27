@@ -33,18 +33,18 @@ jobs:
           bash -n tests/test-comatozze-self-update.sh
           bash -n bin/comatozze-doctor
           bash -n tests/test-comatozze-toolkit.sh
-          bash -n bin/goon-pkg
-          bash -n bin/goon-deb
-          bash -n bin/goonctl
-          bash -n bin/goon-cachyos
-          bash -n bin/goon-install
-          bash -n bin/goon-migrate
+          bash -n bin/comatozze-pkg
+          bash -n bin/comatozze-deb
+          bash -n bin/comatozzectl
+          bash -n bin/comatozze-cachyos
+          bash -n bin/comatozze-install
+          bash -n bin/comatozze-migrate
           bash -n tests/test-migration.sh
-          bash -n scripts/install-goon-desktop.sh
-          bash -n bin/goon-detect-cpu-tier
-          python -m py_compile bin/goon-center
+          bash -n scripts/install-comatozze-desktop.sh
+          bash -n bin/comatozze-detect-cpu-tier
+          python -m py_compile bin/comatozze-center
           bash -n tests/test-arch-profile-tools.sh
-          bash -n tests/test-goon-tools.sh
+          bash -n tests/test-comatozze-tools.sh
           bash -n tests/test-cachyos-configurator.sh
       - name: Validate Archiso package profile
         run: bash scripts/validate-arch-profile.sh
@@ -61,7 +61,7 @@ jobs:
       - name: Test Comatozze OS Plymouth boot profile
         run: bash tests/test-comatozze-plymouth-profile.sh
       - name: Test Comatozze OS utilities without root or network access
-        run: bash tests/test-goon-tools.sh
+        run: bash tests/test-comatozze-tools.sh
       - name: Test CachyOS configurator in isolated temporary paths
         run: bash tests/test-cachyos-configurator.sh
       - name: Test Comatozze native system-update boundary

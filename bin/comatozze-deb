@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-NAME="${GOON_DEBIAN_CONTAINER:-comatozze-debian}"
-IMAGE="${GOON_DEBIAN_IMAGE:-docker.io/library/debian:stable-slim}"
+NAME="${COMATOZZE_DEBIAN_CONTAINER:-comatozze-debian}"
+IMAGE="${COMATOZZE_DEBIAN_IMAGE:-docker.io/library/debian:stable-slim}"
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'EOF'

@@ -1,6 +1,6 @@
-# Goon OS build plan and hand-off
+# Comatozze OS build plan and hand-off
 
-Goon OS is a custom Linux From Scratch distribution project. This repository is a guided LFS project scaffold, not a precompiled operating system. A complete LFS build must be performed on a real Linux host or inside a Linux VM; GitHub's repository API cannot compile the target system or produce a bootable image.
+Comatozze OS is a custom Linux From Scratch distribution project. This repository is a guided LFS project scaffold, not a precompiled operating system. A complete LFS build must be performed on a real Linux host or inside a Linux VM; GitHub's repository API cannot compile the target system or produce a bootable image.
 
 ## Recommended route
 
@@ -18,13 +18,13 @@ Goon OS is a custom Linux From Scratch distribution project. This repository is 
 
 LFS is intentionally a book-driven build. Commands, package versions, checksums, patches, and host requirements are tied to the exact book release. A generic script that guesses these details could create a broken system or damage the host. This repository therefore starts with safe inspection and workspace preparation, then uses the official book as the authoritative build procedure.
 
-## Stop point: Goon OS customization
+## Stop point: Comatozze OS customization
 
 Stop after the minimal base system boots successfully. Do not install a desktop or large collection of optional software yet.
 
 At that point edit:
 
-- `customize/PROFILE.md` — Goon OS identity and system direction.
+- `customize/PROFILE.md` — Comatozze OS identity and system direction.
 - `customize/packages.txt` — planned software and package groups.
 - `customize/THEMES.md` — visual style, colours, icons, fonts, and boot appearance.
 - `docs/PACKAGE-MANAGEMENT.md` — planned package ecosystem and implementation constraints.

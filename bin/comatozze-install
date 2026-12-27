@@ -5,7 +5,7 @@ die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 command -v archinstall >/dev/null 2>&1 || die "archinstall is not installed in this image."
 command -v sudo >/dev/null 2>&1 || die "sudo is required."
 cat <<'EOF'
-GOON OS EXPERIMENTAL INSTALLER HANDOFF
+COMATOZZE OS EXPERIMENTAL INSTALLER HANDOFF
 
 This opens the upstream Archinstall interactive TUI. It does not yet apply
 Comatozze OS branding or the complete Comatozze OS desktop package profile. A separate
