@@ -9,7 +9,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, Gtk
 
 
-class GoonCenter(Gtk.Application):
+class ComatozzeCenter(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="org.comatozze.ControlCenter",
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
@@ -47,12 +47,15 @@ class GoonCenter(Gtk.Application):
         actions = [
             ("System overview", self.show_info),
             ("Diagnostics", self.show_diagnostics),
-            ("Native packages", lambda *_: self.open_terminal(["goon-pkg"])),
-            ("Debian environment", lambda *_: self.open_terminal(["goon-deb"])),
-            ("CachyOS repositories", lambda *_: self.open_terminal(["goon-cachyos"])),
-            ("Experimental installer", lambda *_: self.open_terminal(["goon-install"])),
-            ("CachyOS migration / backup", lambda *_: self.open_terminal(["goon-migrate", "help"])),
-            ("Refresh status", self.show_info),
+            ("Native packages", lambda *_: self.open_terminal(["comatozze-pkg"])),
+            ("Debian environment", lambda *_: self.open_terminal(["comatozze-deb"])),
+            ("CachyOS repositories", lambda *_: self.open_terminal(["comatozze-cachyos"])),
+            ("Experimental installer", lambda *_: self.open_terminal(["comatozze-install"])),
+            ("Comatozze migration / backup", lambda *_: self.open_terminal(["comatozze-migrate", "help"])),
+            ("Comatozze Update Center", lambda *_: self.open_terminal(["comatozze", "update", "--check"])),
+            ("Kernel information", lambda *_: self.open_terminal(["comatozze", "kernels"])),
+            ("Backup scheduling", lambda *_: self.open_terminal(["comatozze", "backup"])),
+            ("Recovery inspection", lambda *_: self.open_terminal(["comatozze", "recovery", "inspect"])),
         ]
         for index, (label, callback) in enumerate(actions):
             button = Gtk.Button(label=label)
@@ -114,7 +117,7 @@ class GoonCenter(Gtk.Application):
             self.write_output(f"Could not run {' '.join(argv)}: {exc}")
 
     def show_info(self, *_):
-        self.run_readonly(["goonctl", "info"])
+        self.run_readonly(["comatozze", "info"])
 
     def show_diagnostics(self, *_):
         self.run_readonly(["goonctl", "diagnostics"])
@@ -135,4 +138,4 @@ class GoonCenter(Gtk.Application):
 
 
 if __name__ == "__main__":
-    GoonCenter().run([])
+    ComatozzeCenter().run([])
