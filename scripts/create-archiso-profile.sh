@@ -18,7 +18,7 @@ mkdir -p "$OUT"
 cp -a "$SOURCE_PROFILE" "$PROFILE"
 [[ -f "$PROFILE/profiledef.sh" && -f "$PROFILE/pacman.conf" ]] || { echo "Installed releng profile is missing expected files." >&2; exit 1; }
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
-install -d "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/goon-os" "$PROFILE/airootfs/usr/share/applications"
+install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/goon-os" "$PROFILE/airootfs/usr/share/applications"
 for tool in goon-pkg goon-deb goonctl goon-detect-cpu-tier goon-cachyos goon-center goon-install goon-migrate; do
   install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
 done
@@ -26,7 +26,7 @@ install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/us
 cat > "$PROFILE/airootfs/usr/share/applications/goon-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Goon OS Control Center
+Name=Comatozze OS Control Center
 Comment=System information, diagnostics, package tools and performance profiles
 Exec=goon-center
 Icon=preferences-system
@@ -36,7 +36,7 @@ DESKTOP
 cat > "$PROFILE/airootfs/usr/share/applications/goon-packages.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Goon OS Package Manager
+Name=Comatozze OS Package Manager
 Comment=Manage native packages and review community build recipes
 Exec=konsole -e goon-pkg
 Icon=system-software-install
@@ -46,7 +46,7 @@ DESKTOP
 cat > "$PROFILE/airootfs/usr/share/applications/goon-migration.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Goon OS Migration and Backup
+Name=Comatozze OS Migration and Backup
 Comment=Back up CachyOS user data and restore it safely
 Exec=konsole --hold -e goon-migrate help
 Icon=drive-harddisk
@@ -56,7 +56,7 @@ DESKTOP
 cat > "$PROFILE/airootfs/usr/share/applications/goon-installer.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Goon OS Experimental Installer
+Name=Comatozze OS Experimental Installer
 Comment=Open the interactive Archinstall TUI (virtual-machine testing only)
 Exec=konsole -e goon-install
 Icon=system-software-install
@@ -64,13 +64,13 @@ Terminal=false
 Categories=System;
 DESKTOP
 sed -i \
-  -e 's/^iso_name=.*/iso_name="goonos"/' \
-  -e 's/^iso_label=.*/iso_label="GOONOS_LIVE"/' \
-  -e 's/^iso_publisher=.*/iso_publisher="Goon OS Project"/' \
-  -e 's/^iso_application=.*/iso_application="Goon OS Live"/' \
+  -e 's/^iso_name=.*/iso_name="comatozze"/' \
+  -e 's/^iso_label=.*/iso_label="COMATOZZE_LIVE"/' \
+  -e 's/^iso_publisher=.*/iso_publisher="Comatozze OS Project"/' \
+  -e 's/^iso_application=.*/iso_application="Comatozze OS Live"/' \
   "$PROFILE/profiledef.sh"
 echo "Prepared profile: $PROFILE"
-echo "Installed Goon OS utilities and desktop launchers into the live overlay."
+echo "Installed Comatozze OS utilities and desktop launchers into the live overlay."
 echo "Review the profile before building. Then build explicitly with:"
 printf 'sudo mkarchiso -v -w %q -o %q %q\n' "$OUT/work" "$OUT/iso" "$PROFILE"
 echo "This creates a live ISO only; it does not install or repartition your host."
