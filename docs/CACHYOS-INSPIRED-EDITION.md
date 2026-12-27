@@ -39,6 +39,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 - [x] Archiso profile generator based on the installed releng profile.
 - [x] KDE package selection, generic kernel and Linux LTS fallback packages.
 - [x] Comatozze OS utilities and desktop launchers copied into the live overlay.
+- [x] Plymouth initramfs hook and `splash` kernel parameter wired into generated BIOS/UEFI boot templates.
 - [ ] Build the ISO in a controlled Arch build environment.
 - [ ] Boot-test UEFI and BIOS modes in disposable VMs.
 - [ ] Verify networking, audio, graphics, live-session shutdown, and boot menu.
@@ -73,7 +74,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 
 ## Current implementation status
 
-This branch is an experimental prototype. The live profile now contains Comatozze OS utilities, a GTK4 control center, a terminal package helper, a rootless Debian container wrapper, CPU-tier detection, and a guarded CachyOS repository configurator. The optional repository configurator does not import signing keys, replace pacman, or mass-migrate installed packages.
+This branch is an experimental prototype. The live profile now contains Comatozze OS utilities, a GTK4 control center, a terminal package helper, a rootless Debian container wrapper, CPU-tier detection, a guarded CachyOS repository configurator, and a Plymouth splash theme wired into the generated initramfs and BIOS/UEFI boot templates. The splash integration is covered by an isolated profile test; the resulting ISO still needs a real build and VM boot test. The optional repository configurator does not import signing keys, replace pacman, or mass-migrate installed packages.
 
 The migration utility backs up visible user folders, a conservative KDE/GTK preference allowlist, user scripts, installed fonts/icons/themes/wallpapers and desktop launchers, package inventories, Flatpak app IDs, enabled services, and hardware/storage summaries. It excludes credentials, browser profiles, hidden app state, /etc, bootloader data, package databases and raw disk images. Restore is staged and never overwrites existing home files; native packages and Flatpaks require explicit confirmation; foreign/AUR packages are captured with installed version metadata, matching cached package archives when present, and selected PKGBUILD/.SRCINFO/install/patch files from yay/paru caches. `goon-migrate foreign BACKUP_DIRECTORY` stages these artifacts for inspection; cached archives can be installed only after an explicit confirmation. Build recipes are never run automatically and must be treated as untrusted code. It has isolated automated tests but has not yet been exercised on a real CachyOS installation.
 
