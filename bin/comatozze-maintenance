@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Comatozze OS Maintenance Center — bounded, read-only health checks."""
+import shutil
+import subprocess
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, Gtk
+
+CHECKS = {
+    "Storage space": {
+        "description": "Filesystem capacity and free space.",
+        "commands": [["df", "-hP"]],
+    },
+    "Package database": {
+        "description": "Check local pacman database dependency consistency.",
+        "commands": [["pacman", "-Dk"]],
+    },
+    "Failed services": {
+        "description": "List systemd services currently reported as failed.",
+        "commands": [["systemctl", "--failed", "--no-legend", "--plain"]],
+    },
+    "Memory": {
+        "description": "Current memory and swap availability.",
+        "commands": [["free", "-h"]],
+    },
+}
+
+class MaintenanceCenter(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.comatozze.MaintenanceCenter",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.output = None
+        self.status = None
+        self.selector = None
+
+    def do_activate(self):
+        window = Gtk.ApplicationWindow(application=self, title="Comatozze Maintenance Center")
+        window.set_default_size(980, 700)
+        window.set_size_request(720, 520)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        root.set_margin_top(24)
+        root.set_margin_bottom(24)
+        root.set_margin_start(28)
+        root.set_margin_end(28)
+
+        title = Gtk.Label(label="Maintenance Center", xalign=0)
+        title.add_css_class("title-1")
+        subtitle = Gtk.Label(
+            label="Inspect common system health signals. Every check is read-only; nothing is repaired or changed automatically.",
+            xalign=0, wrap=True
+        )
+        subtitle.add_css_class("dim-label")
+        root.append(title)
+        root.append(subtitle)
+
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.selector = Gtk.DropDown.new_from_strings(list(CHECKS))
+        self.selector.set_hexpand(True)
+        self.selector.connect("notify::selected", self.on_selection)
+        toolbar.append(self.selector)
+        scan = Gtk.Button(label="Run selected check")
+        scan.connect("clicked", self.run_selected)
+        toolbar.append(scan)
+        all_checks = Gtk.Button(label="Run all checks")
+        all_checks.add_css_class("suggested-action")
+        all_checks.connect("clicked", self.run_all)
+        toolbar.append(all_checks)
+        root.append(toolbar)
+
+        self.output = Gtk.TextView()
+        self.output.set_editable(False)
+        self.output.set_cursor_visible(False)
+        self.output.set_monospace(True)
+        self.output.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_vexpand(True)
+        scroller.set_child(self.output)
+        root.append(scroller)
+
+        self.status = Gtk.Label(
+            label="Ready. No changes will be made by this application.",
+            xalign=0, wrap=True
+        )
+        self.status.add_css_class("dim-label")
+        root.append(self.status)
+        window.set_child(root)
+        window.present()
+        self.run_selected()
+
+    def on_selection(self, *_):
+        self.run_selected()
+
+    def execute_check(self, name):
+        check = CHECKS[name]
+        parts = [name, "=" * len(name), check["description"], ""]
+        for argv in check["commands"]:
+            if not shutil.which(argv[0]):
+                parts.append(f"$ {' '.join(argv)}\nUnavailable: {argv[0]} is not installed.\n")
+                continue
+            try:
+                result = subprocess.run(
+                    argv, capture_output=True, text=True, timeout=20, check=False
+                )
+                body = result.stdout.strip()
+                if result.stderr.strip():
+                    body += "\n" + result.stderr.strip()
+                if result.returncode:
+                    body += f"\nCommand exited with status {result.returncode}."
+                parts.append(f"$ {' '.join(argv)}\n{body or '(No output)'}\n")
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                parts.append(f"$ {' '.join(argv)}\nCheck failed: {exc}\n")
+        return "\n".join(parts)
+
+    def run_selected(self, *_):
+        name = list(CHECKS)[self.selector.get_selected()]
+        self.output.get_buffer().set_text(self.execute_check(name))
+        self.status.set_text(f"{name} · read-only check complete")
+
+    def run_all(self, *_):
+        report = "\n\n".join(self.execute_check(name) for name in CHECKS)
+        boot_mode = "UEFI" if Path("/sys/firmware/efi").is_dir() else "Legacy BIOS or unavailable"
+        report += f"\n\nBoot mode\n=========\n{boot_mode}\n"
+        self.output.get_buffer().set_text(report)
+        self.status.set_text("All checks finished · read-only · no repairs or settings changes performed")
+
+if __name__ == "__main__":
+    MaintenanceCenter().run([])
