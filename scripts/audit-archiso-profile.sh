@@ -37,7 +37,7 @@ grep -Fq 'AutomountOnLogin=false' "$AUTOMOUNTER" || fail "Automatic volume mount
 if grep -Fxq archinstall "$PACKAGES" || grep -Fxq partitionmanager "$PACKAGES"; then
   fail "Disk-writing installer/partition GUI tools must not ship in the live environment."
 fi
-for package in inxi lm_sensors upower usbutils nvme-cli plasma-firewall kinfocenter ksystemstats vulkan-tools libva-utils; do
+for package in inxi lm_sensors upower usbutils nvme-cli plasma-firewall kinfocenter ksystemstats vulkan-tools libva-utils iw; do
   grep -Fxq "$package" "$PACKAGES" || fail "Laptop diagnostics or desktop package is missing: $package"
 done
 grep -Fq 'systemctl --root=/ enable bluetooth.service' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Bluetooth service is not enabled."
