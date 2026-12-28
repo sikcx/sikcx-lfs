@@ -58,6 +58,7 @@ bluez-utils
 bluedevil
 firefox
 flatpak
+podman
 arch-install-scripts
 archinstall
 reflector
