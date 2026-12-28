@@ -6,21 +6,22 @@ trap 'rm -rf "$TMP"' EXIT
 PROFILE="$TMP/profile"
 mkdir -p "$PROFILE/airootfs/etc/mkinitcpio.conf.d" "$PROFILE/grub" "$PROFILE/syslinux" "$PROFILE/efiboot/loader/entries"
 cat > "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf" <<'CONF'
-HOOKS=(base udev microcode modconf memdisk archiso archiso_loop_mnt block filesystems keyboard)
+HOOKS=(base udev microcode modconf memdisk archiso archiso_loop_mnt block plymouth filesystems keyboard)
 COMPRESSION="xz"
 CONF
-printf 'linux /vmlinuz-linux archisobasedir=arch %%KERNEL_PARAMS%%\n' > "$PROFILE/grub/grub.cfg"
-printf 'APPEND archisobasedir=arch %%KERNEL_PARAMS%%\n' > "$PROFILE/syslinux/archiso_sys-linux.cfg"
-printf 'options archisobasedir=arch %%KERNEL_PARAMS%%\n' > "$PROFILE/efiboot/loader/entries/01-comatozze.conf"
+printf 'linux /vmlinuz-linux archisobasedir=arch splash %%KERNEL_PARAMS%%\n' > "$PROFILE/grub/grub.cfg"
+printf 'APPEND archisobasedir=arch splash %%KERNEL_PARAMS%%\n' > "$PROFILE/syslinux/archiso_sys-linux.cfg"
+printf 'options archisobasedir=arch splash %%KERNEL_PARAMS%%\n' > "$PROFILE/efiboot/loader/entries/01-comatozze.conf"
 
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
-grep -q 'block plymouth filesystems' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
-grep -q 'splash %KERNEL_PARAMS%' "$PROFILE/grub/grub.cfg"
-grep -q 'splash %KERNEL_PARAMS%' "$PROFILE/syslinux/archiso_sys-linux.cfg"
-grep -q 'splash %KERNEL_PARAMS%' "$PROFILE/efiboot/loader/entries/01-comatozze.conf"
+grep -q 'archiso_loop_mnt block filesystems' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+! grep -q '^HOOKS=.*plymouth' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+! grep -q 'splash' "$PROFILE/grub/grub.cfg"
+! grep -q 'splash' "$PROFILE/syslinux/archiso_sys-linux.cfg"
+! grep -q 'splash' "$PROFILE/efiboot/loader/entries/01-comatozze.conf"
 
-# Running twice must not duplicate the hook or kernel parameter.
+# Running twice must not change the known-good hook order or add splash args.
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
-[[ "$(grep -o 'plymouth' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf" | wc -l)" -eq 1 ]]
-[[ "$(grep -o 'splash %KERNEL_PARAMS%' "$PROFILE/grub/grub.cfg" | wc -l)" -eq 1 ]]
-echo "Comatozze Plymouth profile tests passed."
+grep -q 'archiso_loop_mnt block filesystems' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+! grep -q 'splash' "$PROFILE/grub/grub.cfg"
+echo "Comatozze Archiso boot-profile tests passed."
