@@ -19,9 +19,9 @@ channel="${COMATOZZE_CHANNEL:-nightly}"
 mkdir -p "$(dirname -- "$OUT")"
 tmp="$(mktemp "${OUT}.tmp.XXXXXX")"
 trap 'rm -f "$tmp"' EXIT
-python3 - "$tmp" "$ISO" "$iso_sha" "$packages_sha" "$source_commit" "$version" "$channel" "$PACKAGES" <<'PY'
+python3 - "$tmp" "$ISO" "$iso_sha" "$packages_sha" "$source_commit" "$version" "$channel" "$PACKAGES" "$(basename -- "$OUT")" <<'PY'
 import json, os, pathlib, platform, sys, time
-out, iso, iso_sha, packages_sha, commit, version, channel, package_file = sys.argv[1:]
+out, iso, iso_sha, packages_sha, commit, version, channel, package_file, manifest_name = sys.argv[1:]
 packages = [line.strip() for line in pathlib.Path(package_file).read_text(encoding="utf-8").splitlines() if line.strip() and not line.lstrip().startswith("#")]
 data = {
  "schema":"comatozze.release.v1","product":"Comatozze OS","version":version,"channel":channel,
@@ -29,7 +29,7 @@ data = {
  "build_timestamp_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
  "artifacts":[{"name":os.path.basename(iso),"size_bytes":os.path.getsize(iso),"sha256":iso_sha}],
  "package_profile":{"path":"iso/packages.x86_64","sha256":packages_sha,"packages":packages},
- "signature":{"format":"minisign-detached","file":os.path.basename(out)+".minisig","required_for_distribution":True}
+"signature":{"format":"minisign-detached","file":manifest_name+".minisig","required_for_distribution":True}
 }
 with open(out,"w",encoding="utf-8") as f: json.dump(data,f,indent=2,sort_keys=True); f.write("\n")
 PY
