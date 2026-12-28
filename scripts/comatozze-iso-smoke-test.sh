@@ -70,7 +70,7 @@ while ((SECONDS < deadline)); do
   sleep 2
 done
 grep -Eiq 'comatozze-live login:' "$SERIAL_LOG" || die "Live serial login prompt was not reached within ${SECONDS_TO_RUN}s"
-if ! grep -Eiq 'Started Simple Desktop Display Manager|Started lightdm.service' "$SERIAL_LOG"; then
+if ! grep -Eiq 'Started Light Display Manager|Started lightdm.service' "$SERIAL_LOG"; then
   echo "===== SERIAL LOG (last 160 lines) =====" >&2
   tail -n 160 "$SERIAL_LOG" >&2 || true
   echo "===== QEMU LOG (last 80 lines) =====" >&2
