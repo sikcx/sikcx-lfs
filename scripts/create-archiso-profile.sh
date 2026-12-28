@@ -261,3 +261,35 @@ Terminal=false
 Categories=System;Monitor;
 DESKTOP
 done
+
+# Add a dedicated top-level KDE application-menu category for Comatozze tools.
+# Every Comatozze launcher is tagged with the custom XDG category and collected
+# by applications-merged so it appears alongside Games and Development.
+install -d "$PROFILE/airootfs/usr/share/desktop-directories" \
+  "$PROFILE/airootfs/etc/xdg/menus/applications-merged"
+cat > "$PROFILE/airootfs/usr/share/desktop-directories/comatozze.directory" <<'DIRECTORY'
+[Desktop Entry]
+Type=Directory
+Name=Comatozze Apps
+Comment=Tools and utilities included with Comatozze OS
+Icon=computer
+DIRECTORY
+cat > "$PROFILE/airootfs/etc/xdg/menus/applications-merged/comatozze.menu" <<'MENU'
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>Comatozze</Name>
+    <Directory>comatozze.directory</Directory>
+    <Include>
+      <Category>Comatozze</Category>
+    </Include>
+  </Menu>
+</Menu>
+MENU
+while IFS= read -r -d '' desktop; do
+  if ! grep -q '^Categories=.*;Comatozze;' "$desktop"; then
+    sed -i '/^Categories=/ s/$/Comatozze;/' "$desktop"
+  fi
+done < <(find "$PROFILE/airootfs/usr/share/applications" -maxdepth 1 -type f -name 'comatozze-*.desktop' -print0)
