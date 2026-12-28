@@ -12,11 +12,9 @@ from pathlib import Path
 import os
 import threading
 
-from gi.repository import GLib
-
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, Gio, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk
 
 for candidate in (Path("/usr/local/lib/comatozze"), Path(__file__).resolve().parents[1] / "lib"):
     if candidate.is_dir():
@@ -189,12 +187,12 @@ class Installer(Gtk.Application):
         spacer.set_vexpand(True)
         sidebar.append(spacer)
         sidebar_warning = Gtk.Label(
-            label="DEVELOPMENT BUILD\n\nThis milestone creates a dry-run plan only. No disk changes or OS installation can occur.",
+            label="DEVELOPMENT BUILD\n\nThe live installer can erase only the disk you explicitly select and confirm.",
             xalign=0, wrap=True
         )
         sidebar_warning.add_css_class("warning-card")
         sidebar.append(sidebar_warning)
-        version = Gtk.Label(label="COMATOZZE INSTALLER  •  PREVIEW", xalign=0)
+        version = Gtk.Label(label="COMATOZZE INSTALLER  •  UEFI", xalign=0)
         version.add_css_class("brand-caption")
         sidebar.append(version)
         shell.append(sidebar)
@@ -609,7 +607,7 @@ class Installer(Gtk.Application):
             f'Layout: {self.plan["partition_table"]} / {self.plan["boot_mode"]}\n'
             f'Partitions: {len(self.plan["partitions"])}\n'
             f'Mode: {self.plan["mode"]}\n'
-            'Destructive operations performed: NO'
+            'The selected disk will be erased.'
         )
 
     def go_back(self, _button):
