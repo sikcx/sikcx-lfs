@@ -80,7 +80,7 @@ CUSTOMIZE
 tools=(
   comatozze comatozze-doctor comatozze-pkg comatozze-migrate
   comatozze-installer comatozze-install-plan comatozze-welcome
-  comatozze-center comatozze-recovery comatozze-hardware
+  comatozze-center comatozze-backup comatozze-recovery comatozze-hardware
   comatozze-maintenance comatozze-first-boot comatozze-network
   comatozze-desktop comatozze-system-monitor comatozze-driver
   comatozze-gaming comatozze-theme comatozze-security comatozze-storage
