@@ -105,7 +105,7 @@ bash "$ROOT/scripts/verify-iso.sh" "$ISO"
 [[ ! -e "$ISO.sha256" && ! -L "$ISO.sha256" ]] || fail "Checksum output already exists: $ISO.sha256"
 checksum_tmp="$(mktemp "$ISO.sha256.tmp.XXXXXX")"
 trap 'rm -f -- "$checksum_tmp"' EXIT
-sha256sum -- "$ISO" > "$checksum_tmp"
+(cd -- "$(dirname -- "$ISO")" && sha256sum -- "$(basename -- "$ISO")") > "$checksum_tmp"
 mv -- "$checksum_tmp" "$ISO.sha256"
 trap - EXIT
 MANIFEST="$ISO.manifest.$(date -u +%Y%m%dT%H%M%SZ).json"
