@@ -73,7 +73,7 @@ ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/s
 ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/lightdm.service"
 ln -sfn /usr/lib/systemd/system/NetworkManager.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 
-for tool in comatozze-install-plan comatozze comatozze-doctor comatozze-pkg comatozze-deb comatozzectl comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-software comatozze-recovery comatozze-backup; do
+for tool in comatozze-install-plan comatozze comatozze-doctor comatozze-pkg comatozze-deb comatozzectl comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-software comatozze-recovery comatozze-backup; do
   install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
 done
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
