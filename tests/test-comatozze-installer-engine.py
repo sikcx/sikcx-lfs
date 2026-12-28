@@ -2,6 +2,7 @@
 """Static safety tests for the installer engine; no block-device commands run."""
 import importlib.util
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,6 +11,18 @@ engine = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(engine)
 
 class InstallerEngineSafetyTests(unittest.TestCase):
+    def test_target_with_active_device_holder_is_rejected(self):
+        payload = {"blockdevices": [{
+            "name": "sdb", "path": "/dev/sdb", "size": 30 * 1024**3,
+            "type": "disk", "serial": "SAFE-TEST-DISK", "rm": False, "ro": False,
+            "maj:min": "8:16", "children": []
+        }]}
+        with mock.patch.object(engine, "inventory", return_value=payload), \\
+             mock.patch.object(engine, "_device_has_holders", return_value=True), \\
+             mock.patch.object(engine.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(engine.InstallError, "backing another active device"):
+                engine.validate_target("/dev/sdb", "SAFE-TEST-DISK")
+
     def test_username_validation(self):
         c = {"username":"valid_user","hostname":"comatozze","password":"long-password-123","timezone":"UTC"}
         self.assertEqual(engine.validate_config(c)[0], "valid_user")
