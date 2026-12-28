@@ -23,6 +23,7 @@ done
 grep -Fq 'useradd --create-home' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live desktop account creation is missing."
 grep -Fq 'autologin-user=comatozze' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "LightDM live autologin is not configured."
  grep -Fq 'autologin-session=plasma' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "LightDM Plasma session is not configured."
+[[ ! -e "$PROFILE/airootfs/etc/sudoers.d/99-comatozze-live" ]] || fail "Live desktop must not grant passwordless root access."
 grep -Fq 'systemctl --root=/ set-default graphical.target' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live image must set graphical.target using systemd."
 grep -Fq 'systemctl --root=/ enable lightdm.service' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live image must enable LightDM using its installed unit metadata."
 grep -Fq 'systemctl --root=/ enable NetworkManager.service' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live image must enable NetworkManager using its installed unit metadata."
