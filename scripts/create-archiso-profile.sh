@@ -55,6 +55,33 @@ cat > "$PROFILE/airootfs/root/customize_airootfs.sh" <<'CUSTOMIZE'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+# Ship a dark KDE/GTK default for new live and installed user accounts.
+install -d -m 0755 /etc/skel/.config/gtk-3.0 /etc/skel/.config/gtk-4.0
+cat > /etc/skel/.config/kdeglobals <<'KDEGLOBALS'
+[General]
+ColorScheme=BreezeDark
+[KDE]
+widgetStyle=Breeze
+[Icons]
+Theme=breeze-dark
+KDEGLOBALS
+for gtk_config in /etc/skel/.config/gtk-3.0/settings.ini /etc/skel/.config/gtk-4.0/settings.ini; do
+  cat > "$gtk_config" <<'GTK'
+[Settings]
+gtk-application-prefer-dark-theme=1
+gtk-theme-name=Breeze-Dark
+GTK
+done
+
+# Enable compressed RAM swap to reduce avoidable out-of-memory failures on
+# modest machines. The cap prevents zram from consuming excessive RAM.
+install -d -m 0755 /etc
+cat > /etc/systemd/zram-generator.conf <<'ZRAM'
+[zram0]
+zram-size = min(ram / 2, 4096)
+compression-algorithm = zstd
+ZRAM
+
 # A non-root account is required for a usable graphical live session.
 if ! getent group autologin >/dev/null 2>&1; then
   groupadd --system autologin
@@ -71,8 +98,12 @@ passwd --lock comatozze
 systemctl --root=/ set-default graphical.target
 systemctl --root=/ enable lightdm.service
 systemctl --root=/ enable NetworkManager.service
+systemctl --root=/ enable bluetooth.service
+systemctl --root=/ enable power-profiles-daemon.service
 systemctl --root=/ is-enabled lightdm.service
 systemctl --root=/ is-enabled NetworkManager.service
+systemctl --root=/ is-enabled bluetooth.service
+systemctl --root=/ is-enabled power-profiles-daemon.service
 
 install -d -m 0755 /etc/sudoers.d /etc/lightdm/lightdm.conf.d
 printf '%s\n' 'comatozze ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-comatozze-live
