@@ -100,10 +100,16 @@ systemctl --root=/ enable lightdm.service
 systemctl --root=/ enable NetworkManager.service
 systemctl --root=/ enable bluetooth.service
 systemctl --root=/ enable power-profiles-daemon.service
+systemctl --root=/ enable firewalld.service
+systemctl --root=/ enable cups.service
+systemctl --root=/ enable systemd-timesyncd.service
 systemctl --root=/ is-enabled lightdm.service
 systemctl --root=/ is-enabled NetworkManager.service
 systemctl --root=/ is-enabled bluetooth.service
 systemctl --root=/ is-enabled power-profiles-daemon.service
+systemctl --root=/ is-enabled firewalld.service
+systemctl --root=/ is-enabled cups.service
+systemctl --root=/ is-enabled systemd-timesyncd.service
 
 install -d -m 0755 /etc/sudoers.d /etc/lightdm/lightdm.conf.d
 printf '%s\n' 'comatozze ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-comatozze-live
@@ -129,6 +135,20 @@ while IFS= read -r -d '' boot_config; do
   }' "$boot_config"
 done < <(find "$PROFILE" -type f \
   \( -path '*/grub/*.cfg' -o -path '*/syslinux/*.cfg' -o -path '*/efiboot/loader/entries/*.conf' \) -print0)
+for entry in "btop|System Monitor|utilities-system-monitor" "fastfetch|System Information|utilities-terminal" "gwenview|Image Viewer|gwenview" "okular|Document Viewer|okular" "vlc|Media Player|vlc" "kcalc|Calculator|accessories-calculator" "filelight|Disk Usage|filelight" "kdeconnect-app|KDE Connect|kdeconnect"; do
+  IFS='|' read -r command_name display_name icon_name <<< "$entry"
+  cat > "$PROFILE/airootfs/usr/share/applications/comatozze-$command_name.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=$display_name
+Comment=$display_name
+Exec=$command_name
+Icon=$icon_name
+Terminal=false
+Categories=Utility;Comatozze;
+DESKTOP
+done
+
 cat > "$PROFILE/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
