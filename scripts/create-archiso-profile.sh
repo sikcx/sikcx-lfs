@@ -30,6 +30,11 @@ ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/s
 install -d "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants"
 ln -sfn /etc/systemd/system/display-manager.service "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/display-manager.service"
 install -d "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
+# Archiso may boot into its own live target instead of following default.target.
+# Pull LightDM in as soon as systemd reaches basic.target so the graphical
+# session does not depend on multi-user.target or a bootloader-specific target.
+install -d "$PROFILE/airootfs/etc/systemd/system/basic.target.wants"
+ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/basic.target.wants/lightdm.service"
 # Start LightDM from multi-user.target as a fallback even if a bootloader entry
 # or initramfs ignores the graphical.target kernel override.
 ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/lightdm.service"
