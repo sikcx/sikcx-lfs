@@ -178,6 +178,8 @@ def inspect_targets(payload: dict[str, Any]) -> list[dict[str, Any]]:
             "size_bytes": size,
             "model": model.strip() if isinstance(model, str) else "",
             "transport": transport.strip() if isinstance(transport, str) and transport.strip() else "unknown",
+            "serial": str(disk.get("serial") or "").strip(),
+            "wwn": str(disk.get("wwn") or "").strip(),
             "eligible_for_dry_run": not reasons,
             "reasons": reasons,
             "mounted_paths": mounts,
