@@ -11,7 +11,9 @@ fi
 
 mkdir -p "$TMP/bin" "$TMP/profile/airootfs/usr/local/bin" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze" \
-  "$TMP/profile/airootfs/usr/share/applications"
+  "$TMP/profile/airootfs/usr/share/applications" \
+  "$TMP/profile/airootfs/usr/share/desktop-directories" \
+  "$TMP/profile/airootfs/etc/xdg/menus/applications-merged"
 cat > "$TMP/bin/pacman" <<'PACMAN'
 #!/usr/bin/env bash
 [[ "$1" == "-Si" && "$2" == "present" ]]
@@ -84,6 +86,23 @@ for tool in "${tools[@]}"; do
 done
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze/installer_plan.py"
+cat > "$TMP/profile/airootfs/usr/share/desktop-directories/comatozze.directory" <<'DIRECTORY'
+[Desktop Entry]
+Type=Directory
+Name=Comatozze Apps
+DIRECTORY
+cat > "$TMP/profile/airootfs/etc/xdg/menus/applications-merged/comatozze.menu" <<'MENU'
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>Comatozze</Name>
+    <Directory>comatozze.directory</Directory>
+    <Include>
+      <Category>Comatozze</Category>
+    </Include>
+  </Menu>
+</Menu>
+MENU
 cat > "$TMP/profile/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
