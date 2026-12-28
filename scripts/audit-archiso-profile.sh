@@ -23,6 +23,7 @@ done
 grep -Fq 'useradd --create-home' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live desktop account creation is missing."
 grep -Fq 'User=comatozze' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "SDDM live autologin is not configured."
 grep -Fq 'console=ttyS0,115200n8' "$ROOT/scripts/create-archiso-profile.sh" || fail "Serial boot diagnostics are not configured."
+grep -Fq 'systemd.unit=graphical.target' "$ROOT/scripts/create-archiso-profile.sh" || fail "Live boot entries must explicitly select graphical.target."
 DM="$PROFILE/airootfs/etc/systemd/system/display-manager.service"
 DEFAULT_TARGET="$PROFILE/airootfs/etc/systemd/system/default.target"
 [[ -L "$DM" && "$(readlink "$DM")" == "/usr/lib/systemd/system/sddm.service" ]] || fail "Live display-manager.service must point to SDDM."
