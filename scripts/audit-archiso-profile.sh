@@ -30,6 +30,15 @@ grep -Fq 'ColorScheme=BreezeDark' "$PROFILE/airootfs/etc/skel/.config/kdeglobals
 grep -Fq 'gtk-application-prefer-dark-theme=1' "$PROFILE/airootfs/etc/skel/.config/gtk-4.0/settings.ini" || fail "Dark GTK default is missing."
 grep -Fq 'zram-size = min(ram / 2, 4096)' "$PROFILE/airootfs/etc/systemd/zram-generator.conf" || fail "Bounded zram configuration is missing."
 grep -Fxq zram-generator "$PACKAGES" || fail "zram-generator package is missing."
+AUTOMOUNTER="$PROFILE/airootfs/etc/skel/.config/kded_device_automounterrc"
+grep -Fq 'AutomountEnabled=false' "$AUTOMOUNTER" || fail "Live desktop must not automatically mount internal or removable volumes."
+grep -Fq 'AutomountOnLogin=false' "$AUTOMOUNTER" || fail "Automatic volume mounting at login must be disabled."
+if grep -Fxq archinstall "$PACKAGES" || grep -Fxq partitionmanager "$PACKAGES"; then
+  fail "Disk-writing installer/partition GUI tools must not ship in the live environment."
+fi
+for package in inxi lm_sensors upower usbutils nvme-cli plasma-firewall kinfocenter ksystemstats; do
+  grep -Fxq "$package" "$PACKAGES" || fail "Laptop diagnostics or desktop package is missing: $package"
+done
 grep -Fq 'systemctl --root=/ enable bluetooth.service' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Bluetooth service is not enabled."
 grep -Fq 'systemctl --root=/ enable power-profiles-daemon.service' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Power profiles service is not enabled."
 for service in firewalld.service cups.service systemd-timesyncd.service; do
