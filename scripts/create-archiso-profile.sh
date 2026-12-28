@@ -135,6 +135,15 @@ else
 fi
 passwd --lock comatozze
 
+# The live-only installer can elevate only the fixed installer engine and config.
+# This rule is present in the live image only, never copied into installed systems.
+install -d -m 0755 /etc/sudoers.d
+cat > /etc/sudoers.d/90-comatozze-installer <<'SUDOERS'
+comatozze ALL=(root) NOPASSWD: /usr/bin/python /usr/local/lib/comatozze/installer_engine.py --config /tmp/comatozze-installer-1000.json
+SUDOERS
+chmod 0440 /etc/sudoers.d/90-comatozze-installer
+visudo -cf /etc/sudoers.d/90-comatozze-installer
+
 # Enable services using systemd's own unit metadata after pacstrap has installed
 # the actual unit files. --root keeps this fully offline inside the image build.
 systemctl --root=/ set-default graphical.target
