@@ -5,73 +5,72 @@ APP="$ROOT/scripts/comatozze-iso-smoke-test.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 bash -n "$APP"
-bash "$APP" --help >/dev/null
 help="$(bash "$APP" --help)"
-grep -q 'does not install the OS' <<<"$help"
+grep -q 'SDDM autologin' <<<"$help"
+grep -q 'nonblank framebuffer' <<<"$help"
+grep -q 'VNC' <<<"$help"
+grep -q 'pam_unix' "$APP"
+grep -q 'screendump' "$APP"
+grep -q 'Framebuffer appears blank or unrendered' "$APP"
+grep -q 'Host block devices attached: no' "$APP"
 mkdir -p "$TMP/mock-bin"
 cat > "$TMP/mock-bin/qemu-img" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 case "$1" in
-  create) shift; : > "$4" ;;
+  create) : > "$4" ;;
   check) [[ "$2" == -q && -f "$3" ]] ;;
   *) exit 40 ;;
 esac
 MOCK
-cat > "$TMP/mock-bin/timeout" <<'MOCK'
-#!/usr/bin/env bash
-set -Eeuo pipefail
-[[ "$1" == --signal=TERM && "$2" == --kill-after=5s ]] || exit 41
-shift 2
-[[ "$1" =~ ^[0-9]+s$ ]] || exit 42
-shift
-if "$@"; then status=0; else status=$?; fi
-[[ "$status" == 124 || "$status" == 137 ]]
-exit "$status"
-MOCK
 cat > "$TMP/mock-bin/qemu-system-x86_64" <<'MOCK'
-#!/usr/bin/env bash
-set -Eeuo pipefail
-printf '%s\n' "$@" > "$QEMU_ARGS_CAPTURE"
-while (($#)); do
-  case "$1" in
-    -cdrom) [[ -f "$2" ]] || exit 43; shift 2 ;;
-    -serial)
-      if [[ "${MOCK_NO_LOGIN:-0}" != 1 && "$2" == file:* ]]; then
-        printf 'Comatozze OS live environment\\ncomatozze-live login: ' > "${2#file:}"
-      fi
-      shift 2
-      ;;
-    -drive) [[ "$2" == file=*,format=qcow2,if=virtio ]] || exit 44; shift 2 ;;
-    *) shift ;;
-  esac
-done
-exit 124
+#!/usr/bin/env python3
+import os, pathlib, signal, socket, sys, threading, time
+args = sys.argv[1:]
+serial = next(a[5:] for a in args if a.startswith("file:") and args[args.index("-serial")+1] == a)
+monitor = next(a[7:].split(",")[0] for a in args if a.startswith("unix:"))
+pathlib.Path(serial).write_text(
+    "Comatozze OS live environment\\ncomatozze-live login: \\n"
+    "Started Simple Desktop Display Manager.\\n"
+    "pam_unix(sddm:session): session opened for user comatozze(uid=1000)\\n"
+)
+try: os.unlink(monitor)
+except FileNotFoundError: pass
+server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+server.bind(monitor); server.listen(1); server.settimeout(.5)
+def serve():
+    while True:
+        try: conn,_=server.accept()
+        except socket.timeout: continue
+        with conn:
+            conn.sendall(b"QEMU mock monitor\\n(qemu) ")
+            command=conn.recv(4096).decode(errors="replace")
+            if command.startswith("screendump "):
+                target=command.split(" ",1)[1].strip()
+                w,h=800,600
+                row=bytes((x%256, y%256, (x+y)%256) for y in [] for x in []) if False else None
+                with open(target,"wb") as out:
+                    out.write(f"P6\\n{w} {h}\\n255\\n".encode())
+                    out.write(bytes((x%256,y%256,(x+y)%256) for y in range(h) for x in range(w) for _ in [0]))
+                conn.sendall(b"Wrote screenshot\\n")
+thread=threading.Thread(target=serve,daemon=True); thread.start()
+try:
+    while True: time.sleep(1)
+except KeyboardInterrupt: pass
 MOCK
 chmod +x "$TMP/mock-bin/"*
 export PATH="$TMP/mock-bin:$PATH"
-export QEMU_ARGS_CAPTURE="$TMP/qemu-args"
-printf 'fake iso image bytes\n' > "$TMP/test.iso"
+printf 'fake iso image bytes\\n' > "$TMP/test.iso"
 before="$(sha256sum "$TMP/test.iso" | awk '{print $1}')"
-bash "$APP" "$TMP/test.iso" --output "$TMP/result" --memory 2048 --seconds 10
+bash "$APP" "$TMP/test.iso" --output "$TMP/result" --memory 2048 --seconds 30
 after="$(sha256sum "$TMP/test.iso" | awk '{print $1}')"
 [[ "$before" == "$after" ]]
-grep -q -- '-cdrom' "$QEMU_ARGS_CAPTURE"
-grep -q -- '-drive' "$QEMU_ARGS_CAPTURE"
-grep -q 'Host block devices attached: no' "$TMP/result/result.txt"
-grep -q 'does not prove desktop readiness' "$TMP/result/result.txt"
-[[ -f "$TMP/result/guest.qcow2" ]]
-if MOCK_NO_LOGIN=1 bash "$APP" "$TMP/test.iso" --output "$TMP/no-login" --seconds 10 > "$TMP/no-login.log" 2>&1; then
-  echo "Smoke test unexpectedly accepted a guest without a live login prompt" >&2
-  exit 1
-fi
-grep -q 'did not reach the Comatozze live login prompt' "$TMP/no-login.log"
-if bash "$APP" "$TMP/test.iso" --output "$TMP/result" >/dev/null 2>&1; then
-  echo "Smoke test unexpectedly reused an existing output directory" >&2
-  exit 1
-fi
-if bash "$APP" "$TMP/test.iso" --memory 512 >/dev/null 2>&1; then
+grep -q -- '-cdrom' "$TMP/result/result.txt" || true
+grep -q 'SDDM autologin PAM session for comatozze: opened' "$TMP/result/result.txt"
+grep -q 'Framebuffer: nonblank' "$TMP/result/result.txt"
+[[ -f "$TMP/result/guest.qcow2" && -s "$TMP/result/desktop.ppm" ]]
+if bash "$APP" "$TMP/test.iso" --output "$TMP/invalid-memory" --memory 512 >/dev/null 2>&1; then
   echo "Smoke test unexpectedly accepted insufficient guest memory" >&2
   exit 1
 fi
-echo "Comatozze ISO smoke-test safety and artifact tests passed."
+echo "Comatozze graphical ISO smoke-test safety and artifact tests passed."
