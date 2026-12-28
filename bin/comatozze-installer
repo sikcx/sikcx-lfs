@@ -437,8 +437,9 @@ class Installer(Gtk.Application):
             return
         for disk in self.disks:
             row = Gtk.ListBoxRow()
-            row.set_selectable(bool(disk["eligible_for_dry_run"]))
-            row.set_activatable(bool(disk["eligible_for_dry_run"]))
+            install_eligible = bool(disk["eligible_for_dry_run"] and disk.get("serial"))
+            row.set_selectable(install_eligible)
+            row.set_activatable(install_eligible)
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
             box.set_margin_top(12)
             box.set_margin_bottom(12)
@@ -450,23 +451,24 @@ class Installer(Gtk.Application):
             name = Gtk.Label(label=f'{disk["path"]}  ·  {gib(disk["size_bytes"])}', xalign=0)
             name.add_css_class("disk-title")
             model = disk["model"] or "Unreported drive model"
-            meta = Gtk.Label(label=f'{model}  ·  {disk["transport"]}', xalign=0)
+            serial = disk.get("serial") or "serial unavailable — installation disabled"
+            meta = Gtk.Label(label=f'{model}  ·  {disk["transport"]}  ·  S/N: {serial}', xalign=0)
             meta.add_css_class("disk-meta")
             details.append(name)
             details.append(meta)
             details.set_hexpand(True)
-            badge = Gtk.Label(label="PLAN ELIGIBLE" if disk["eligible_for_dry_run"] else "EXCLUDED")
-            badge.add_css_class("pill" if disk["eligible_for_dry_run"] else "muted")
+            badge = Gtk.Label(label="INSTALL READY" if install_eligible else "EXCLUDED")
+            badge.add_css_class("pill" if install_eligible else "muted")
             box.append(symbol)
             box.append(details)
             box.append(badge)
             row.set_child(box)
             row._disk_path = disk["path"]
-            row._eligible = disk["eligible_for_dry_run"]
-            row._reason = "; ".join(disk["reasons"])
+            row._eligible = install_eligible
+            row._reason = "; ".join(disk["reasons"]) or "stable hardware serial unavailable"
             self.disk_list.append(row)
-        eligible = sum(1 for disk in self.disks if disk["eligible_for_dry_run"])
-        self.status.set_text(f"{len(self.disks)} drive(s) detected  ·  {eligible} eligible for installation review")
+        eligible = sum(1 for disk in self.disks if disk["eligible_for_dry_run"] and disk.get("serial"))
+        self.status.set_text(f"{len(self.disks)} drive(s) detected  ·  {eligible} eligible for installation")
         self.next_button.set_sensitive(eligible > 0)
 
     def on_disk_selected(self, _list, row):
