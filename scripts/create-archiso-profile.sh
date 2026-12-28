@@ -24,8 +24,8 @@ install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bi
 # display managers merely because their packages are present in packages.x86_64.
 install -d "$PROFILE/airootfs/etc/systemd/system"
 ln -sfn /usr/lib/systemd/system/graphical.target "$PROFILE/airootfs/etc/systemd/system/default.target"
-ln -sfn /usr/lib/systemd/system/sddm.service "$PROFILE/airootfs/etc/systemd/system/display-manager.service"
-# Enable SDDM exactly as systemctl enable sddm does: graphical.target
+ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/display-manager.service"
+# Enable LIGHTDM exactly as systemctl enable lightdm does: graphical.target
 # pulls in the display-manager alias, which resolves to the selected DM.
 install -d "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants"
 ln -sfn /etc/systemd/system/display-manager.service "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/display-manager.service"
@@ -56,22 +56,21 @@ passwd --lock comatozze
 # Enable services using systemd's own unit metadata after pacstrap has installed
 # the actual unit files. --root keeps this fully offline inside the image build.
 systemctl --root=/ set-default graphical.target
-systemctl --root=/ enable sddm.service
+systemctl --root=/ enable lightdm.service
 systemctl --root=/ enable NetworkManager.service
-systemctl --root=/ is-enabled sddm.service
+systemctl --root=/ is-enabled lightdm.service
 systemctl --root=/ is-enabled NetworkManager.service
 
-install -d -m 0755 /etc/sudoers.d /etc/sddm.conf.d
+install -d -m 0755 /etc/sudoers.d /etc/lightdm.conf.d
 printf '%s\n' 'comatozze ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-comatozze-live
 chmod 0440 /etc/sudoers.d/99-comatozze-live
 visudo --check --file=/etc/sudoers.d/99-comatozze-live
 
-cat > /etc/sddm.conf.d/20-comatozze-autologin.conf <<'SDDM'
-[Autologin]
-User=comatozze
-Session=plasma
-Relogin=false
-SDDM
+cat > /etc/lightdm/lightdm.conf.d/20-comatozze-autologin.conf <<'LIGHTDM'
+[Seat:*]
+autologin-user=comatozze
+autologin-session=plasma
+LIGHTDM
 
 bash /usr/local/lib/comatozze/install-comatozze-identity.sh /
 CUSTOMIZE
