@@ -52,6 +52,15 @@ if ! id comatozze >/dev/null 2>&1; then
   useradd --create-home --groups wheel,audio,video,optical,storage --shell /bin/bash comatozze
 fi
 passwd --lock comatozze
+
+# Enable services using systemd's own unit metadata after pacstrap has installed
+# the actual unit files. --root keeps this fully offline inside the image build.
+systemctl --root=/ set-default graphical.target
+systemctl --root=/ enable sddm.service
+systemctl --root=/ enable NetworkManager.service
+systemctl --root=/ is-enabled sddm.service
+systemctl --root=/ is-enabled NetworkManager.service
+
 install -d -m 0755 /etc/sudoers.d /etc/sddm.conf.d
 printf '%s\n' 'comatozze ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-comatozze-live
 chmod 0440 /etc/sudoers.d/99-comatozze-live
