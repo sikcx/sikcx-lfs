@@ -51,6 +51,10 @@ case "$mode" in
     find "$tmp/source/lib/comatozze" -maxdepth 1 -type f -name '*.py' -exec install -m 0644 '{}' /usr/local/lib/comatozze/ \;
   fi
   [[ ! -f "$tmp/source/customize/comatozze.css" ]] || install -m 0644 "$tmp/source/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
+  install -d /usr/lib/systemd/user
+  for unit in "$tmp/source"/systemd/user/comatozze-update-check.*; do
+    [[ -f "$unit" ]] && install -m 0644 "$unit" /usr/lib/systemd/user/
+  done
   while IFS= read -r -d '' file; do install -m 0644 "$file" /usr/share/applications/; done < <(find "$tmp/source" -maxdepth 3 -type f -path '*/applications/comatozze-*.desktop' -print0)
   printf '%s\n' "$fetched" > "$tmp/commit"
   install -m 0644 "$tmp/commit" "$STATE"
