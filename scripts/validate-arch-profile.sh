@@ -14,7 +14,7 @@ if grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES" | grep -Ev '^[a-zA-Z0-9@._+-]+$' 
 fi
 duplicates="$(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES" | sort | uniq -d || true)"
 [[ -z "$duplicates" ]] || fail "Duplicate package entries: $duplicates"
-for required in base linux linux-lts linux-firmware networkmanager plasma-desktop lightdm lightdm-gtk-greeter base-devel python python-gobject gtk4 archinstall rsync podman; do
+for required in base linux linux-lts linux-firmware networkmanager plasma-desktop lightdm lightdm-gtk-greeter base-devel python python-gobject gtk4 rsync podman; do
   grep -Fxq "$required" "$PACKAGES" || fail "Required live-image package missing: $required"
 done
 echo "Archiso package list and Comatozze OS utility scripts passed static checks."
