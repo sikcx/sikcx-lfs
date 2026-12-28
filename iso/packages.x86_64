@@ -13,6 +13,7 @@ vulkan-intel
 vulkan-radeon
 intel-media-driver
 networkmanager
+wpa_supplicant
 sudo
 vim
 git
