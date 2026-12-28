@@ -47,8 +47,8 @@ def validate_target(path, serial):
     if len(matches) != 1:
         raise InstallError("Selected disk is no longer uniquely present.")
     disk = matches[0]
-    if str(disk.get("serial") or "") != serial:
-        raise InstallError("Disk identity changed since review. Rescan and review again.")
+    if not serial or str(disk.get("serial") or "") != serial:
+        raise InstallError("A stable disk serial is required and must still match. This disk cannot be safely targeted.")
     if disk.get("rm") not in (False, 0, "0", "false"):
         raise InstallError("Removable disks are blocked.")
     if disk.get("ro") not in (False, 0, "0", "false"):
