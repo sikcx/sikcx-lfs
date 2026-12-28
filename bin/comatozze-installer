@@ -254,6 +254,22 @@ class Installer(Gtk.Application):
         options.append(self.firmware)
         page.append(options)
 
+        backup_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        backup_card.add_css_class("surface-card")
+        backup_title = Gtk.Label(label="Back up CachyOS / Arch first", xalign=0)
+        backup_title.add_css_class("section-title")
+        backup_text = Gtk.Label(
+            label="Open the graphical Backup & Migration Center to save your existing installation to a separate drive before replacing it. In the live USB, backup creation is intentionally disabled: create the backup from your existing desktop before rebooting into this installer.",
+            xalign=0, wrap=True
+        )
+        backup_text.add_css_class("muted")
+        backup_button = Gtk.Button(label="Open Backup & Migration Center  →")
+        backup_button.connect("clicked", self.open_backup_center)
+        backup_card.append(backup_title)
+        backup_card.append(backup_text)
+        backup_card.append(backup_button)
+        page.append(backup_card)
+
         note = Gtk.Label(
             label="A drive marked unavailable is excluded from planning if it is mounted, removable, read-only, or below the minimum size. Eligibility is not a guarantee that a drive is safe to erase.",
             xalign=0, wrap=True
@@ -335,6 +351,17 @@ class Installer(Gtk.Application):
         note.add_css_class("warning-card")
         page.append(note)
         return page
+
+    def open_backup_center(self, _button):
+        executable = shutil.which("comatozze-backup")
+        if not executable:
+            self.status.set_text("Backup Center is not installed in this environment.")
+            return
+        try:
+            subprocess.Popen([executable])
+            self.status.set_text("Opened Backup & Migration Center.")
+        except OSError as exc:
+            self.status.set_text("Could not open Backup Center: " + str(exc))
 
     def refresh_disks(self):
         self.disk_list.remove_all()
