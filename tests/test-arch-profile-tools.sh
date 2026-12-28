@@ -31,7 +31,21 @@ grep -q 'MISSING missing' "$TMP/package-missing.log"
 cp "$ROOT/iso/packages.x86_64" "$TMP/profile/packages.x86_64"
 printf '#!/usr/bin/env bash\n' > "$TMP/profile/profiledef.sh"
 printf '[options]\n' > "$TMP/profile/pacman.conf"
-install -d "$TMP/profile/airootfs/etc/systemd/system" "$TMP/profile/airootfs/root"
+install -d "$TMP/profile/airootfs/etc/systemd/system" "$TMP/profile/airootfs/root" \
+  "$TMP/profile/airootfs/etc/skel/.config/gtk-4.0" "$TMP/profile/airootfs/etc/skel/.config/gtk-3.0"
+cat > "$TMP/profile/airootfs/etc/skel/.config/kdeglobals" <<'KDEGLOBALS'
+[General]
+ColorScheme=BreezeDark
+KDEGLOBALS
+for gtk_config in "$TMP/profile/airootfs/etc/skel/.config/gtk-3.0/settings.ini" "$TMP/profile/airootfs/etc/skel/.config/gtk-4.0/settings.ini"; do
+  printf '[Settings]\\ngtk-application-prefer-dark-theme=1\\ngtk-theme-name=Breeze-Dark\\n' > "$gtk_config"
+done
+install -d "$TMP/profile/airootfs/etc/systemd"
+cat > "$TMP/profile/airootfs/etc/systemd/zram-generator.conf" <<'ZRAM'
+[zram0]
+zram-size = min(ram / 2, 4096)
+compression-algorithm = zstd
+ZRAM
 ln -s /usr/lib/systemd/system/lightdm.service "$TMP/profile/airootfs/etc/systemd/system/display-manager.service"
 ln -s /usr/lib/systemd/system/graphical.target "$TMP/profile/airootfs/etc/systemd/system/default.target"
 install -d "$TMP/profile/airootfs/etc/systemd/system/graphical.target.wants"
@@ -48,6 +62,8 @@ autologin-session=plasma
 systemctl --root=/ set-default graphical.target
 systemctl --root=/ enable lightdm.service
 systemctl --root=/ enable NetworkManager.service
+systemctl --root=/ enable bluetooth.service
+systemctl --root=/ enable power-profiles-daemon.service
 CUSTOMIZE
 
 tools=(
