@@ -53,7 +53,7 @@ OUT=$(cd -- "$OUT" && pwd -P)
 SUCCESS=0
 cleanup() {
   if ((SUCCESS == 0)); then
-    printf 'Smoke-test failed; preserving diagnostic logs at: %s\\n' "$OUT" >&2
+    printf 'Smoke-test failed; preserving diagnostic logs at: %s\n' "$OUT" >&2
   fi
 }
 trap cleanup EXIT INT TERM
