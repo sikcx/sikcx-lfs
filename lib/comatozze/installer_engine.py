@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Comatozze OS UEFI clean-disk installation engine.
+
+Destructive operations are gated by a fresh lsblk scan and an exact target phrase.
+This engine supports clean-drive UEFI installs only. Never use on production disks
+until the disposable-VM install test suite has passed.
+"""
+from __future__ import annotations
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+class InstallError(RuntimeError):
+    pass
+
+def run(argv, *, input_text=None):
+    print("+ " + " ".join(str(x) for x in argv), flush=True)
+    p = subprocess.run(argv, input=input_text, text=True, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, check=False)
+    if p.stdout:
+        print(p.stdout, flush=True)
+    if p.returncode:
+        raise InstallError(f"Command failed ({p.returncode}): {argv[0]}")
+    return p.stdout
+
+def inventory():
+    raw = run(["lsblk", "--json", "--bytes", "--output",
+               "NAME,PATH,SIZE,TYPE,MODEL,SERIAL,WWN,RM,RO,FSTYPE,MOUNTPOINTS"])
+    return json.loads(raw)
+
+def descendants(d):
+    yield d
+    for c in d.get("children") or []:
+        yield from descendants(c)
+
+def validate_target(path, serial):
+    if not re.fullmatch(r"/dev/[A-Za-z0-9._+-]+", path or ""):
+        raise InstallError("Target must be a canonical whole-disk /dev path.")
+    data = inventory()
+    matches = [d for d in data.get("blockdevices", [])
+               if d.get("type") == "disk" and d.get("path") == path]
+    if len(matches) != 1:
+        raise InstallError("Selected disk is no longer uniquely present.")
+    disk = matches[0]
+    if str(disk.get("serial") or "") != serial:
+        raise InstallError("Disk identity changed since review. Rescan and review again.")
+    if disk.get("rm") not in (False, 0, "0", "false"):
+        raise InstallError("Removable disks are blocked.")
+    if disk.get("ro") not in (False, 0, "0", "false"):
+        raise InstallError("Read-only disks are blocked.")
+    size = int(disk.get("size") or 0)
+    if size < 20 * 1024**3:
+        raise InstallError("Disk is below the 20 GiB minimum.")
+    for item in descendants(disk):
+        mounts = item.get("mountpoints") or []
+        if isinstance(mounts, str):
+            mounts = [mounts]
+        if any(m for m in mounts if str(m).strip()):
+            raise InstallError("Disk or one of its partitions is mounted; refusing to continue.")
+    return disk
+
+def validate_config(c):
+    username = c.get("username", "")
+    hostname = c.get("hostname", "")
+    password = c.get("password", "")
+    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}", username):
+        raise InstallError("Username must be 1–31 lowercase Linux account characters.")
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}", hostname):
+        raise InstallError("Hostname is invalid.")
+    if not isinstance(password, str) or len(password) < 10 or "\n" in password or ":" in password:
+        raise InstallError("Password must be at least 10 characters and contain no newline or colon.")
+    timezone = c.get("timezone", "Australia/Melbourne")
+    if not re.fullmatch(r"[A-Za-z0-9_+./-]{1,80}", timezone) or ".." in timezone:
+        raise InstallError("Timezone value is invalid.")
+    if not Path("/usr/share/zoneinfo", timezone).is_file():
+        raise InstallError("Selected timezone is not present in the live image.")
+    return username, hostname, password, timezone
+
+def install(c):
+    if os.geteuid() != 0:
+        raise InstallError("Installer engine must run as root.")
+    if not Path("/sys/firmware/efi").exists():
+        raise InstallError("This installer build supports UEFI boot only.")
+    target = c.get("target")
+    serial = str(c.get("serial") or "")
+    disk = validate_target(target, serial)
+    username, hostname, password, timezone = validate_config(c)
+    expected = f"ERASE {target} {serial or 'NO-SERIAL'}"
+    if c.get("confirmation") != expected:
+        raise InstallError("Destructive confirmation did not match the exact disk identity.")
+    required = ["sgdisk", "partprobe", "mkfs.fat", "mkfs.btrfs", "pacstrap",
+                "genfstab", "arch-chroot", "grub-install", "grub-mkconfig"]
+    missing = [x for x in required if not shutil.which(x)]
+    if missing:
+        raise InstallError("Live image is missing installer tools: " + ", ".join(missing))
+    print(f"TARGET: {target} | {disk.get('model') or 'Unknown model'} | {int(disk['size'])/1024**3:.1f} GiB", flush=True)
+    # Revalidate immediately before the first destructive command.
+    validate_target(target, serial)
+    run(["sgdisk", "--zap-all", target])
+    run(["sgdisk", "--clear", "--new=1:1MiB:+1GiB", "--typecode=1:EF00",
+         "--change-name=1:Comatozze-EFI", "--new=2:0:0", "--typecode=2:8300",
+         "--change-name=2:Comatozze-root", target])
+    run(["partprobe", target])
+    run(["udevadm", "settle"])
+    if re.search(r"(nvme|mmcblk)", target):
+        esp, root = target + "p1", target + "p2"
+    else:
+        esp, root = target + "1", target + "2"
+    run(["mkfs.fat", "-F32", "-n", "COMATOZZE_EFI", esp])
+    run(["mkfs.btrfs", "-f", "-L", "COMATOZZE", root])
+    run(["mount", root, "/mnt"])
+    for subvol in ("@", "@home", "@log", "@cache"):
+        run(["btrfs", "subvolume", "create", f"/mnt/{subvol}"])
+    run(["umount", "/mnt"])
+    run(["mount", "-o", "noatime,compress=zstd,subvol=@",
+         root, "/mnt"])
+    for mountpoint, subvol in (("home", "@home"), ("var/log", "@log"), ("var/cache", "@cache")):
+        Path("/mnt", mountpoint).mkdir(parents=True, exist_ok=True)
+        run(["mount", "-o", f"noatime,compress=zstd,subvol={subvol}", root,
+             f"/mnt/{mountpoint}"])
+    Path("/mnt/boot").mkdir(exist_ok=True)
+    run(["mount", esp, "/mnt/boot"])
+    packages = ["base", "linux", "linux-firmware", "btrfs-progs", "grub",
+                "efibootmgr", "dosfstools", "networkmanager", "sudo",
+                "plasma-desktop", "plasma-workspace", "plasma-nm", "plasma-pa",
+                "lightdm", "lightdm-gtk-greeter", "pipewire", "pipewire-pulse",
+                "wireplumber", "bluez", "bluez-utils", "firewalld",
+                "power-profiles-daemon", "zram-generator", "konsole", "dolphin",
+                "ark", "kate", "networkmanager"]
+    profile = Path("/usr/share/comatozze/packages.x86_64")
+    if profile.is_file():
+        for line in profile.read_text().splitlines():
+            name = line.strip()
+            if name and not name.startswith("#") and re.fullmatch(r"[A-Za-z0-9@._+-]+", name):
+                packages.append(name)
+    packages = list(dict.fromkeys(packages))
+    run(["pacstrap", "-K", "/mnt", *packages])
+    fstab = run(["genfstab", "-U", "/mnt"])
+    Path("/mnt/etc").mkdir(exist_ok=True)
+    Path("/mnt/etc/fstab").write_text(fstab)
+    Path("/mnt/etc/hostname").write_text(hostname + "\n")
+    Path("/mnt/etc/locale.gen").write_text("en_AU.UTF-8 UTF-8\nen_US.UTF-8 UTF-8\n")
+    Path("/mnt/etc/locale.conf").write_text("LANG=en_AU.UTF-8\n")
+    Path("/mnt/etc/vconsole.conf").write_text("KEYMAP=us\n")
+    Path("/mnt/etc/timezone").write_text(timezone + "\n")
+    run(["arch-chroot", "/mnt", "ln", "-sf", f"/usr/share/zoneinfo/{timezone}", "/etc/localtime"])
+    run(["arch-chroot", "/mnt", "locale-gen"])
+    run(["arch-chroot", "/mnt", "useradd", "-m", "-G", "wheel,audio,video,storage,optical", "-s", "/bin/bash", username])
+    run(["arch-chroot", "/mnt", "chpasswd"], input_text=f"{username}:{password}\n")
+    run(["arch-chroot", "/mnt", "passwd", "-l", "root"])
+    sudoers = Path("/mnt/etc/sudoers.d")
+    sudoers.mkdir(parents=True, exist_ok=True)
+    (sudoers / "10-wheel").write_text("%wheel ALL=(ALL:ALL) ALL\n")
+    (sudoers / "10-wheel").chmod(0o440)
+    run(["arch-chroot", "/mnt", "systemctl", "enable", "NetworkManager", "lightdm",
+         "bluetooth", "firewalld", "power-profiles-daemon", "systemd-timesyncd"])
+    run(["arch-chroot", "/mnt", "grub-install", "--target=x86_64-efi",
+         "--efi-directory=/boot", "--bootloader-id=Comatozze", "--recheck"])
+    run(["arch-chroot", "/mnt", "grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
+    print("INSTALLATION COMPLETE. Review the log, then reboot and remove the live USB.", flush=True)
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", required=True)
+    args = parser.parse_args()
+    path = Path(args.config)
+    try:
+        c = json.loads(path.read_text())
+        install(c)
+    except (OSError, ValueError, InstallError, subprocess.SubprocessError) as exc:
+        print(f"INSTALLATION FAILED: {exc}", file=sys.stderr, flush=True)
+        sys.exit(1)
+    finally:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+
+if __name__ == "__main__":
+    main()
