@@ -25,7 +25,7 @@ Review out/profile before building. A successful ISO build does not prove that t
 5. Confirm the destructive operation explicitly.
 6. Install the complete Comatozze OS, reboot, and complete first-boot setup.
 
-**This workflow is the product target, not a completed feature.** The GTK4 Comatozze installer now has a branded three-step graphical workflow: drive inspection, layout review, and dry-run blueprint generation. It uses the read-only planning library, excludes mounted/removable/read-only/undersized drives, and proposes a GPT layout for UEFI or legacy BIOS. It does not invoke Archinstall or execute disk operations. The CLI planner remains available as `comatozze-install-plan disks` and `comatozze-install-plan plan --target /dev/DEVICE --firmware uefi`. This milestone is a GUI planning experience, not yet an OS installer; do not use it to install on a real drive. The full requirements are in docs/INSTALLATION-AND-UPDATES.md.
+The GTK installer is connected to a separate guarded installation engine. The current implementation supports UEFI clean-drive installs only, uses GPT + Btrfs subvolumes, installs the configured Arch package set, configures a first user and desktop services, and installs GRUB with a removable-media fallback. It deliberately refuses ambiguous, mounted, removable, read-only, or insufficiently identified disks. This is still experimental: the complete install and first-boot workflow has not passed the disposable-VM release gate. Do not use it on a physical disk containing data. The CLI planner remains available as `comatozze-install-plan disks` and `comatozze-install-plan plan --target /dev/DEVICE --firmware uefi`. See docs/INSTALLATION-AND-UPDATES.md.
 
 ## System updates
 
