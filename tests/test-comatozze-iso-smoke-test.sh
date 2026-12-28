@@ -30,9 +30,9 @@ args = sys.argv[1:]
 serial = next(a[5:] for a in args if a.startswith("file:") and args[args.index("-serial")+1] == a)
 monitor = next(a[5:].split(",")[0] for a in args if a.startswith("unix:"))
 pathlib.Path(serial).write_text(
-    "Comatozze OS live environment\\ncomatozze-live login: \\n"
-    "Started Simple Desktop Display Manager.\\n"
-    "pam_unix(sddm:session): session opened for user comatozze(uid=1000)\\n"
+    "Comatozze OS live environment\ncomatozze-live login: \n"
+    "Started Simple Desktop Display Manager.\n"
+    "pam_unix(sddm:session): session opened for user comatozze(uid=1000)\n"
 )
 try: os.unlink(monitor)
 except FileNotFoundError: pass
@@ -43,16 +43,15 @@ def serve():
         try: conn,_=server.accept()
         except socket.timeout: continue
         with conn:
-            conn.sendall(b"QEMU mock monitor\\n(qemu) ")
+            conn.sendall(b"QEMU mock monitor\n(qemu) ")
             command=conn.recv(4096).decode(errors="replace")
             if command.startswith("screendump "):
                 target=command.split(" ",1)[1].strip()
                 w,h=800,600
-                row=bytes((x%256, y%256, (x+y)%256) for y in [] for x in []) if False else None
                 with open(target,"wb") as out:
-                    out.write(f"P6\\n{w} {h}\\n255\\n".encode())
+                    out.write(f"P6\n{w} {h}\n255\n".encode())
                     out.write(bytes(component for y in range(h) for x in range(w) for component in (x%256,y%256,(x+y)%256)))
-                conn.sendall(b"Wrote screenshot\\n")
+                conn.sendall(b"Wrote screenshot\n")
 thread=threading.Thread(target=serve,daemon=True); thread.start()
 try:
     while True: time.sleep(1)
@@ -60,7 +59,7 @@ except KeyboardInterrupt: pass
 MOCK
 chmod +x "$TMP/mock-bin/"*
 export PATH="$TMP/mock-bin:$PATH"
-printf 'fake iso image bytes\\n' > "$TMP/test.iso"
+printf 'fake iso image bytes\n' > "$TMP/test.iso"
 before="$(sha256sum "$TMP/test.iso" | awk '{print $1}')"
 bash "$APP" "$TMP/test.iso" --output "$TMP/result" --memory 2048 --seconds 30
 after="$(sha256sum "$TMP/test.iso" | awk '{print $1}')"
