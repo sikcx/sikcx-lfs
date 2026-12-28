@@ -20,6 +20,32 @@ cp -a "$SOURCE_PROFILE" "$PROFILE"
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
 install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/comatozze" "$PROFILE/airootfs/usr/share/applications"
 
+# Stage desktop defaults in the overlay itself so they exist before profile
+# audits and are present even when the live image is booted.
+install -d "$PROFILE/airootfs/etc/skel/.config/gtk-3.0" \
+  "$PROFILE/airootfs/etc/skel/.config/gtk-4.0" \
+  "$PROFILE/airootfs/etc/systemd"
+cat > "$PROFILE/airootfs/etc/skel/.config/kdeglobals" <<'KDEGLOBALS'
+[General]
+ColorScheme=BreezeDark
+[KDE]
+widgetStyle=Breeze
+[Icons]
+Theme=breeze-dark
+KDEGLOBALS
+for gtk_config in "$PROFILE/airootfs/etc/skel/.config/gtk-3.0/settings.ini" "$PROFILE/airootfs/etc/skel/.config/gtk-4.0/settings.ini"; do
+  cat > "$gtk_config" <<'GTK'
+[Settings]
+gtk-application-prefer-dark-theme=1
+gtk-theme-name=Breeze-Dark
+GTK
+done
+cat > "$PROFILE/airootfs/etc/systemd/zram-generator.conf" <<'ZRAM'
+[zram0]
+zram-size = min(ram / 2, 4096)
+compression-algorithm = zstd
+ZRAM
+
 # Make the live KDE session start automatically. Archiso does not enable
 # display managers merely because their packages are present in packages.x86_64.
 install -d "$PROFILE/airootfs/etc/systemd/system"
