@@ -412,7 +412,12 @@ class Installer(Gtk.Application):
         )
         warning.add_css_class("warning-card")
         page.append(warning)
-        return page
+        # The account fields and two independent confirmations can exceed a
+        # small laptop display; keep the footer controls fixed and scroll this page.
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_child(page)
+        return scroll
 
     def build_complete_page(self):
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22)
