@@ -25,10 +25,10 @@ install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bi
 install -d "$PROFILE/airootfs/etc/systemd/system"
 ln -sfn /usr/lib/systemd/system/graphical.target "$PROFILE/airootfs/etc/systemd/system/default.target"
 ln -sfn /usr/lib/systemd/system/sddm.service "$PROFILE/airootfs/etc/systemd/system/display-manager.service"
-# Enable SDDM in graphical.target. The display-manager.service alias alone
-# does not pull the service into the boot transaction on a fresh Archiso image.
+# Enable SDDM exactly as systemctl enable sddm does: graphical.target
+# pulls in the display-manager alias, which resolves to the selected DM.
 install -d "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants"
-ln -sfn /usr/lib/systemd/system/sddm.service "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/sddm.service"
+ln -sfn /etc/systemd/system/display-manager.service "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/display-manager.service"
 install -d "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
 ln -sfn /usr/lib/systemd/system/NetworkManager.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 
