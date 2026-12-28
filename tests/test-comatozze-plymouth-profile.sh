@@ -6,7 +6,7 @@ trap 'rm -rf "$TMP"' EXIT
 PROFILE="$TMP/profile"
 mkdir -p "$PROFILE/airootfs/etc/mkinitcpio.conf.d" "$PROFILE/grub" "$PROFILE/syslinux" "$PROFILE/efiboot/loader/entries"
 cat > "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf" <<'CONF'
-HOOKS=(base udev microcode modconf memdisk archiso archiso_loop_mnt block plymouth filesystems keyboard)
+HOOKS=(base udev microcode modconf memdisk archiso archiso_loop_mnt archiso_pxe_common archiso_pxe_nbd archiso_pxe_http archiso_pxe_nfs block plymouth filesystems keyboard)
 COMPRESSION="xz"
 CONF
 printf 'linux /vmlinuz-linux archisobasedir=arch splash %%KERNEL_PARAMS%%\n' > "$PROFILE/grub/grub.cfg"
@@ -16,6 +16,7 @@ printf 'options archisobasedir=arch splash %%KERNEL_PARAMS%%\n' > "$PROFILE/efib
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
 grep -q 'archiso_loop_mnt block filesystems' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 ! grep -q '^HOOKS=.*plymouth' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+! grep -q 'archiso_pxe_' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 ! grep -q 'splash' "$PROFILE/grub/grub.cfg"
 ! grep -q 'splash' "$PROFILE/syslinux/archiso_sys-linux.cfg"
 ! grep -q 'splash' "$PROFILE/efiboot/loader/entries/01-comatozze.conf"
