@@ -69,12 +69,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86 qemu-utils
-      - name: Boot the ISO and require the live login prompt
+      - name: Boot the ISO and require SDDM autologin plus rendered desktop
         run: |
           shopt -s nullglob
           isos=(out/iso/*.iso)
           (( ${#isos[@]} == 1 ))
-          bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 180 --memory 3072 --output out/boot-smoke
+          bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 300 --memory 4096 --output out/boot-smoke
       - name: Upload ISO, checksum, and manifest
         uses: actions/upload-artifact@v4
         with:
