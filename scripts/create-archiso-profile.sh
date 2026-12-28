@@ -30,6 +30,9 @@ ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/s
 install -d "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants"
 ln -sfn /etc/systemd/system/display-manager.service "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/display-manager.service"
 install -d "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
+# Start LightDM from multi-user.target as a fallback even if a bootloader entry
+# or initramfs ignores the graphical.target kernel override.
+ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/lightdm.service"
 ln -sfn /usr/lib/systemd/system/NetworkManager.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 
 for tool in comatozze-install-plan comatozze comatozze-doctor comatozze-pkg comatozze-deb comatozzectl comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-software comatozze-recovery; do
