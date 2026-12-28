@@ -55,6 +55,9 @@ case "$mode" in
       fi
     done < <(find "$tmp/source/lib/comatozze" -maxdepth 1 -type f -print0)
   fi
+  for helper in configure-cachyos-repos.sh install-comatozze-artwork.sh install-comatozze-identity.sh; do
+    [[ ! -f "$tmp/source/scripts/$helper" ]] || install -m 0755 "$tmp/source/scripts/$helper" "/usr/local/lib/comatozze/$helper"
+  done
   [[ ! -f "$tmp/source/customize/comatozze.css" ]] || install -m 0644 "$tmp/source/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
   install -d /usr/lib/systemd/user
   for unit in "$tmp/source"/systemd/user/comatozze-update-check.*; do
