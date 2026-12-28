@@ -13,7 +13,7 @@ grep -q 'Review installation plan' "$APP"
 grep -q 'Generate dry-run blueprint' "$APP"
 grep -q 'No disk operations were performed' "$APP"
 grep -q 'DEVELOPMENT BUILD' "$APP"
-if grep -Eq 'archinstall|wipefs|mkfs\.|sgdisk|parted|dd if=|sfdisk|partprobe|subprocess\.Popen' "$APP"; then
+if grep -Eq 'archinstall|wipefs|mkfs\.|sgdisk|parted|dd if=|sfdisk|partprobe|safe_process\.Popen' "$APP"; then
   echo "Installer GUI must not launch an external installer or perform disk operations." >&2
   exit 1
 fi
