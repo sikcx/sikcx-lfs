@@ -82,6 +82,8 @@ def validate_config(c):
     password = c.get("password", "")
     if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}", username):
         raise InstallError("Username must be 1–31 lowercase Linux account characters.")
+    if username in {"root", "bin", "daemon", "mail", "ftp", "http", "nobody", "systemd-network", "systemd-resolve"}:
+        raise InstallError("That username is reserved by the operating system.")
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}", hostname):
         raise InstallError("Hostname is invalid.")
     if not isinstance(password, str) or len(password) < 10 or "\n" in password or ":" in password:
