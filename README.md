@@ -4,7 +4,7 @@
 
 Comatozze OS is intended to boot from its own live ISO and install directly onto a clean, user-selected drive. It is not a theme or post-install conversion layer for CachyOS, and a user should not need to install another Linux distribution first.
 
-> **Development status:** experimental live Archiso profile and desktop utilities. A complete Comatozze graphical installer, signed Comatozze package repository, successful clean-drive installation, and tested upgrade/recovery path are not yet complete. This repository does not currently provide a production-ready installer or stable OS release.
+> **Development status:** experimental Archiso-based OS. The live image includes a GTK installer connected to a guarded UEFI clean-drive installation engine. The complete install → reboot → login → upgrade → recovery path has not yet passed the disposable-VM release gate. There is no signed Comatozze package repository or production stable release. Do not install on a physical data drive.
 
 ## Build the live image
 
