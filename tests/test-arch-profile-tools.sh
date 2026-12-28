@@ -77,19 +77,10 @@ systemctl --root=/ enable cups.service
 systemctl --root=/ enable systemd-timesyncd.service
 CUSTOMIZE
 
-tools=(
-  comatozze comatozze-doctor comatozze-pkg comatozze-migrate
-  comatozze-installer comatozze-install-plan comatozze-welcome
-  comatozze-center comatozze-backup comatozze-recovery comatozze-hardware
-  comatozze-maintenance comatozze-first-boot comatozze-network
-  comatozze-desktop comatozze-system-monitor comatozze-driver
-  comatozze-gaming comatozze-theme comatozze-security comatozze-storage
-  comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot
-  comatozze-logs comatozze-software
-)
-for tool in "${tools[@]}"; do
-  install -m 0755 "$ROOT/bin/$tool" "$TMP/profile/airootfs/usr/local/bin/$tool"
-done
+while IFS= read -r -d '' source_tool; do
+  tool="$(basename "$source_tool")"
+  install -m 0755 "$source_tool" "$TMP/profile/airootfs/usr/local/bin/$tool"
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0)
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze/installer_plan.py"
 cat > "$TMP/profile/airootfs/usr/share/desktop-directories/comatozze.directory" <<'DIRECTORY'
