@@ -49,7 +49,7 @@ def _device_has_holders(item, sysfs_root=Path("/sys/dev/block")):
     except OSError as exc:
         raise InstallError("Could not verify block-device holders; refusing to erase this disk.") from exc
 
-def validate_target(path, serial):
+def validate_target(path, identity_kind, identity_value):
     if not re.fullmatch(r"/dev/[A-Za-z0-9._+-]+", path or ""):
         raise InstallError("Target must be a canonical whole-disk /dev path.")
     data = inventory()
@@ -58,12 +58,17 @@ def validate_target(path, serial):
     if len(matches) != 1:
         raise InstallError("Selected disk is no longer uniquely present.")
     disk = matches[0]
-    serial_matches = [d for d in data.get("blockdevices", [])
-                      if d.get("type") == "disk" and str(d.get("serial") or "") == serial]
-    if len(serial_matches) != 1:
-        raise InstallError("Disk serial is missing or duplicated; refusing an ambiguous target.")
-    if not serial or str(disk.get("serial") or "") != serial:
-        raise InstallError("A stable disk serial is required and must still match. This disk cannot be safely targeted.")
+    if identity_kind not in ("serial", "wwn"):
+        raise InstallError("A hardware serial or WWN is required to identify the target disk.")
+    identity_value = str(identity_value or "").strip()
+    if not identity_value:
+        raise InstallError("The selected disk has no stable hardware identity.")
+    identity_matches = [d for d in data.get("blockdevices", [])
+                        if d.get("type") == "disk" and str(d.get(identity_kind) or "").strip() == identity_value]
+    if len(identity_matches) != 1:
+        raise InstallError("Disk hardware identity is missing or duplicated; refusing an ambiguous target.")
+    if str(disk.get(identity_kind) or "").strip() != identity_value:
+        raise InstallError("The selected disk hardware identity changed; refusing to continue.")
     if disk.get("rm") not in (False, 0, "0", "false"):
         raise InstallError("Removable disks are blocked.")
     if disk.get("ro") not in (False, 0, "0", "false"):
@@ -125,10 +130,11 @@ def install(c):
     if shutil.which("findmnt") and subprocess.run(["findmnt", "-rn", "/mnt"], capture_output=True).returncode == 0:
         raise InstallError("/mnt is already mounted; refusing to interfere with an existing mount.")
     target = c.get("target")
-    serial = str(c.get("serial") or "")
-    disk = validate_target(target, serial)
+    identity_kind = str(c.get("identity_kind") or "")
+    identity_value = str(c.get("identity_value") or "")
+    disk = validate_target(target, identity_kind, identity_value)
     username, hostname, password, timezone = validate_config(c)
-    expected = f"ERASE {target} {serial or 'NO-SERIAL'}"
+    expected = f"ERASE {target} {identity_kind}:{identity_value}"
     if c.get("confirmation") != expected:
         raise InstallError("Destructive confirmation did not match the exact disk identity.")
     required = ["sgdisk", "partprobe", "mkfs.fat", "mkfs.btrfs", "pacstrap",
@@ -138,7 +144,7 @@ def install(c):
         raise InstallError("Live image is missing installer tools: " + ", ".join(missing))
     print(f"TARGET: {target} | {disk.get('model') or 'Unknown model'} | {int(disk['size'])/1024**3:.1f} GiB", flush=True)
     # Revalidate immediately before the first destructive command.
-    validate_target(target, serial)
+    validate_target(target, identity_kind, identity_value)
     run(["sgdisk", "--zap-all", target])
     run(["sgdisk", "--clear", "--new=1:1MiB:+1GiB", "--typecode=1:EF00",
          "--change-name=1:Comatozze-EFI", "--new=2:0:0", "--typecode=2:8300",
