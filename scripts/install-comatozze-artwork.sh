@@ -15,8 +15,7 @@ done
 target() { printf '%s%s' "$DESTDIR" "$1"; }
 install -d "$(target /usr/share/backgrounds/comatozze)" \
   "$(target /usr/share/plymouth/themes/comatozze)" \
-  "$(target /usr/share/sddm/themes/breeze)" \
-  "$(target /etc/sddm.conf.d)" \
+  "$(target /etc/lightdm)" \
   "$(target /etc/xdg/autostart)" \
   "$(target /etc/plymouth)"
 
@@ -34,15 +33,10 @@ OnlyShowIn=KDE;
 X-KDE-autostart-after=panel
 DESKTOP
 
-cat > "$(target /etc/sddm.conf.d/10-comatozze.conf)" <<'SDDM'
-[Theme]
-Current=breeze
-SDDM
-
-cat > "$(target /usr/share/sddm/themes/breeze/theme.conf.user)" <<'THEME'
-[General]
+cat > "$(target /etc/lightdm/lightdm-gtk-greeter.conf)" <<'GREETER'
+[greeter]
 background=/usr/share/backgrounds/comatozze/lockscreen.png
-THEME
+GREETER
 
 cat > "$(target /usr/share/plymouth/themes/comatozze/comatozze.plymouth)" <<'PLYMOUTH'
 [Plymouth Theme]
@@ -69,5 +63,5 @@ cat > "$(target /etc/plymouth/plymouthd.conf)" <<'PLYCONF'
 Theme=comatozze
 PLYCONF
 
-printf 'Installed Comatozze OS wallpaper, SDDM background, and Plymouth theme into %s\n' "${DESTDIR:-/}"
+printf 'Installed Comatozze OS wallpaper, LightDM greeter background, and Plymouth theme into %s\n' "${DESTDIR:-/}"
 printf 'Plymouth activation in the initramfs and bootloader remains an explicit boot-configuration step.\n'
