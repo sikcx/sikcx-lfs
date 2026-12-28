@@ -47,6 +47,10 @@ def validate_target(path, serial):
     if len(matches) != 1:
         raise InstallError("Selected disk is no longer uniquely present.")
     disk = matches[0]
+    serial_matches = [d for d in data.get("blockdevices", [])
+                      if d.get("type") == "disk" and str(d.get("serial") or "") == serial]
+    if len(serial_matches) != 1:
+        raise InstallError("Disk serial is missing or duplicated; refusing an ambiguous target.")
     if not serial or str(disk.get("serial") or "") != serial:
         raise InstallError("A stable disk serial is required and must still match. This disk cannot be safely targeted.")
     if disk.get("rm") not in (False, 0, "0", "false"):
