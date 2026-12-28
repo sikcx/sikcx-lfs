@@ -109,6 +109,16 @@ install -d "$PROFILE/airootfs/usr/share/comatozze"
 install -m 0644 "$ROOT/iso/packages.x86_64" "$PROFILE/airootfs/usr/share/comatozze/packages.x86_64"
 install -m 0644 "$ROOT/systemd/user/comatozze-update-check.service" "$PROFILE/airootfs/usr/lib/systemd/user/comatozze-update-check.service"
 install -m 0644 "$ROOT/systemd/user/comatozze-update-check.timer" "$PROFILE/airootfs/usr/lib/systemd/user/comatozze-update-check.timer"
+cat > "$PROFILE/airootfs/usr/share/applications/comatozze-update-center.desktop" <<'UPDATE_DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Comatozze Update Center
+Comment=Check and install Comatozze and Arch updates
+Exec=comatozze-update-center
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;
+UPDATE_DESKTOP
 install -d "$PROFILE/airootfs/etc/skel/.config/systemd/user/timers.target.wants"
 ln -sfn /usr/lib/systemd/user/comatozze-update-check.timer "$PROFILE/airootfs/etc/skel/.config/systemd/user/timers.target.wants/comatozze-update-check.timer"
 source_commit="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf unknown)"
