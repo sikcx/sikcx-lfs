@@ -63,6 +63,7 @@ systemctl --root=/ set-default graphical.target
 systemctl --root=/ enable lightdm.service
 systemctl --root=/ enable NetworkManager.service
 systemctl --root=/ enable bluetooth.service
+systemctl --root=/ enable power-profiles-daemon.service
 systemctl --root=/ enable firewalld.service
 systemctl --root=/ enable cups.service
 systemctl --root=/ enable systemd-timesyncd.service
