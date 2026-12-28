@@ -40,7 +40,6 @@ discover
 
 xorg-server
 xorg-xwayland
-plasma-x11-session
 lightdm
 lightdm-gtk-greeter
 kwallet
