@@ -27,6 +27,8 @@ DM="$PROFILE/airootfs/etc/systemd/system/display-manager.service"
 DEFAULT_TARGET="$PROFILE/airootfs/etc/systemd/system/default.target"
 [[ -L "$DM" && "$(readlink "$DM")" == "/usr/lib/systemd/system/sddm.service" ]] || fail "Live display-manager.service must point to SDDM."
 [[ -L "$DEFAULT_TARGET" && "$(readlink "$DEFAULT_TARGET")" == "/usr/lib/systemd/system/graphical.target" ]] || fail "Live default.target must select graphical.target."
+DM_WANTS="$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/display-manager.service"
+[[ -L "$DM_WANTS" && "$(readlink "$DM_WANTS")" == "/etc/systemd/system/display-manager.service" ]] || fail "graphical.target must pull in the display-manager.service alias."
 grep -Fxq sddm "$PACKAGES" || fail "SDDM package is missing from the ISO package list."
 for package in xorg-server xorg-xwayland; do
   grep -Fxq "$package" "$PACKAGES" || fail "Required graphical session package is missing: $package"
