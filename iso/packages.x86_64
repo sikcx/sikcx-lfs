@@ -25,6 +25,7 @@ python-gobject
 gtk4
 procps-ng
 power-profiles-daemon
+zram-generator
 plasma-desktop
 plasma-workspace
 plasma-nm
