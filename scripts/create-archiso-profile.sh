@@ -49,7 +49,7 @@ if ! id comatozze >/dev/null 2>&1; then
 fi
 passwd --lock comatozze
 install -d -m 0755 /etc/sudoers.d /etc/sddm.conf.d
-printf '%s\\n' 'comatozze ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-comatozze-live
+printf '%s\n' 'comatozze ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-comatozze-live
 chmod 0440 /etc/sudoers.d/99-comatozze-live
 visudo --check --file=/etc/sudoers.d/99-comatozze-live
 
