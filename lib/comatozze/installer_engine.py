@@ -175,7 +175,7 @@ def install(c):
                 "lightdm", "lightdm-gtk-greeter", "pipewire", "pipewire-pulse",
                 "wireplumber", "bluez", "bluez-utils", "firewalld",
                 "power-profiles-daemon", "zram-generator", "konsole", "dolphin",
-                "ark", "kate", "networkmanager"]
+                "ark", "kate"]
     profile = Path("/usr/share/comatozze/packages.x86_64")
     if profile.is_file():
         for line in profile.read_text().splitlines():
@@ -233,9 +233,11 @@ def install(c):
     sudoers.mkdir(parents=True, exist_ok=True)
     (sudoers / "10-wheel").write_text("%wheel ALL=(ALL:ALL) ALL\n")
     (sudoers / "10-wheel").chmod(0o440)
-    # Remove the live-only installer launcher from the installed desktop.
+    # Remove both live-only installer launchers before the installed account is created.
+    # The desktop shortcut is copied from /etc/skel by useradd, so remove it there too.
     (Path("/mnt/usr/share/applications/comatozze-installer.desktop")).unlink(missing_ok=True)
     (Path("/mnt/usr/local/bin/comatozze-installer")).unlink(missing_ok=True)
+    (Path("/mnt/etc/skel/Desktop/Install-Comatozze-OS.desktop")).unlink(missing_ok=True)
     run(["arch-chroot", "/mnt", "systemctl", "enable", "NetworkManager", "lightdm",
          "bluetooth", "firewalld", "power-profiles-daemon", "systemd-timesyncd"])
     run(["arch-chroot", "/mnt", "grub-install", "--target=x86_64-efi",
