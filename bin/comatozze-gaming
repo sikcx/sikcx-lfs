@@ -12,6 +12,15 @@ ROOTS = [
     HOME / ".steam/steam/steamapps",
     HOME / ".var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps",
 ]
+PROTON_ROOTS = [
+    HOME / ".local/share/Steam/steamapps/common",
+    HOME / ".steam/steam/steamapps/common",
+    HOME / ".var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common",
+]
+CUSTOM_PROTON_ROOTS = [
+    HOME / ".local/share/Steam/compatibilitytools.d",
+    HOME / ".steam/root/compatibilitytools.d",
+]
 LAUNCHERS = [
     ("Steam", HOME / ".local/share/Steam"),
     ("Lutris", HOME / ".local/share/lutris"),
@@ -25,6 +34,7 @@ GAMING_TOOLS = [
     ("Gamescope", "gamescope"),
     ("Wine", "wine"),
     ("Winetricks", "winetricks"),
+    ("Protontricks", "protontricks"),
     ("Steam", "steam"),
     ("Lutris", "lutris"),
     ("Heroic", "heroic"),
@@ -79,6 +89,19 @@ def intel_gpu_status():
             continue
     return lines or ["  No Intel GPU telemetry exposed by this kernel/driver."]
 
+def proton_installations():
+    found = set()
+    for root in PROTON_ROOTS + CUSTOM_PROTON_ROOTS:
+        if not root.is_dir():
+            continue
+        try:
+            for path in root.iterdir():
+                if path.is_dir() and (path.name.lower().startswith("proton") or root in CUSTOM_PROTON_ROOTS):
+                    found.add(path.name)
+        except OSError:
+            continue
+    return sorted(found, key=str.casefold)
+
 def discover():
     lines = ["GRAPHICS"]
     lines.extend(f"  {item}" for item in graphics_devices())
@@ -87,6 +110,11 @@ def discover():
     lines += ["", "GAMING RUNTIME"]
     for label, command in GAMING_TOOLS:
         lines.append(f"  {label}: {'installed' if shutil.which(command) else 'not installed'}")
+    lines += ["", "PROTON RUNTIMES"]
+    proton = proton_installations()
+    lines.extend(f"  {name}" for name in proton)
+    if not proton:
+        lines.append("  No Proton runtimes found in standard Steam locations.")
     lines += ["", "GAME LAUNCHERS"]
     for label, path in LAUNCHERS:
         lines.append(f"  {label}: {'data found' if path.exists() else 'not found'}")
@@ -116,7 +144,8 @@ def discover():
               "  Intel iGPU uses the in-kernel i915 or xe driver and Mesa ANV Vulkan; no unsafe fixed clock is applied.",
               "  Core Ultra 5 135U target: Meteor Lake Intel Graphics, 4 Xe-cores, up to 1.9 GHz, DirectX 12.2 capability (Intel specification).",
               "  DirectX 9/10/11 Windows games can use DXVK to translate D3D to Vulkan.",
-              "  DirectX 12 games need VKD3D-Proton through a compatible Proton runtime; the vkd3d package alone is not VKD3D-Proton.",
+              "  DirectX 12 games use VKD3D-Proton supplied by compatible Proton runtimes; the standalone vkd3d package is not VKD3D-Proton.",
+              "  Protontricks provides per-game access to Winetricks actions for Steam Proton prefixes.",
               "  Prefer the Proton version selected per game; availability and compatibility vary by title.",
               "  Select Performance in KDE Power Management / power-profiles-daemon when plugged in.",
               "  Keep vents clear: sustained performance is limited by laptop cooling and shared RAM bandwidth.",
