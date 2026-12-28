@@ -73,9 +73,15 @@ ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/s
 ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/lightdm.service"
 ln -sfn /usr/lib/systemd/system/NetworkManager.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 
-for tool in comatozze-install-plan comatozze comatozze-doctor comatozze-pkg comatozze-deb comatozzectl comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-software comatozze-recovery comatozze-backup; do
-  install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
-done
+# Copy every executable CLI tool from the repository. This avoids a stale
+# hard-coded allowlist silently omitting newly added Comatozze applications.
+tool_count=0
+while IFS= read -r -d '' tool_path; do
+  tool="$(basename "$tool_path")"
+  install -m 0755 "$tool_path" "$PROFILE/airootfs/usr/local/bin/$tool"
+  ((tool_count += 1))
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
+(( tool_count > 0 )) || { echo "No executable Comatozze CLI tools were found." >&2; exit 1; }
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
 install -m 0644 "$ROOT/customize/comatozze.css" "$PROFILE/airootfs/usr/share/gtk-4.0/comatozze.css"
 install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/comatozze/configure-cachyos-repos.sh"
