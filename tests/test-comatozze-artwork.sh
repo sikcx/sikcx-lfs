@@ -19,6 +19,6 @@ done
 cmp "$ROOT/images/wallpaper.png" "$TMP/root/usr/share/backgrounds/comatozze/wallpaper.png"
 cmp "$ROOT/images/lockscreen.png" "$TMP/root/usr/share/backgrounds/comatozze/lockscreen.png"
 cmp "$ROOT/images/bootscreen.png" "$TMP/root/usr/share/plymouth/themes/comatozze/bootscreen.png"
-grep -q 'background=/usr/share/backgrounds/comatozze/lockscreen.png' "$TMP/root/usr/share/sddm/themes/breeze/theme.conf.user"
+grep -q 'background=/usr/share/backgrounds/comatozze/lockscreen.png' "$TMP/root/etc/lightdm/lightdm-gtk-greeter.conf"
 grep -q 'Theme=comatozze' "$TMP/root/etc/plymouth/plymouthd.conf"
 echo "Comatozze OS artwork staging tests passed."
