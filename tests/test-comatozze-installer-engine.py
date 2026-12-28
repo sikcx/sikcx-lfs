@@ -2,6 +2,7 @@
 """Static safety tests for the installer engine; no block-device commands run."""
 import importlib.util
 import unittest
+import tempfile
 from unittest import mock
 from pathlib import Path
 
@@ -11,6 +12,19 @@ engine = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(engine)
 
 class InstallerEngineSafetyTests(unittest.TestCase):
+    def test_holder_detection_uses_kernel_sysfs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            holders = root / "8:16" / "holders"
+            holders.mkdir(parents=True)
+            self.assertFalse(engine._device_has_holders({"maj:min": "8:16"}, root))
+            (holders / "dm-0").touch()
+            self.assertTrue(engine._device_has_holders({"maj:min": "8:16"}, root))
+
+    def test_missing_kernel_device_identity_fails_closed(self):
+        with self.assertRaisesRegex(engine.InstallError, "identity is missing"):
+            engine._device_has_holders({})
+
     def test_target_with_active_device_holder_is_rejected(self):
         payload = {"blockdevices": [{
             "name": "sdb", "path": "/dev/sdb", "size": 30 * 1024**3,
