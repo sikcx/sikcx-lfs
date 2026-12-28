@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Comatozze Gaming Center — read-only game launcher and library discovery."""
+"""Comatozze Gaming Center — read-only graphics and game-stack diagnostics."""
 from pathlib import Path
+import shutil
 import os
 import gi
 gi.require_version("Gtk", "4.0")
@@ -19,30 +20,64 @@ LAUNCHERS = [
     ("Bottles", HOME / ".local/share/bottles"),
     ("GameHub", HOME / ".local/share/gamehub"),
 ]
+GAMING_TOOLS = [
+    ("GameMode", "gamemoded"),
+    ("MangoHud", "mangohud"),
+    ("Gamescope", "gamescope"),
+    ("Wine", "wine"),
+    ("Winetricks", "winetricks"),
+    ("Steam", "steam"),
+    ("Lutris", "lutris"),
+    ("Heroic", "heroic"),
+]
+
+def graphics_devices():
+    found = []
+    for vendor_file in sorted(Path("/sys/class/drm").glob("card[0-9]*/device/vendor")):
+        device_file = vendor_file.with_name("device")
+        try:
+            vendor = vendor_file.read_text().strip().lower()
+            device = device_file.read_text().strip().lower()
+            names = {"0x8086": "Intel", "0x1002": "AMD", "0x10de": "NVIDIA"}
+            found.append(f"{names.get(vendor, 'Unknown')} GPU (PCI {vendor}:{device})")
+        except OSError:
+            continue
+    return list(dict.fromkeys(found)) or ["No readable DRM graphics device found."]
 
 def discover():
-    lines = ["Installed launcher data:"]
+    lines = ["GRAPHICS"]
+    lines.extend(f"  {item}" for item in graphics_devices())
+    lines += ["", "GAMING RUNTIME"]
+    for label, command in GAMING_TOOLS:
+        lines.append(f"  {label}: {'installed' if shutil.which(command) else 'not installed'}")
+    lines += ["", "GAME LAUNCHERS"]
     for label, path in LAUNCHERS:
-        lines.append(f"  {label}: {'found' if path.exists() else 'not found'} ({path})")
-    lines.append("\nSteam library entries:")
+        lines.append(f"  {label}: {'data found' if path.exists() else 'not found'}")
+    lines += ["", "STEAM LIBRARIES"]
     seen = set()
     for root in ROOTS:
         if not root.is_dir():
             continue
         for manifest in sorted(root.glob("appmanifest_*.acf")):
             try:
-                text = manifest.read_text(errors="replace")
-                name_line = next((x.strip() for x in text.splitlines() if '"name"' in x), "")
-                install_line = next((x.strip() for x in text.splitlines() if '"installdir"' in x), "")
+                content = manifest.read_text(errors="replace")
+                name_line = next((x.strip() for x in content.splitlines() if '"name"' in x), "")
+                install_line = next((x.strip() for x in content.splitlines() if '"installdir"' in x), "")
                 name = name_line.split('"')[-2] if name_line else manifest.stem
                 folder = install_line.split('"')[-2] if install_line else "unknown"
-                key = (name, folder)
-                if key not in seen:
+                if (name, folder) not in seen:
                     lines.append(f"  {name} · {folder}")
-                    seen.add(key)
+                    seen.add((name, folder))
             except OSError:
                 lines.append(f"  Could not read {manifest.name}")
-    if not seen: lines.append("  No Steam app manifests found in standard locations.")
+    if not seen:
+        lines.append("  No Steam app manifests found in standard locations.")
+    lines += ["", "NOTES",
+              "  GameMode: opt-in per game; it does not force a system-wide overclock.",
+              "  MangoHud: launch with mangohud %command% in Steam launch options.",
+              "  Gamescope: optional per-game compositor; support depends on GPU/driver.",
+              "  Use Control Center → Power profile for the reversible performance mode.",
+              "  Steam and other launchers may need separate installation and multilib setup."]
     return "\n".join(lines)
 
 class GamingCenter(Gtk.Application):
@@ -57,13 +92,23 @@ class GamingCenter(Gtk.Application):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         box.set_margin_top(24); box.set_margin_bottom(24)
         box.set_margin_start(26); box.set_margin_end(26)
-        title = Gtk.Label(label="Gaming Center", xalign=0); title.add_css_class("title-1")
+        title = Gtk.Label(label="Gaming Center", xalign=0)
+        title.add_css_class("title-1")
         box.append(title)
-        box.append(Gtk.Label(label="Discover game launchers and local Steam library entries. No games are launched, installed, or modified.", xalign=0, wrap=True))
-        button = Gtk.Button(label="Rescan libraries"); button.connect("clicked", self.refresh); box.append(button)
+        box.append(Gtk.Label(
+            label="Graphics detection, gaming-runtime availability and library discovery. "
+                  "This screen is read-only and does not change system settings.",
+            xalign=0, wrap=True))
+        button = Gtk.Button(label="Refresh gaming diagnostics")
+        button.connect("clicked", self.refresh)
+        box.append(button)
         self.output = Gtk.TextView(editable=False, monospace=True, cursor_visible=False)
-        scroll = Gtk.ScrolledWindow(vexpand=True); scroll.set_child(self.output); box.append(scroll)
-        win.set_child(box); win.present(); self.refresh()
+        scroll = Gtk.ScrolledWindow(vexpand=True)
+        scroll.set_child(self.output)
+        box.append(scroll)
+        win.set_child(box)
+        win.present()
+        self.refresh()
 
     def refresh(self, *_):
         self.output.get_buffer().set_text(discover())
