@@ -100,6 +100,15 @@ def install(c):
         raise InstallError("Installer engine must run as root.")
     if not Path("/sys/firmware/efi").exists():
         raise InstallError("This installer build supports UEFI boot only.")
+    efivars = Path("/sys/firmware/efi/efivars")
+    if efivars.is_dir():
+        for variable in efivars.glob("SecureBoot-*"):
+            try:
+                data = variable.read_bytes()
+                if len(data) >= 5 and data[4] == 1:
+                    raise InstallError("Secure Boot is enabled. Disable Secure Boot in firmware before installing this unsigned development build.")
+            except OSError:
+                continue
     if shutil.which("findmnt") and subprocess.run(["findmnt", "-rn", "/mnt"], capture_output=True).returncode == 0:
         raise InstallError("/mnt is already mounted; refusing to interfere with an existing mount.")
     target = c.get("target")
