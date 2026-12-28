@@ -6,7 +6,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 [[ -f "$APP" ]]
 PYTHONPYCACHEPREFIX="$TMP/pycache" python -m py_compile "$APP"
-for marker in "Gaming Center" "steamapps" "appmanifest_" "Lutris" "Heroic" "GameMode" "MangoHud" "Gamescope" "graphics_devices" "read-only"; do grep -Fq "$marker" "$APP"; done
+for marker in "Gaming Center" "steamapps" "appmanifest_" "Lutris" "Heroic" "GameMode" "MangoHud" "Gamescope" "graphics_devices" "intel_gpu_status" "GT max frequency" "RC6 residency" "read-only"; do grep -Fq "$marker" "$APP"; done
 if grep -Eq 'subprocess\.(run|Popen|call)|os\.(system|kill|remove|unlink)|write_text|sudo|pacman[[:space:]]+-S' "$APP"; then
   echo "Gaming Center must remain read-only." >&2; exit 1
 fi
