@@ -24,7 +24,8 @@ install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bi
 # audits and are present even when the live image is booted.
 install -d "$PROFILE/airootfs/etc/skel/.config/gtk-3.0" \
   "$PROFILE/airootfs/etc/skel/.config/gtk-4.0" \
-  "$PROFILE/airootfs/etc/systemd"
+  "$PROFILE/airootfs/etc/systemd" \
+  "$PROFILE/airootfs/etc/skel/.config"
 cat > "$PROFILE/airootfs/etc/skel/.config/kdeglobals" <<'KDEGLOBALS'
 [General]
 ColorScheme=BreezeDark
@@ -40,6 +41,12 @@ gtk-application-prefer-dark-theme=1
 gtk-theme-name=Breeze-Dark
 GTK
 done
+cat > "$PROFILE/airootfs/etc/skel/.config/kded_device_automounterrc" <<'AUTOMOUNTER'
+[General]
+AutomountEnabled=false
+AutomountOnLogin=false
+AutomountOnPlugin=false
+AUTOMOUNTER
 cat > "$PROFILE/airootfs/etc/systemd/zram-generator.conf" <<'ZRAM'
 [zram0]
 zram-size = min(ram / 2, 4096)
