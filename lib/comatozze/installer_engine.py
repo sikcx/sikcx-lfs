@@ -30,13 +30,24 @@ def run(argv, *, input_text=None):
 
 def inventory():
     raw = run(["lsblk", "--json", "--bytes", "--output",
-               "NAME,PATH,SIZE,TYPE,MODEL,SERIAL,WWN,RM,RO,FSTYPE,MOUNTPOINTS"])
+               "NAME,PATH,SIZE,TYPE,MODEL,SERIAL,WWN,MAJ:MIN,RM,RO,FSTYPE,MOUNTPOINTS"])
     return json.loads(raw)
 
 def descendants(d):
     yield d
     for c in d.get("children") or []:
         yield from descendants(c)
+
+def _device_has_holders(item):
+    """Fail closed if the kernel reports another device stacked on this device."""
+    major_minor = str(item.get("maj:min") or "")
+    if not re.fullmatch(r"\\d+:\\d+", major_minor):
+        raise InstallError("Kernel device identity is missing; refusing to erase an unverifiable disk.")
+    holders = Path("/sys/dev/block") / major_minor / "holders"
+    try:
+        return any(holders.iterdir())
+    except OSError as exc:
+        raise InstallError("Could not verify block-device holders; refusing to erase this disk.") from exc
 
 def validate_target(path, serial):
     if not re.fullmatch(r"/dev/[A-Za-z0-9._+-]+", path or ""):
@@ -61,6 +72,8 @@ def validate_target(path, serial):
     if size < 20 * 1024**3:
         raise InstallError("Disk is below the 20 GiB minimum.")
     for item in descendants(disk):
+        if _device_has_holders(item):
+            raise InstallError("Disk or one of its partitions is backing another active device; refusing to erase it.")
         mounts = item.get("mountpoints") or []
         if isinstance(mounts, str):
             mounts = [mounts]
