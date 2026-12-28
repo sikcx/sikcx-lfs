@@ -86,6 +86,8 @@ def install(c):
         raise InstallError("Installer engine must run as root.")
     if not Path("/sys/firmware/efi").exists():
         raise InstallError("This installer build supports UEFI boot only.")
+    if shutil.which("findmnt") and subprocess.run(["findmnt", "-rn", "/mnt"], capture_output=True).returncode == 0:
+        raise InstallError("/mnt is already mounted; refusing to interfere with an existing mount.")
     target = c.get("target")
     serial = str(c.get("serial") or "")
     disk = validate_target(target, serial)
@@ -189,11 +191,15 @@ def install(c):
     sudoers.mkdir(parents=True, exist_ok=True)
     (sudoers / "10-wheel").write_text("%wheel ALL=(ALL:ALL) ALL\n")
     (sudoers / "10-wheel").chmod(0o440)
+    # Remove the live-only installer launcher from the installed desktop.
+    (Path("/mnt/usr/share/applications/comatozze-installer.desktop")).unlink(missing_ok=True)
+    (Path("/mnt/usr/local/bin/comatozze-installer")).unlink(missing_ok=True)
     run(["arch-chroot", "/mnt", "systemctl", "enable", "NetworkManager", "lightdm",
          "bluetooth", "firewalld", "power-profiles-daemon", "systemd-timesyncd"])
     run(["arch-chroot", "/mnt", "grub-install", "--target=x86_64-efi",
          "--efi-directory=/boot", "--bootloader-id=Comatozze", "--removable", "--recheck"])
     run(["arch-chroot", "/mnt", "grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
+    run(["umount", "-R", "/mnt"])
     print("INSTALLATION COMPLETE. Review the log, then reboot and remove the live USB.", flush=True)
 
 def main():
@@ -208,6 +214,10 @@ def main():
         print(f"INSTALLATION FAILED: {exc}", file=sys.stderr, flush=True)
         sys.exit(1)
     finally:
+        # Best-effort cleanup after success or failure so the target is not
+        # left mounted in the live session.
+        if shutil.which("findmnt") and subprocess.run(["findmnt", "-rn", "/mnt"], capture_output=True).returncode == 0:
+            subprocess.run(["umount", "-R", "/mnt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             path.unlink()
         except OSError:
