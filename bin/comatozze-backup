@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""GTK backup and migration center for existing Arch/CachyOS installations."""
+import os
+import subprocess
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, GLib, Gtk
+
+
+def is_live_session():
+    return Path("/run/archiso/bootmnt").exists() or Path("/etc/archiso-release").exists()
+
+
+class BackupCenter(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.comatozze.BackupCenter",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.destination = None
+        self.process = None
+
+    def do_activate(self):
+        self.window = Gtk.ApplicationWindow(application=self, title="Comatozze Backup & Migration")
+        self.window.set_default_size(850, 650)
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        for side in ("top", "bottom", "start", "end"):
+            getattr(outer, "set_margin_" + side)(24)
+        title = Gtk.Label(label="Backup & Migration", xalign=0)
+        title.add_css_class("title-1")
+        outer.append(title)
+        subtitle = Gtk.Label(
+            label="Preserve your Arch or CachyOS user data and package inventory before installing Comatozze OS.",
+            xalign=0, wrap=True)
+        subtitle.add_css_class("dim-label")
+        outer.append(subtitle)
+
+        self.notice = Gtk.Label(xalign=0, wrap=True)
+        self.notice.add_css_class("card")
+        self.notice.add_css_class("warning")
+        if is_live_session():
+            self.notice.set_text(
+                "LIVE USB SESSION: backup creation is disabled here. Boot back into your existing CachyOS/Arch "
+                "desktop and run this tool there first. Select an external drive as the destination, verify the "
+                "backup, then reboot from the Comatozze installer USB. This prevents backing up the temporary live session.")
+        else:
+            self.notice.set_text(
+                "Before replacing a disk, save the backup to a separate physical drive. This is a selective migration "
+                "backup, not a full disk image; it does not preserve bootloader state, credentials, or every hidden app profile.")
+        outer.append(self.notice)
+
+        destination_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.destination_label = Gtk.Label(label="No backup destination selected", xalign=0, wrap=True)
+        self.destination_label.set_hexpand(True)
+        choose = Gtk.Button(label="Choose backup drive…")
+        choose.connect("clicked", self.choose_destination)
+        destination_row.append(self.destination_label)
+        destination_row.append(choose)
+        outer.append(destination_row)
+
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.backup_button = Gtk.Button(label="Create & verify backup")
+        self.backup_button.add_css_class("suggested-action")
+        self.backup_button.connect("clicked", self.create_backup)
+        self.backup_button.set_sensitive(not is_live_session())
+        actions.append(self.backup_button)
+        recovery = Gtk.Button(label="Open Recovery Center")
+        recovery.connect("clicked", lambda *_: self.launch(["comatozze-recovery"]))
+        actions.append(recovery)
+        outer.append(actions)
+
+        self.progress = Gtk.ProgressBar()
+        self.progress.set_show_text(True)
+        self.progress.set_text("Ready")
+        outer.append(self.progress)
+        heading = Gtk.Label(label="Backup report", xalign=0)
+        heading.add_css_class("heading")
+        outer.append(heading)
+        self.output = Gtk.TextView()
+        self.output.set_editable(False)
+        self.output.set_cursor_visible(False)
+        self.output.set_monospace(True)
+        self.output.get_buffer().set_text(
+            "1. Choose a destination on a separate physical drive.\n"
+            "2. Create the backup.\n"
+            "3. Verify its checksums before installing.\n\n"
+            "The backup contains selected visible home folders, supported desktop preferences, "
+            "package inventories, Flatpak IDs, service inventory, and available foreign-package artifacts.")
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_vexpand(True)
+        scroll.set_child(self.output)
+        outer.append(scroll)
+        self.window.set_child(outer)
+        self.window.present()
+
+    def write(self, text):
+        self.output.get_buffer().set_text(text)
+
+    def choose_destination(self, *_):
+        chooser = Gtk.FileChooserNative.new("Choose backup destination", self.window,
+            Gtk.FileChooserAction.SELECT_FOLDER, "_Select", "_Cancel")
+        chooser.connect("response", self.destination_chosen)
+        chooser.show()
+
+    def destination_chosen(self, chooser, response):
+        if response == Gtk.ResponseType.ACCEPT:
+            selected = chooser.get_file()
+            if selected and selected.get_path():
+                self.destination = Path(selected.get_path())
+                self.destination_label.set_text(str(self.destination))
+        chooser.destroy()
+
+    def create_backup(self, *_):
+        if is_live_session():
+            self.write("Backup creation is disabled in the live USB session. Run this tool from the existing Arch/CachyOS installation first.")
+            return
+        if not self.destination or not self.destination.is_dir():
+            self.write("Choose an existing destination folder on a separate physical drive first.")
+            return
+        if self.destination == Path.home() or Path.home() in self.destination.parents:
+            self.write("Choose a destination outside your home directory, preferably on an external drive.")
+            return
+        if self.process is not None:
+            return
+        command = ["comatozze-migrate", "backup", str(self.destination)]
+        try:
+            self.process = subprocess.Popen(command, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, text=True, bufsize=1)
+        except OSError as exc:
+            self.write("Could not start backup: " + str(exc))
+            return
+        self.backup_button.set_sensitive(False)
+        self.progress.set_fraction(0.15)
+        self.progress.set_text("Creating backup…")
+        self.write("Backup started. Keep the drive connected until verification completes.\n")
+        GLib.timeout_add(400, self.poll_process)
+
+    def poll_process(self):
+        if self.process is None:
+            return GLib.SOURCE_REMOVE
+        output = self.process.stdout.read() if self.process.poll() is not None else ""
+        if output:
+            buffer = self.output.get_buffer()
+            end = buffer.get_end_iter()
+            buffer.insert(end, output)
+        code = self.process.poll()
+        if code is None:
+            return GLib.SOURCE_CONTINUE
+        self.process = None
+        self.backup_button.set_sensitive(True)
+        self.progress.set_fraction(1.0 if code == 0 else 0.0)
+        self.progress.set_text("Backup command finished" if code == 0 else "Backup failed")
+        if code == 0:
+            buffer = self.output.get_buffer()
+            end = buffer.get_end_iter()
+            buffer.insert(end, "\nBackup command completed. Run Recovery Center → Verify selected before relying on it.")
+        else:
+            buffer = self.output.get_buffer()
+            end = buffer.get_end_iter()
+            buffer.insert(end, f"\nBackup failed with exit status {code}.")
+        return GLib.SOURCE_REMOVE
+
+    def launch(self, argv):
+        try:
+            subprocess.Popen(argv)
+        except OSError as exc:
+            self.write("Could not launch tool: " + str(exc))
+
+
+if __name__ == "__main__":
+    BackupCenter().run([])
