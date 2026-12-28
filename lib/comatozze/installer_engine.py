@@ -207,6 +207,10 @@ def install(c):
                     shutil.copytree(source, target_dir / source.name, dirs_exist_ok=True)
                 elif source.is_file():
                     shutil.copy2(source, target_dir / source.name)
+    source_commit = Path("/usr/share/comatozze/source-commit")
+    if source_commit.is_file():
+        Path("/mnt/usr/share/comatozze").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_commit, "/mnt/usr/share/comatozze/source-commit")
     skel = Path("/etc/skel")
     if skel.is_dir():
         shutil.copytree(skel, "/mnt/etc/skel", dirs_exist_ok=True)
