@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+REPO="https://github.com/sikcx/sikcx-lfs.git"
+BRANCH="cachyos-inspired"
+STATE="/usr/share/comatozze/source-commit"
+BACKUPS="/var/backups/comatozze-updates"
+die(){ printf 'Comatozze updater: %s\n' "$*" >&2; exit 1; }
+need(){ command -v "$1" >/dev/null 2>&1 || die "Required command missing: $1"; }
+mode="${1:---check}"
+[[ $# -le 1 ]] || die "Usage: comatozze-updater [--check|--apply]"
+need git
+latest="$(git ls-remote "$REPO" "refs/heads/$BRANCH" | awk 'NR==1 {print $1}')"
+[[ "$latest" =~ ^[0-9a-f]{40}$ ]] || die "Could not verify the latest official GitHub commit."
+installed="unknown"
+[[ -r "$STATE" ]] && installed="$(<"$STATE")"
+case "$mode" in
+ --check)
+  printf 'Comatozze source commit installed: %s\nLatest GitHub commit:          %s\n' "$installed" "$latest"
+  if [[ "$installed" == "$latest" ]]; then echo "Comatozze files are up to date."
+  else echo "A Comatozze source update is available."; fi
+  ;;
+ --apply)
+  [[ $EUID -eq 0 ]] || die "Run through sudo: sudo comatozze-updater --apply"
+  [[ "$installed" != "$latest" ]] || { echo "Comatozze files are already up to date."; exit 0; }
+  printf 'This updates only Comatozze-managed files from %s (%s).\n' "$REPO" "$latest"
+  read -r -p 'Type COMATOZZE-SOURCE-UPDATE to continue: ' answer
+  [[ "$answer" == COMATOZZE-SOURCE-UPDATE ]] || die "Cancelled."
+  need tar
+  tmp="$(mktemp -d)"
+  trap 'rm -rf -- "$tmp"' EXIT
+  git clone --quiet --depth 1 --branch "$BRANCH" "$REPO" "$tmp/source"
+  fetched="$(git -C "$tmp/source" rev-parse HEAD)"
+  [[ "$fetched" == "$latest" ]] || die "GitHub branch changed during download; run the check again."
+  install -d "$BACKUPS" /usr/local/bin /usr/local/lib/comatozze /usr/share/applications /usr/share/gtk-4.0 /usr/share/comatozze
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  backup="$BACKUPS/$stamp.tar.gz"
+  tar -czf "$backup" --ignore-failed-read -C / \
+    usr/local/bin usr/local/lib/comatozze usr/share/applications usr/share/gtk-4.0/comatozze.css usr/share/comatozze
+  chmod 0600 "$backup"
+  while IFS= read -r -d '' file; do
+    name="$(basename "$file")"
+    [[ "$name" != "comatozze-installer" ]] || continue
+    install -m 0755 "$file" "/usr/local/bin/$name"
+  done < <(find "$tmp/source/bin" -maxdepth 1 -type f -perm /111 -print0)
+  install -d /usr/local/lib/comatozze
+  if [[ -d "$tmp/source/lib/comatozze" ]]; then
+    find "$tmp/source/lib/comatozze" -maxdepth 1 -type f -name '*.py' -exec install -m 0644 '{}' /usr/local/lib/comatozze/ \;
+  fi
+  [[ ! -f "$tmp/source/customize/comatozze.css" ]] || install -m 0644 "$tmp/source/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
+  while IFS= read -r -d '' file; do install -m 0644 "$file" /usr/share/applications/; done < <(find "$tmp/source" -maxdepth 3 -type f -path '*/applications/comatozze-*.desktop' -print0)
+  printf '%s\n' "$fetched" > "$tmp/commit"
+  install -m 0644 "$tmp/commit" "$STATE"
+  printf 'Comatozze source update installed: %s\nBackup: %s\n' "$fetched" "$backup"
+  echo "Review the update log and reboot if core system components changed."
+  ;;
+ *) die "Usage: comatozze-updater [--check|--apply]" ;;
+esac
