@@ -22,8 +22,9 @@ grep -q 'mkfs.fat' "$ENGINE"
 grep -q 'mkfs.btrfs' "$ENGINE"
 grep -q 'pacstrap' "$ENGINE"
 grep -q 'grub-install' "$ENGINE"
-grep -q 'validate_target(target, serial)' "$ENGINE"
-grep -q 'stable disk serial is required' "$ENGINE"
+grep -q 'validate_target(target, identity_kind, identity_value)' "$ENGINE"
+grep -q 'identity_kind not in ("serial", "wwn")' "$ENGINE"
+grep -q 'identity_value' "$APP"
 if grep -Eq 'archinstall|wipefs|mkfs\\.|sgdisk|parted|dd if=|sfdisk|partprobe' "$APP"; then
   echo "GTK GUI must delegate disk operations to the guarded engine." >&2
   exit 1
