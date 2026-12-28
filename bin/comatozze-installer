@@ -437,7 +437,7 @@ class Installer(Gtk.Application):
             return
         for disk in self.disks:
             row = Gtk.ListBoxRow()
-            install_eligible = bool(disk["eligible_for_dry_run"] and disk.get("serial"))
+            install_eligible = bool(disk["eligible_for_dry_run"] and (disk.get("serial") or disk.get("wwn")))
             row.set_selectable(install_eligible)
             row.set_activatable(install_eligible)
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -451,8 +451,8 @@ class Installer(Gtk.Application):
             name = Gtk.Label(label=f'{disk["path"]}  ·  {gib(disk["size_bytes"])}', xalign=0)
             name.add_css_class("disk-title")
             model = disk["model"] or "Unreported drive model"
-            serial = disk.get("serial") or "serial unavailable — installation disabled"
-            meta = Gtk.Label(label=f'{model}  ·  {disk["transport"]}  ·  S/N: {serial}', xalign=0)
+            identity = ("S/N: " + str(disk.get("serial"))) if disk.get("serial") else (("WWN: " + str(disk.get("wwn"))) if disk.get("wwn") else "no stable disk identity — installation disabled")
+            meta = Gtk.Label(label=f'{model}  ·  {disk["transport"]}  ·  {identity}', xalign=0)
             meta.add_css_class("disk-meta")
             details.append(name)
             details.append(meta)
@@ -465,9 +465,9 @@ class Installer(Gtk.Application):
             row.set_child(box)
             row._disk_path = disk["path"]
             row._eligible = install_eligible
-            row._reason = "; ".join(disk["reasons"]) or "stable hardware serial unavailable"
+            row._reason = "; ".join(disk["reasons"]) or "stable hardware identity unavailable"
             self.disk_list.append(row)
-        eligible = sum(1 for disk in self.disks if disk["eligible_for_dry_run"] and disk.get("serial"))
+        eligible = sum(1 for disk in self.disks if disk["eligible_for_dry_run"] and (disk.get("serial") or disk.get("wwn")))
         self.status.set_text(f"{len(self.disks)} drive(s) detected  ·  {eligible} eligible for installation")
         self.next_button.set_sensitive(eligible > 0)
 
@@ -511,11 +511,11 @@ class Installer(Gtk.Application):
             if len(password) < 10:
                 self.status.set_text("Password must be at least 10 characters.")
                 return
-            if self.erase_entry.get_text() != self.erase_phrase or not self.disk_serial:
-                self.status.set_text("A matching disk serial and exact ERASE phrase are required.")
+            if self.erase_entry.get_text() != self.erase_phrase or not self.disk_identity_value:
+                self.status.set_text("A matching hardware identity and exact ERASE phrase are required.")
                 return
             config = {
-                "target": self.selected_path, "serial": self.disk_serial,
+                "target": self.selected_path, "identity_kind": self.disk_identity_kind, "identity_value": self.disk_identity_value,
                 "confirmation": self.erase_phrase,
                 "username": self.username_entry.get_text().strip(),
                 "hostname": self.hostname_entry.get_text().strip(),
@@ -578,8 +578,9 @@ class Installer(Gtk.Application):
         self.review_firmware.set_text(f'{target["model"] or "Unknown model"}  ·  {self.plan["boot_mode"]}  ·  GPT')
         self.review_phrase_label.set_text(review_phrase(self.plan))
         disk = next((d for d in self.disks if d["path"] == self.selected_path), {})
-        self.disk_serial = str(disk.get("serial") or "")
-        self.erase_phrase = f"ERASE {self.selected_path} {self.disk_serial}"
+        self.disk_identity_kind = "serial" if str(disk.get("serial") or "").strip() else "wwn"
+        self.disk_identity_value = str(disk.get(self.disk_identity_kind) or "").strip()
+        self.erase_phrase = f"ERASE {self.selected_path} {self.disk_identity_kind}:{self.disk_identity_value}"
         self.erase_phrase_label.set_text(self.erase_phrase)
         self.partition_rows.remove_all()
         for part in self.plan["partitions"]:
