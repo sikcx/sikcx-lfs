@@ -35,7 +35,7 @@ class InstallerEngineSafetyTests(unittest.TestCase):
              mock.patch.object(engine, "_device_has_holders", return_value=True), \
              mock.patch.object(engine.shutil, "which", return_value=None):
             with self.assertRaisesRegex(engine.InstallError, "backing another active device"):
-                engine.validate_target("/dev/sdb", "SAFE-TEST-DISK")
+                engine.validate_target("/dev/sdb", "serial", "SAFE-TEST-DISK")
 
     def test_username_validation(self):
         c = {"username":"valid_user","hostname":"comatozze","password":"long-password-123","timezone":"UTC"}
