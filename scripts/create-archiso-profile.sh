@@ -25,6 +25,8 @@ install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bi
 install -d "$PROFILE/airootfs/etc/systemd/system"
 ln -sfn /usr/lib/systemd/system/graphical.target "$PROFILE/airootfs/etc/systemd/system/default.target"
 ln -sfn /usr/lib/systemd/system/sddm.service "$PROFILE/airootfs/etc/systemd/system/display-manager.service"
+install -d "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
+ln -sfn /usr/lib/systemd/system/NetworkManager.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 
 for tool in comatozze-install-plan comatozze comatozze-doctor comatozze-pkg comatozze-deb comatozzectl comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-software comatozze-recovery; do
   install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
@@ -40,6 +42,24 @@ install -m 0755 "$ROOT/scripts/install-comatozze-identity.sh" "$PROFILE/airootfs
 cat > "$PROFILE/airootfs/root/customize_airootfs.sh" <<'CUSTOMIZE'
 #!/usr/bin/env bash
 set -Eeuo pipefail
+
+# A non-root account is required for a usable graphical live session.
+if ! id comatozze >/dev/null 2>&1; then
+  useradd --create-home --groups wheel,audio,video,optical,storage --shell /bin/bash comatozze
+fi
+passwd --lock comatozze
+install -d -m 0755 /etc/sudoers.d /etc/sddm.conf.d
+printf '%s\\n' 'comatozze ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-comatozze-live
+chmod 0440 /etc/sudoers.d/99-comatozze-live
+visudo --check --file=/etc/sudoers.d/99-comatozze-live
+
+cat > /etc/sddm.conf.d/20-comatozze-autologin.conf <<'SDDM'
+[Autologin]
+User=comatozze
+Session=plasma
+Relogin=false
+SDDM
+
 bash /usr/local/lib/comatozze/install-comatozze-identity.sh /
 CUSTOMIZE
 chmod 0755 "$PROFILE/airootfs/root/customize_airootfs.sh"
