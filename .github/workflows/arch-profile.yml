@@ -13,7 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check shell syntax
         run: |
-          bash -n scripts/setup-arch-test-host.sh\n          bash -n tests/test-setup-arch-test-host.sh\n          bash -n scripts/check-arch-host.sh
+          bash -n scripts/setup-arch-test-host.sh
+          bash -n tests/test-setup-arch-test-host.sh
+          bash -n scripts/check-arch-host.sh
           bash -n scripts/validate-arch-profile.sh
           bash -n scripts/create-archiso-profile.sh
           bash -n scripts/build-comatozze-iso.sh
@@ -66,7 +68,9 @@ jobs:
           bash -n tests/test-comatozze-tools.sh
           bash -n tests/test-cachyos-configurator.sh
           bash -n tests/test-comatozze-branding.sh
-      - name: Test Arch/CachyOS host setup helper CLI\n        run: bash tests/test-setup-arch-test-host.sh\n      - name: Audit Comatozze OS branding
+      - name: Test Arch/CachyOS host setup helper CLI
+        run: bash tests/test-setup-arch-test-host.sh
+      - name: Audit Comatozze OS branding
         run: bash tests/test-comatozze-branding.sh
       - name: Validate Archiso package profile
         run: bash scripts/validate-arch-profile.sh
