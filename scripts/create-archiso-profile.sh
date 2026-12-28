@@ -85,8 +85,8 @@ sed -i \
   "$PROFILE/profiledef.sh"
 # Use Zstandard for the live root filesystem. XZ's -9e-style SquashFS
 # compression is needlessly slow and memory-heavy on modest build hosts.
-sed -i \\
-  -e "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '6' '-b' '1M')/" \\
+sed -i \
+  -e "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '6' '-b' '1M')/" \
   "$PROFILE/profiledef.sh"
 grep -q "^airootfs_image_tool_options=.*'zstd'.*'6'" "$PROFILE/profiledef.sh" || {
   echo "Failed to configure Zstandard SquashFS compression." >&2
