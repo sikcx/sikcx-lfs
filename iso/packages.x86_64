@@ -108,6 +108,7 @@ gamescope
 steam
 wine
 winetricks
+protontricks
 dxvk
 vkd3d
 lib32-vulkan-icd-loader
