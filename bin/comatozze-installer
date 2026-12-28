@@ -90,6 +90,39 @@ def gib(value):
     return f"{int(value) / (1024 ** 3):.1f} GiB"
 
 
+def system_preflight():
+    """Collect read-only host checks useful before planning an installation."""
+    cpu = "CPU details unavailable"
+    try:
+        for line in Path("/proc/cpuinfo").read_text(errors="replace").splitlines():
+            if line.lower().startswith(("model name", "hardware")) and ":" in line:
+                cpu = line.split(":", 1)[1].strip()
+                break
+    except OSError:
+        pass
+    memory = "Memory details unavailable"
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                memory = f"{int(line.split()[1]) / 1024 / 1024:.1f} GiB RAM"
+                break
+    except (OSError, ValueError, IndexError):
+        pass
+    firmware = "UEFI" if Path("/sys/firmware/efi").exists() else "Legacy BIOS"
+    network = "Network status unavailable"
+    if shutil.which("nmcli"):
+        try:
+            result = subprocess.run(["nmcli", "-t", "-f", "STATE", "general"],
+                                    capture_output=True, text=True, timeout=4, check=False)
+            if result.returncode == 0:
+                state = result.stdout.strip().lower()
+                network = "Connected" if state == "connected" else state.replace("-", " ").title()
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return [("Processor", cpu), ("Memory", memory),
+            ("Booted in", firmware), ("Network", network)]
+
+
 class Installer(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="org.comatozze.Installer",
@@ -220,6 +253,22 @@ class Installer(Gtk.Application):
             "Step 01 / Storage", "Where should Comatozze live?",
             "Choose a drive to inspect. Nothing will be erased, formatted, or changed."
         ))
+        preflight = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        preflight.add_css_class("surface-card")
+        preflight_title = Gtk.Label(label="Live system preflight", xalign=0)
+        preflight_title.add_css_class("section-title")
+        preflight.append(preflight_title)
+        for label, value in system_preflight():
+            line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            key = Gtk.Label(label=label, xalign=0)
+            key.add_css_class("muted")
+            key.set_size_request(110, -1)
+            detail = Gtk.Label(label=value, xalign=0, wrap=True)
+            detail.set_hexpand(True)
+            line.append(key)
+            line.append(detail)
+            preflight.append(line)
+        page.append(preflight)
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         card.add_css_class("surface-card")
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
