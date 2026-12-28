@@ -14,7 +14,7 @@ The ISO is attached read-only as a CD-ROM. No host disks are attached.
 Options:
   --output DIR   New directory for the disk and logs (must not exist).
   --memory MB    Guest RAM in MiB (default: 4096).
-  --seconds N    Runtime window before QEMU is stopped (default: 90).
+  --seconds N    Boot window before QEMU is stopped (default: 180).
   -h, --help     Show this help.
 
 This test does not install the OS. It is a QEMU runtime smoke test, not proof that the desktop or installer works.
@@ -26,7 +26,7 @@ if (($# == 1)) && [[ "$1" == "-h" || "$1" == "--help" ]]; then usage; exit 0; fi
 ISO=$1; shift
 OUT=""
 MEMORY=4096
-SECONDS_TO_RUN=90
+SECONDS_TO_RUN=180
 while (($#)); do
   case "$1" in
     --output) (($# >= 2)) || die "--output needs a directory"; OUT=$2; shift 2 ;;
@@ -53,7 +53,7 @@ OUT=$(cd -- "$OUT" && pwd -P)
 SUCCESS=0
 cleanup() {
   if ((SUCCESS == 0)); then
-    rm -rf -- "$OUT"
+    printf 'Smoke-test failed; preserving diagnostic logs at: %s\\n' "$OUT" >&2
   fi
 }
 trap cleanup EXIT INT TERM
@@ -77,12 +77,15 @@ set -e
 if ((QEMU_STATUS != 124 && QEMU_STATUS != 137)); then
   die "QEMU exited before the smoke-test window (status $QEMU_STATUS); inspect $QEMU_LOG"
 fi
+if ! grep -Eiq 'comatozze-live login:' "$SERIAL_LOG"; then
+  die "The guest did not reach the Comatozze live login prompt within ${SECONDS_TO_RUN}s; inspect $SERIAL_LOG and $QEMU_LOG"
+fi
 ISO_HASH_AFTER=$(sha256sum -- "$ISO" | awk '{print $1}')
 [[ "$ISO_HASH_BEFORE" == "$ISO_HASH_AFTER" ]] || die "ISO changed during the test"
 qemu-img check -q "$DISK" || die "disposable guest disk failed qemu-img check"
 cat > "$OUT/result.txt" <<EOF
 Comatozze OS ISO runtime smoke test
-Result: QEMU remained running until the configured timeout.
+Result: Comatozze live login prompt detected on the serial console.
 ISO: $(basename -- "$ISO")
 ISO SHA-256: $ISO_HASH_AFTER
 Runtime window: $SECONDS_TO_RUN seconds
@@ -91,7 +94,7 @@ Disk: guest.qcow2 (disposable qcow2, 16G virtual capacity)
 Host block devices attached: no
 ISO modified: no
 Installer executed: no
-Note: this confirms QEMU runtime only; it does not prove successful guest boot, desktop readiness, or installer functionality.
+Serial login prompt confirms the live root reached a usable TTY. It does not prove desktop readiness or installer functionality.
 EOF
 SUCCESS=1
 printf 'QEMU runtime smoke test completed.\nArtifacts: %s\n' "$OUT"
