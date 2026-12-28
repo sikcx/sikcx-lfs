@@ -25,6 +25,11 @@ grep -q 'grub-install' "$ENGINE"
 grep -q 'validate_target(target, identity_kind, identity_value)' "$ENGINE"
 grep -q 'identity_kind not in ("serial", "wwn")' "$ENGINE"
 grep -q 'identity_value' "$APP"
+PROFILE_SCRIPT="$ROOT/scripts/create-archiso-profile.sh"
+bash -n "$PROFILE_SCRIPT"
+grep -q 'Install-Comatozze-OS.desktop' "$PROFILE_SCRIPT"
+grep -q 'Exec=comatozze-installer' "$PROFILE_SCRIPT"
+grep -q 'chmod 0755.*Install-Comatozze-OS.desktop' "$PROFILE_SCRIPT"
 if grep -Eq 'archinstall|wipefs|mkfs\\.|sgdisk|parted|dd if=|sfdisk|partprobe' "$APP"; then
   echo "GTK GUI must delegate disk operations to the guarded engine." >&2
   exit 1
