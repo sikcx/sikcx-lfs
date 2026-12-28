@@ -99,7 +99,7 @@ case "$cmd" in
     echo "=== Arch package updates ==="
     if command -v checkupdates >/dev/null 2>&1; then
      checkupdates || status=$?
-     [[ "${status:-0}" -le 2 ]] || die "Arch update check failed."
+     [[ "${status:-0}" -eq 0 || "${status:-0}" -eq 2 ]] || die "Arch update check failed."
      [[ "${status:-0}" -ne 2 ]] || echo "No package updates available."
     else
      echo "Install pacman-contrib to enable safe update previews (checkupdates)."
