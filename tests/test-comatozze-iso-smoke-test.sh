@@ -18,7 +18,7 @@ cat > "$TMP/mock-bin/qemu-img" <<'MOCK'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 case "$1" in
-  create) : > "$4" ;;
+  create) : > "$5" ;;
   check) [[ "$2" == -q && -f "$3" ]] ;;
   *) exit 40 ;;
 esac
@@ -28,7 +28,7 @@ cat > "$TMP/mock-bin/qemu-system-x86_64" <<'MOCK'
 import os, pathlib, signal, socket, sys, threading, time
 args = sys.argv[1:]
 serial = next(a[5:] for a in args if a.startswith("file:") and args[args.index("-serial")+1] == a)
-monitor = next(a[7:].split(",")[0] for a in args if a.startswith("unix:"))
+monitor = next(a[5:].split(",")[0] for a in args if a.startswith("unix:"))
 pathlib.Path(serial).write_text(
     "Comatozze OS live environment\\ncomatozze-live login: \\n"
     "Started Simple Desktop Display Manager.\\n"
@@ -51,7 +51,7 @@ def serve():
                 row=bytes((x%256, y%256, (x+y)%256) for y in [] for x in []) if False else None
                 with open(target,"wb") as out:
                     out.write(f"P6\\n{w} {h}\\n255\\n".encode())
-                    out.write(bytes((x%256,y%256,(x+y)%256) for y in range(h) for x in range(w) for _ in [0]))
+                    out.write(bytes(component for y in range(h) for x in range(w) for component in (x%256,y%256,(x+y)%256)))
                 conn.sendall(b"Wrote screenshot\\n")
 thread=threading.Thread(target=serve,daemon=True); thread.start()
 try:
@@ -65,7 +65,7 @@ before="$(sha256sum "$TMP/test.iso" | awk '{print $1}')"
 bash "$APP" "$TMP/test.iso" --output "$TMP/result" --memory 2048 --seconds 30
 after="$(sha256sum "$TMP/test.iso" | awk '{print $1}')"
 [[ "$before" == "$after" ]]
-grep -q -- '-cdrom' "$TMP/result/result.txt" || true
+
 grep -q 'SDDM autologin PAM session for comatozze: opened' "$TMP/result/result.txt"
 grep -q 'Framebuffer: nonblank' "$TMP/result/result.txt"
 [[ -f "$TMP/result/guest.qcow2" && -s "$TMP/result/desktop.ppm" ]]
