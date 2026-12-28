@@ -220,8 +220,8 @@ DESKTOP
 cat > "$PROFILE/airootfs/usr/share/applications/comatozze-installer.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Comatozze OS Installer (Preview)
-Comment=Graphical drive inspection and read-only installation plan
+Name=Install Comatozze OS
+Comment=Install Comatozze to a selected UEFI drive
 Exec=comatozze-installer
 Icon=system-software-install
 Terminal=false
