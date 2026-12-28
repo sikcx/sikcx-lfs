@@ -31,6 +31,14 @@ grep -q 'MISSING missing' "$TMP/package-missing.log"
 cp "$ROOT/iso/packages.x86_64" "$TMP/profile/packages.x86_64"
 printf '#!/usr/bin/env bash\n' > "$TMP/profile/profiledef.sh"
 printf '[options]\n' > "$TMP/profile/pacman.conf"
+install -d "$TMP/profile/airootfs/etc/systemd/system" "$TMP/profile/airootfs/root"
+ln -s /usr/lib/systemd/system/sddm.service "$TMP/profile/airootfs/etc/systemd/system/display-manager.service"
+ln -s /usr/lib/systemd/system/graphical.target "$TMP/profile/airootfs/etc/systemd/system/default.target"
+cat > "$TMP/profile/airootfs/root/customize_airootfs.sh" <<'CUSTOMIZE'
+#!/usr/bin/env bash
+useradd --create-home comatozze
+User=comatozze
+CUSTOMIZE
 
 tools=(
   comatozze comatozze-doctor comatozze-pkg comatozze-migrate
