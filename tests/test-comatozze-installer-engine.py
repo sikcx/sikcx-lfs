@@ -17,8 +17,8 @@ class InstallerEngineSafetyTests(unittest.TestCase):
             "type": "disk", "serial": "SAFE-TEST-DISK", "rm": False, "ro": False,
             "maj:min": "8:16", "children": []
         }]}
-        with mock.patch.object(engine, "inventory", return_value=payload), \\
-             mock.patch.object(engine, "_device_has_holders", return_value=True), \\
+        with mock.patch.object(engine, "inventory", return_value=payload), \
+             mock.patch.object(engine, "_device_has_holders", return_value=True), \
              mock.patch.object(engine.shutil, "which", return_value=None):
             with self.assertRaisesRegex(engine.InstallError, "backing another active device"):
                 engine.validate_target("/dev/sdb", "SAFE-TEST-DISK")
