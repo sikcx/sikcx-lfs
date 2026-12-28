@@ -62,6 +62,14 @@ def validate_target(path, serial):
             mounts = [mounts]
         if any(m for m in mounts if str(m).strip()):
             raise InstallError("Disk or one of its partitions is mounted; refusing to continue.")
+        if str(item.get("fstype") or "").lower() == "swap":
+            raise InstallError("Disk contains a swap partition; refusing to erase it.")
+    if shutil.which("swapon"):
+        active_swap = subprocess.run(["swapon", "--show=NAME", "--noheadings"],
+                                     capture_output=True, text=True, check=False).stdout.splitlines()
+        disk_paths = {str(x.get("path") or "") for x in descendants(disk)}
+        if any(path.strip() in disk_paths for path in active_swap):
+            raise InstallError("Disk is active swap; refusing to erase it.")
     return disk
 
 def validate_config(c):
