@@ -19,6 +19,9 @@ for tool in comatozze comatozze-doctor comatozze-pkg comatozze-migrate comatozze
   [[ -x "$BIN/$tool" && ! -L "$BIN/$tool" ]] || fail "Missing executable in live image: $tool"
 done
 [[ -s "$LIB/installer_plan.py" && ! -L "$LIB/installer_plan.py" ]] || fail "Missing installer planning library in live image"
+[[ -f "$PROFILE/airootfs/root/customize_airootfs.sh" ]] || fail "Live-user customization script is missing."
+grep -Fq 'useradd --create-home' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live desktop account creation is missing."
+grep -Fq 'User=comatozze' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "SDDM live autologin is not configured."
 DM="$PROFILE/airootfs/etc/systemd/system/display-manager.service"
 DEFAULT_TARGET="$PROFILE/airootfs/etc/systemd/system/default.target"
 [[ -L "$DM" && "$(readlink "$DM")" == "/usr/lib/systemd/system/sddm.service" ]] || fail "Live display-manager.service must point to SDDM."
