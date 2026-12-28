@@ -48,9 +48,15 @@ if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
   fi
 fi
 
-for tool in comatozze-pkg comatozze-deb comatozzectl comatozze-doctor comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-recovery comatozze-backup comatozze; do
-  sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
-done
+# Install every executable CLI tool with an explicit 0755 mode. The previous
+# hand-maintained list could omit tools or reference commands that no longer exist.
+tool_count=0
+while IFS= read -r -d '' tool_path; do
+  tool="$(basename "$tool_path")"
+  sudo install -m 0755 "$tool_path" "/usr/local/bin/$tool"
+  ((tool_count += 1))
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
+(( tool_count > 0 )) || die "No executable Comatozze CLI tools were found."
 sudo ln -sfn comatozze-detect-cpu-tier /usr/local/bin/comatozze-cpu-tier
 
 sudo install -m 0644 "$ROOT/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
@@ -203,4 +209,3 @@ Terminal=false
 Categories=System;Monitor;
 DESKTOP
 done
-e
