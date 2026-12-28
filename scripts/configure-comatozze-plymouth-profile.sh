@@ -7,9 +7,10 @@ PROFILE="${1:-}"
   exit 2
 }
 
-# Keep the live initramfs on the stock Archiso hook sequence. Plymouth's
-# initramfs hook and splash handoff obscure early failures and are not needed
-# for a reliable live-root mount. Branding remains in the desktop/theme.
+# Keep the local ISO initramfs minimal and reliable. Plymouth and PXE hooks
+# are not needed for optical/USB live boot; PXE hooks require optional NFS/NBD
+# helper binaries and otherwise make mkinitcpio report an incomplete image.
+# Branding remains in the desktop/theme.
 mkinitcpio_conf="$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 [[ -f "$mkinitcpio_conf" ]] || {
   echo "ERROR: Archiso mkinitcpio drop-in not found: $mkinitcpio_conf" >&2
@@ -18,6 +19,7 @@ mkinitcpio_conf="$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 if grep -q '^HOOKS=' "$mkinitcpio_conf"; then
   sed -E -i '/^HOOKS=/ {
     s/[[:space:]]+plymouth([[:space:]]|\))/\1/g
+    s/[[:space:]]+archiso_pxe_(common|nbd|http|nfs)([[:space:]]|\))/\2/g
     s/[[:space:]]+/ /g
   }' "$mkinitcpio_conf"
 fi
@@ -42,4 +44,4 @@ for config in "${boot_configs[@]}"; do
   sed -i 's/[[:space:]]splash\([[:space:]]\|$\)/\1/g' "$config"
 done
 
-printf 'Restored stock Archiso initramfs hook order and disabled Plymouth splash in %d boot templates.\n' "${#boot_configs[@]}"
+printf 'Configured minimal local-ISO initramfs hooks and disabled Plymouth splash in %d boot templates.\n' "${#boot_configs[@]}"
