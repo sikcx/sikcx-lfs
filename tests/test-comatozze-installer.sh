@@ -32,6 +32,7 @@ grep -q 'Exec=comatozze-installer' "$PROFILE_SCRIPT"
 grep -q 'Install-Comatozze-OS.desktop' "$ENGINE"
 grep -q 'Confirm the reviewed target' "$APP"
 grep -q 'Create your account' "$APP"
+grep -q 'scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)' "$APP"
 grep -q 'chmod 0755.*Install-Comatozze-OS.desktop' "$PROFILE_SCRIPT"
 if grep -Eq 'archinstall|wipefs|mkfs\\.|sgdisk|parted|dd if=|sfdisk|partprobe' "$APP"; then
   echo "GTK GUI must delegate disk operations to the guarded engine." >&2
