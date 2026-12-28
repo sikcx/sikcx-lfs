@@ -492,7 +492,7 @@ class Installer(Gtk.Application):
             self.review_entry.set_text("")
             self.stack.set_visible_child_name("review")
             self.back_button.set_visible(True)
-            self.next_button.set_label("Generate dry-run blueprint  →")
+            self.next_button.set_label("Install Comatozze  →")
             self.step_labels[0].add_css_class("step-active")
             self.step_labels[1].add_css_class("step-active")
         elif page == "review":
@@ -502,12 +502,73 @@ class Installer(Gtk.Application):
             except PlanError as exc:
                 self.status.set_text("Review rejected: " + str(exc))
                 return
+            if self.password_entry.get_text() != self.password_confirm_entry.get_text():
+                self.status.set_text("Passwords do not match.")
+                return
+            password = self.password_entry.get_text()
+            if len(password) < 10:
+                self.status.set_text("Password must be at least 10 characters.")
+                return
+            if self.erase_entry.get_text() != self.erase_phrase or not self.disk_serial:
+                self.status.set_text("A matching disk serial and exact ERASE phrase are required.")
+                return
+            config = {
+                "target": self.selected_path, "serial": self.disk_serial,
+                "confirmation": self.erase_phrase,
+                "username": self.username_entry.get_text().strip(),
+                "hostname": self.hostname_entry.get_text().strip(),
+                "timezone": self.timezone_entry.get_text().strip(),
+                "password": password,
+            }
+            self.password_entry.set_text("")
+            self.password_confirm_entry.set_text("")
             self.payload = fresh_payload
             self.populate_complete()
             self.stack.set_visible_child_name("complete")
             self.next_button.set_visible(False)
-            self.back_button.set_label("Review plan")
-            self.status.set_text("Blueprint generated. No disk operations were performed.")
+            self.back_button.set_visible(False)
+            self.status.set_text("Starting installation…")
+            self.run_install(config)
+
+    def run_install(self, config):
+        config_path = Path(f"/tmp/comatozze-installer-{os.getuid()}.json")
+        try:
+            fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "w") as handle:
+                json.dump(config, handle)
+        except OSError as exc:
+            self.install_result.set_text("Could not prepare installer configuration: " + str(exc))
+            return
+
+        def worker():
+            command = ["sudo", "-n", "/usr/bin/python",
+                       "/usr/local/lib/comatozze/installer_engine.py",
+                       "--config", str(config_path)]
+            try:
+                process = subprocess.Popen(command, stdout=subprocess.PIPE,
+                                           stderr=subprocess.STDOUT, text=True,
+                                           bufsize=1)
+                for line in process.stdout:
+                    GLib.idle_add(self.append_install_log, line.rstrip())
+                code = process.wait()
+                GLib.idle_add(self.finish_install, code)
+            except OSError as exc:
+                GLib.idle_add(self.finish_install, 127, str(exc))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def append_install_log(self, line):
+        buffer = self.install_log.get_buffer()
+        buffer.insert(buffer.get_end_iter(), line + "\\n")
+        return False
+
+    def finish_install(self, code, error=None):
+        if code == 0:
+            self.install_result.set_text("Installer reported completion. Boot-test the installed system before using this on physical hardware.")
+            self.status.set_text("Installation process completed.")
+        else:
+            self.install_result.set_text("Installation failed. Do not assume the target is bootable. " + (error or f"Exit code: {code}"))
+            self.status.set_text("Installation failed; inspect the log.")
+        return False
 
     def populate_review(self):
         target = self.plan["target"]
