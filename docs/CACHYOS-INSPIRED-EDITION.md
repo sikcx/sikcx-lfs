@@ -52,9 +52,9 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 - [ ] Test upgrades and kernel rollback before enabling anything by default.
 
 ### Phase 3 — Installer and recovery
-- [x] Experimental interactive Archinstall launcher with an explicit confirmation and VM-only warning.
+- [x] Read-only GTK installer preview with drive inventory and dry-run layout planning; no installer backend is shipped.
 - [x] Post-install desktop setup script for an Archinstall-created Arch system.
-- [ ] Replace the upstream TUI handoff with a fully configured Comatozze graphical installer.
+- [ ] Build a Comatozze graphical installer only after disposable-VM disk-write and recovery tests pass.
 - [ ] Add filesystem, encryption, bootloader, and recovery choices with preflight validation.
 - [ ] Offer Btrfs snapshots and rollback only after testing the complete recovery path.
 
@@ -65,6 +65,8 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 - [x] KDE/GTK integration, KDE Connect, media/document thumbnail support.
 - [x] Firewalld, CUPS printing, and automatic system time synchronization enabled in the live image.
 - [x] Installer live preflight summary for CPU, RAM, firmware mode, and NetworkManager connection state.
+- [x] Expanded read-only laptop diagnostics for CPU, GPU, RAM, USB, NVMe/SMART discovery, battery, power profiles, thermals and fans.
+- [x] Live-session safety defaults: no passwordless root, no automatic volume mounting, and no Archinstall or partition-manager GUI in the live image.
 - [x] comatozze-migrate selective CachyOS/Arch backup, checksum verification, staged user-data restore, and native package preview/reinstall, opt-in Flatpak restore, foreign package version metadata, cached package archives, and available yay/paru build-recipe files.
 - [x] GTK Backup & Migration Center with external-destination selection and guarded backup creation; live USB sessions disable creation so backups are made from the existing CachyOS/Arch desktop.
 - [x] Native pacman helper and AUR source-build review flow.
@@ -84,7 +86,7 @@ This branch is an experimental prototype. The live profile now contains Comatozz
 
 The migration utility backs up visible user folders, a conservative KDE/GTK preference allowlist, user scripts, installed fonts/icons/themes/wallpapers and desktop launchers, package inventories, Flatpak app IDs, enabled services, and hardware/storage summaries. It excludes credentials, browser profiles, hidden app state, /etc, bootloader data, package databases and raw disk images. Restore is staged and never overwrites existing home files; native packages and Flatpaks require explicit confirmation; foreign/AUR packages are captured with installed version metadata, matching cached package archives when present, and selected PKGBUILD/.SRCINFO/install/patch files from yay/paru caches. `comatozze-migrate foreign BACKUP_DIRECTORY` stages these artifacts for inspection; cached archives can be installed only after an explicit confirmation. Build recipes are never run automatically and must be treated as untrusted code. It has isolated automated tests but has not yet been exercised on a real CachyOS installation.
 
-The installer path is still a two-stage prototype: the live launcher opens upstream Archinstall, then the user can clone the repository in the installed system and run scripts/install-comatozze-desktop.sh. This is not yet a Comatozze-specific graphical installer and the install flow has not been VM-tested.
+The installer is deliberately a read-only preview: it inventories drives and generates a dry-run layout proposal. The live image does not ship Archinstall or a partition-manager GUI, does not grant passwordless root access, and disables automatic volume mounting. A real Comatozze installer has not been implemented; no installation or disk-write capability is claimed.
 
 No ISO build, package-resolution run, VM boot test, or stable release is claimed yet.
 
