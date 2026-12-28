@@ -16,6 +16,7 @@ grep -q 'verify_review(self.plan, fresh_payload' "$APP"
 grep -q 'self.run_install(config)' "$APP"
 grep -q 'ERASE {self.selected_path}' "$APP"
 grep -q 'sudo' "$APP"
+grep -Fq 'buffer.insert(buffer.get_end_iter(), line + "\\n")' "$APP" || { echo "Installer log must append real newline characters." >&2; exit 1; }
 grep -q 'installer_engine.py' "$APP"
 grep -q 'sgdisk' "$ENGINE"
 grep -q 'mkfs.fat' "$ENGINE"
