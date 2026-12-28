@@ -37,10 +37,12 @@ kate
 spectacle
 partitionmanager
 discover
-sddm
+
 xorg-server
 xorg-xwayland
-sddm-kcm
+plasma-x11-session
+lightdm
+lightdm-gtk-greeter
 kwallet
 kwalletmanager
 kio-extras
