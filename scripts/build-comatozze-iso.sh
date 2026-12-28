@@ -8,15 +8,17 @@ WORK="$OUT/work"
 ISO_DIR="$OUT/iso"
 SKIP_PACKAGE_CHECK=0
 REFRESH_PROFILE=0
+CLEAN_BUILD=0
 
 usage() {
   cat <<'USAGE'
-Usage: bash scripts/build-comatozze-iso.sh [--skip-package-check] [--refresh-profile]
+Usage: bash scripts/build-comatozze-iso.sh [--skip-package-check] [--refresh-profile] [--clean-build]
 
 Prepares and builds the Comatozze OS Archiso image.
 Runs as a normal user; sudo is used only for mkarchiso.
 The build never partitions, formats, or installs to the host.
 --refresh-profile preserves the old profile as a timestamped backup, then regenerates it.
+--clean-build preserves old work/ISO outputs as timestamped backups, then builds from empty directories.
 USAGE
 }
 
@@ -24,6 +26,7 @@ for arg in "$@"; do
   case "$arg" in
     --skip-package-check) SKIP_PACKAGE_CHECK=1 ;;
     --refresh-profile) REFRESH_PROFILE=1 ;;
+    --clean-build) CLEAN_BUILD=1 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $arg" >&2; usage >&2; exit 2 ;;
   esac
@@ -46,6 +49,19 @@ if (( SKIP_PACKAGE_CHECK )); then
   echo "WARNING: Skipping package resolution because --skip-package-check was requested."
 else
   bash "$ROOT/scripts/check-package-resolution.sh"
+fi
+
+if (( CLEAN_BUILD )); then
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  for path in "$WORK" "$ISO_DIR"; do
+    if [[ -e "$path" ]]; then
+      [[ -d "$path" && ! -L "$path" ]] || fail "Refusing unsafe clean-build path: $path"
+      backup="$path.backup.$stamp"
+      [[ ! -e "$backup" && ! -L "$backup" ]] || fail "Backup path already exists: $backup"
+      mv -- "$path" "$backup"
+      echo "Preserved previous build data at: $backup"
+    fi
+  done
 fi
 
 if [[ -d "$PROFILE" && $REFRESH_PROFILE -eq 1 ]]; then
