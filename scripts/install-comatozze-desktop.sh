@@ -56,7 +56,7 @@ Icon=system-software-install
 Terminal=false
 Categories=System;PackageManager;
 DESKTOP
-for service in NetworkManager.service sddm.service bluetooth.service cups.service power-profiles-daemon.service; do
+for service in NetworkManager.service lightdm.service bluetooth.service cups.service power-profiles-daemon.service; do
   if systemctl list-unit-files "$service" --no-legend 2>/dev/null | grep -q "$service"; then
     sudo systemctl enable "$service" || printf 'WARNING: could not enable %s\n' "$service" >&2
   fi
