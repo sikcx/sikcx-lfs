@@ -198,6 +198,7 @@ def install(c):
         (Path("/etc/xdg/menus"), Path("/mnt/etc/xdg/menus")),
         (Path("/usr/share/icons"), Path("/mnt/usr/share/icons")),
         (Path("/usr/share/wallpapers"), Path("/mnt/usr/share/wallpapers")),
+        (Path("/usr/lib/systemd/user"), Path("/mnt/usr/lib/systemd/user")),
     ):
         if source_dir.is_dir():
             target_dir.mkdir(parents=True, exist_ok=True)
