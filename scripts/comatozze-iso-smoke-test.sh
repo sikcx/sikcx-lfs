@@ -115,9 +115,9 @@ while len(tokens) < 3:
     while i < len(data) and data[i] not in b" \t\r\n": i += 1
     tokens.append(int(data[start:i]))
 width, height, maximum = tokens
-if i >= len(data) or data[i] not in b" \\t\\r\\n":
+if i >= len(data) or data[i] not in b" \t\r\n":
     raise SystemExit("PPM header is missing its pixel separator")
-if data[i:i+2] == b"\\r\\n": i += 2
+if data[i:i+2] == b"\r\n": i += 2
 else: i += 1
 pixels = data[i:]
 if width < 640 or height < 480 or maximum != 255 or len(pixels) < width * height * 3:
