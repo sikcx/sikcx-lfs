@@ -24,7 +24,8 @@ if grep -q '^#\[multilib\]' "$PROFILE/pacman.conf"; then
 elif ! grep -q '^\[multilib\]' "$PROFILE/pacman.conf"; then
   printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> "$PROFILE/pacman.conf"
 fi
-grep -q '^\[multilib\]install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/comatozze" "$PROFILE/airootfs/usr/share/applications"
+grep -q '^\[multilib\]$' "$PROFILE/pacman.conf" || { echo "Could not enable multilib." >&2; exit 1; }
+"$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/comatozze" "$PROFILE/airootfs/usr/share/applications"
 
 # Put the installer directly on the live desktop, not only in the application menu.
 install -d "$PROFILE/airootfs/etc/skel/Desktop"
