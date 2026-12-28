@@ -8,6 +8,26 @@ The wizard requires a selected whole disk, a reviewed inventory, a unique hardwa
 
 **Release gate:** this implementation has not yet passed a full disposable-QEMU installation and first-boot test. Do not use it on the Latitude 3310 or any disk containing data until the VM install, reboot, login, network, desktop, and failure-recovery checks pass. A source build or a passing static test is not proof that the installed OS boots.
 
+## Hardware compatibility boundary
+
+The current physical-install target is **x86_64 PCs booted in UEFI mode**. The installer is a clean-disk installer, not a dual-boot or partition-preserving installer.
+
+| Area | Current support / restriction |
+|---|---|
+| Firmware | UEFI only; Secure Boot must be disabled for this unsigned development build |
+| CPU | 64-bit x86 Intel and AMD systems |
+| Storage | SATA and NVMe whole disks with a unique hardware serial or WWN; minimum 20 GiB |
+| Disk state | Target must be unmounted, not active swap, not read-only, non-removable, and not backing another active block device |
+| Filesystems | New GPT + Btrfs layout; existing target contents are erased |
+| Graphics | Mesa-based Intel/AMD graphics stack included; discrete GPU behavior still requires hardware testing |
+| Networking | NetworkManager and common wireless utilities included; device firmware and individual Wi-Fi chipsets still require testing |
+| Boot | GRUB UEFI install with removable-media fallback path |
+| Not supported | Legacy BIOS/CSM, Secure Boot, dual boot, preserving existing partitions, encrypted target disks, or RAID/device-mapper target layouts |
+
+The ISO includes Intel and AMD CPU microcode, Linux and Linux LTS kernels, common Linux firmware, Mesa, and Intel/Radeon Vulkan userspace. That improves broad hardware coverage but is not proof that every GPU, Wi-Fi adapter, Bluetooth controller, suspend path, or laptop hotkey works. NVIDIA proprietary-driver installation and hybrid-graphics switching are not yet validated.
+
+**Physical-PC release checks still required:** boot the live USB on representative Intel and AMD UEFI desktops and laptops; verify keyboard, touchpad, display, Wi-Fi, Bluetooth, audio, sleep/wake and power behavior; install to a separate blank test SSD; then cold-boot and reboot from that SSD. A successful QEMU run alone cannot certify all physical hardware.
+
 ## Build
 
 Build the ISO locally from source using the repository's documented build script. Test it first in a disposable UEFI QEMU VM with a newly created virtual disk. Never attach a host physical disk to installer tests.
