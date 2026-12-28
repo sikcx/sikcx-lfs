@@ -102,3 +102,6 @@ gptfdisk
 dosfstools
 grub
 efibootmgr
+gamemode
+mangohud
+gamescope
