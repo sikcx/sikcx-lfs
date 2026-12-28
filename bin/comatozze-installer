@@ -183,7 +183,7 @@ class Installer(Gtk.Application):
         spacer.set_vexpand(True)
         sidebar.append(spacer)
         sidebar_warning = Gtk.Label(
-            label="DEVELOPMENT BUILD\n\nThe live installer can erase only the disk you explicitly select and confirm.",
+            label="LIVE INSTALLER\n\nThe installer can erase only the disk you explicitly select and confirm.",
             xalign=0, wrap=True
         )
         sidebar_warning.add_css_class("warning-card")
@@ -466,7 +466,7 @@ class Installer(Gtk.Application):
             row._reason = "; ".join(disk["reasons"])
             self.disk_list.append(row)
         eligible = sum(1 for disk in self.disks if disk["eligible_for_dry_run"])
-        self.status.set_text(f"{len(self.disks)} drive(s) detected  ·  {eligible} eligible for a dry-run plan")
+        self.status.set_text(f"{len(self.disks)} drive(s) detected  ·  {eligible} eligible for installation review")
         self.next_button.set_sensitive(eligible > 0)
 
     def on_disk_selected(self, _list, row):
@@ -474,7 +474,7 @@ class Installer(Gtk.Application):
         if row and not row._eligible:
             self.status.set_text("This drive is excluded: " + row._reason)
         elif self.selected_path:
-            self.status.set_text("Selected for read-only planning: " + self.selected_path)
+            self.status.set_text("Selected for installation review: " + self.selected_path)
 
     def go_next(self, _button):
         page = self.stack.get_visible_child_name()
