@@ -209,3 +209,36 @@ Terminal=false
 Categories=System;Monitor;
 DESKTOP
 done
+
+# Keep the Comatozze Apps category exclusive to first-party Comatozze tools.
+# Generic KDE applications are supplied by their own packages and remain in
+# their standard Utilities/System categories.
+sudo install -d /usr/share/desktop-directories /etc/xdg/menus/applications-merged
+sudo tee /usr/share/desktop-directories/comatozze.directory >/dev/null <<'DIRECTORY'
+[Desktop Entry]
+Type=Directory
+Name=Comatozze Apps
+Comment=First-party applications and tools included with Comatozze OS
+Icon=computer
+DIRECTORY
+sudo tee /etc/xdg/menus/applications-merged/comatozze.menu >/dev/null <<'MENU'
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>Comatozze</Name>
+    <Directory>comatozze.directory</Directory>
+    <Include>
+      <Category>Comatozze</Category>
+    </Include>
+  </Menu>
+</Menu>
+MENU
+while IFS= read -r -d '' desktop; do
+  if grep -q '^Categories=' "$desktop"; then
+    grep -q '^Categories=.*;Comatozze;' "$desktop" || sudo sed -i '/^Categories=/ s/$/Comatozze;/' "$desktop"
+  else
+    printf '\nCategories=System;Comatozze;\n' | sudo tee -a "$desktop" >/dev/null
+  fi
+done < <(find /usr/share/applications -maxdepth 1 -type f -name 'comatozze-*.desktop' -print0)
