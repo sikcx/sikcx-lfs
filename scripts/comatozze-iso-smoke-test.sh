@@ -7,7 +7,7 @@ usage() {
   cat <<'EOF'
 Usage: comatozze-iso-smoke-test.sh ISO [--output DIR] [--memory MB] [--seconds N]
 Boots the ISO in QEMU with a disposable qcow2 disk and a localhost-only VNC display.
-Requires the live serial prompt, SDDM start, live-user PAM session, and a nonblank framebuffer.
+Requires the live serial prompt, SDDM autologin, live-user PAM session, and a nonblank framebuffer.
 EOF
 }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
