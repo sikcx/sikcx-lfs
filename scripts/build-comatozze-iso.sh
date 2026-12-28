@@ -18,7 +18,7 @@ Prepares and builds the Comatozze OS Archiso image.
 Runs as a normal user; sudo is used only for mkarchiso.
 The build never partitions, formats, or installs to the host.
 --refresh-profile preserves the old profile as a timestamped backup, then regenerates it.
---clean-build preserves old work/ISO outputs as timestamped backups, then builds from empty directories.
+--clean-build deletes the previous Archiso work directory and stale work.backup* directories. Existing ISO output is kept until a fresh ISO passes verification.
 USAGE
 }
 
@@ -52,16 +52,25 @@ else
 fi
 
 if (( CLEAN_BUILD )); then
-  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-  for path in "$WORK" "$ISO_DIR"; do
-    if [[ -e "$path" ]]; then
-      [[ -d "$path" && ! -L "$path" ]] || fail "Refusing unsafe clean-build path: $path"
-      backup="$path.backup.$stamp"
-      [[ ! -e "$backup" && ! -L "$backup" ]] || fail "Backup path already exists: $backup"
-      mv -- "$path" "$backup"
-      echo "Preserved previous build data at: $backup"
+  # Remove only generated Archiso work directories. Never touch mounted paths,
+  # symlinks, the profile, or the last known ISO.
+  while IFS= read -r -d '' backup; do
+    [[ -d "$backup" && ! -L "$backup" ]] || fail "Refusing unsafe work backup: $backup"
+    if findmnt -rn -o TARGET | grep -Fq -- "$backup"; then
+      fail "A work backup is mounted; unmount it before cleaning: $backup"
     fi
-  done
+    sudo rm -rf -- "$backup"
+    echo "Removed stale Archiso work backup: $backup"
+  done < <(find "$OUT" -mindepth 1 -maxdepth 1 -type d -name 'work.backup*' -print0)
+
+  if [[ -e "$WORK" ]]; then
+    [[ -d "$WORK" && ! -L "$WORK" ]] || fail "Refusing unsafe clean-build path: $WORK"
+    if findmnt -rn -o TARGET | grep -Fq -- "$WORK"; then
+      fail "The Archiso work directory or one of its submounts is mounted; unmount it before cleaning: $WORK"
+    fi
+    sudo rm -rf -- "$WORK"
+  fi
+  mkdir -p "$WORK"
 fi
 
 if [[ -d "$PROFILE" && $REFRESH_PROFILE -eq 1 ]]; then
