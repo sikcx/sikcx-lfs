@@ -55,7 +55,7 @@ while IFS= read -r -d '' tool_path; do
   tool="$(basename "$tool_path")"
   sudo install -m 0755 "$tool_path" "/usr/local/bin/$tool"
   ((tool_count += 1))
-done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -print0 | sort -z)
 (( tool_count > 0 )) || die "No executable Comatozze CLI tools were found."
 sudo ln -sfn comatozze-detect-cpu-tier /usr/local/bin/comatozze-cpu-tier
 
