@@ -73,7 +73,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86 qemu-utils
-      - name: Boot the ISO and require SDDM autologin plus rendered desktop
+      - name: Boot the ISO and require LightDM autologin plus rendered desktop
         run: |
           shopt -s nullglob
           isos=(out/iso/*.iso)
