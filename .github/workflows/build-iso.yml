@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Validate development version
         env:
           COMATOZZE_VERSION: ${{ inputs.version || '0.1.0-dev' }}
@@ -80,7 +80,7 @@ jobs:
           (( ${#isos[@]} == 1 ))
           bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 300 --memory 4096 --output out/boot-smoke
       - name: Upload ISO, checksum, and manifest
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: comatozze-os-${{ inputs.version || '0.1.0-dev' }}-nightly
           path: |
