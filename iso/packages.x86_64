@@ -24,8 +24,6 @@ python
 python-gobject
 gtk4
 procps-ng
-podman
-passt
 power-profiles-daemon
 plasma-desktop
 plasma-workspace
