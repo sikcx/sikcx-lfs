@@ -19,6 +19,13 @@ cp -a "$SOURCE_PROFILE" "$PROFILE"
 [[ -f "$PROFILE/profiledef.sh" && -f "$PROFILE/pacman.conf" ]] || { echo "Installed releng profile is missing expected files." >&2; exit 1; }
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
 install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/comatozze" "$PROFILE/airootfs/usr/share/applications"
+
+# Make the live KDE session start automatically. Archiso does not enable
+# display managers merely because their packages are present in packages.x86_64.
+install -d "$PROFILE/airootfs/etc/systemd/system"
+ln -sfn /usr/lib/systemd/system/graphical.target "$PROFILE/airootfs/etc/systemd/system/default.target"
+ln -sfn /usr/lib/systemd/system/sddm.service "$PROFILE/airootfs/etc/systemd/system/display-manager.service"
+
 for tool in comatozze-install-plan comatozze comatozze-doctor comatozze-pkg comatozze-deb comatozzectl comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-software comatozze-recovery; do
   install -m 0755 "$ROOT/bin/$tool" "$PROFILE/airootfs/usr/local/bin/$tool"
 done
