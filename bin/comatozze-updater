@@ -34,8 +34,12 @@ case "$mode" in
   install -d "$BACKUPS" /usr/local/bin /usr/local/lib/comatozze /usr/share/applications /usr/share/gtk-4.0 /usr/share/comatozze
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
   backup="$BACKUPS/$stamp.tar.gz"
-  tar -czf "$backup" --ignore-failed-read -C / \
-    usr/local/bin usr/local/lib/comatozze usr/share/applications usr/share/gtk-4.0/comatozze.css usr/share/comatozze
+  backup_paths=()
+  for path in usr/local/bin usr/local/lib/comatozze usr/share/applications usr/share/gtk-4.0/comatozze.css usr/share/comatozze; do
+    [[ ! -e "/$path" && ! -L "/$path" ]] || backup_paths+=("$path")
+  done
+  (("${#backup_paths[@]}" > 0)) || die "No existing Comatozze files found to back up."
+  tar -czf "$backup" -C / "${backup_paths[@]}"
   chmod 0600 "$backup"
   while IFS= read -r -d '' file; do
     name="$(basename "$file")"
