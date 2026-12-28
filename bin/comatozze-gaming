@@ -2,7 +2,6 @@
 """Comatozze Gaming Center — read-only graphics and game-stack diagnostics."""
 from pathlib import Path
 import shutil
-import os
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, Gtk
@@ -44,9 +43,47 @@ def graphics_devices():
             continue
     return list(dict.fromkeys(found)) or ["No readable DRM graphics device found."]
 
+def intel_gpu_status():
+    lines = []
+    for card in sorted(Path("/sys/class/drm").glob("card[0-9]*/device")):
+        try:
+            if (card / "vendor").read_text().strip().lower() != "0x8086":
+                continue
+            name = card.parent.name
+            driver_link = card / "driver"
+            driver = driver_link.resolve().name if driver_link.exists() else "unbound"
+            lines.append(f"  {name}: driver={driver}")
+            for label, rel in (
+                ("GT min frequency", "gt_min_freq_mhz"),
+                ("GT current frequency", "gt_cur_freq_mhz"),
+                ("GT max frequency", "gt_max_freq_mhz"),
+                ("GT boost frequency", "gt_boost_freq_mhz"),
+            ):
+                node = card / "gt" / rel
+                if node.exists():
+                    try:
+                        lines.append(f"    {label}: {node.read_text().strip()} MHz")
+                    except OSError:
+                        pass
+            for label, rel in (
+                ("RC6 residency", "rc6_residency_ms"),
+                ("RC6 enable", "rc6_enable"),
+            ):
+                node = card / "power" / rel
+                if node.exists():
+                    try:
+                        lines.append(f"    {label}: {node.read_text().strip()}")
+                    except OSError:
+                        pass
+        except OSError:
+            continue
+    return lines or ["  No Intel GPU telemetry exposed by this kernel/driver."]
+
 def discover():
     lines = ["GRAPHICS"]
     lines.extend(f"  {item}" for item in graphics_devices())
+    lines += ["", "INTEL iGPU TELEMETRY (read-only)"]
+    lines.extend(intel_gpu_status())
     lines += ["", "GAMING RUNTIME"]
     for label, command in GAMING_TOOLS:
         lines.append(f"  {label}: {'installed' if shutil.which(command) else 'not installed'}")
@@ -76,6 +113,9 @@ def discover():
               "  GameMode: opt-in per game; it does not force a system-wide overclock.",
               "  MangoHud: launch with mangohud %command% in Steam launch options.",
               "  Gamescope: optional per-game compositor; support depends on GPU/driver.",
+              "  Intel iGPU uses the in-kernel i915 or xe driver and Mesa ANV Vulkan; no unsafe fixed clock is applied.",
+              "  Select Performance in KDE Power Management / power-profiles-daemon when plugged in.",
+              "  Keep vents clear: sustained performance is limited by laptop cooling and shared RAM bandwidth.",
               "  Use Control Center → Power profile for the reversible performance mode.",
               "  Steam and other launchers may need separate installation and multilib setup."]
     return "\n".join(lines)
