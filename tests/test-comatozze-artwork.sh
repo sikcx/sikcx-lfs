@@ -10,7 +10,7 @@ for path in \
   usr/share/plymouth/themes/comatozze/bootscreen.png \
   usr/share/plymouth/themes/comatozze/comatozze.plymouth \
   usr/share/plymouth/themes/comatozze/comatozze.script \
-  usr/share/lightdm/themes/breeze/theme.conf.user \
+  etc/lightdm/lightdm-gtk-greeter.conf \
   etc/lightdm.conf.d/10-comatozze.conf \
   etc/xdg/autostart/comatozze-wallpaper.desktop \
   etc/plymouth/plymouthd.conf; do
