@@ -7,13 +7,16 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, Gtk
 
 COMMANDS = {
-    "Overview": [["uname", "-srmo"], ["hostnamectl", "status"]],
+    "Overview": [["inxi", "-Fxxxz"], ["uname", "-srmo"], ["hostnamectl", "status"]],
     "Processor": [["lscpu"]],
     "Memory": [["free", "-h"]],
     "Graphics": [["lspci", "-nnk"]],
-    "Storage": [["lsblk", "-e7", "-o", "NAME,PATH,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL"]],
+    "Storage devices": [["lsblk", "-e7", "-o", "NAME,PATH,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL"]],
+    "Storage health discovery": [["smartctl", "--scan"], ["nvme", "list"]],
+    "USB devices": [["lsusb", "-t"]],
     "Network": [["nmcli", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"]],
-    "Power": [["powerprofilesctl", "get"], ["powerprofilesctl", "list"]],
+    "Battery and power": [["upower", "-d"], ["powerprofilesctl", "get"], ["powerprofilesctl", "list"]],
+    "Thermals and fans": [["sensors"]],
 }
 
 class HardwareCenter(Gtk.Application):
@@ -36,7 +39,7 @@ class HardwareCenter(Gtk.Application):
         heading = Gtk.Label(label="Hardware Center", xalign=0)
         heading.add_css_class("title-1")
         subtitle = Gtk.Label(
-            label="A live, read-only view of the hardware and devices Comatozze can see.",
+            label="A live, read-only view of hardware, battery, thermals, USB devices and storage health discovery. No firmware, drivers or disks are changed.",
             xalign=0, wrap=True
         )
         subtitle.add_css_class("dim-label")
@@ -61,7 +64,7 @@ class HardwareCenter(Gtk.Application):
         scroll.set_child(self.output)
         root.append(scroll)
         self.status = Gtk.Label(
-            label="Inspection only. No settings or devices will be changed.",
+            label="READ-ONLY: no disk writes, partition changes, firmware updates, driver installs or power-setting changes.",
             xalign=0, wrap=True
         )
         self.status.add_css_class("dim-label")
