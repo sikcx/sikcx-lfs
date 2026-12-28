@@ -1,23 +1,13 @@
 #!/usr/bin/env bash
-# Run a bounded, disposable QEMU runtime smoke test for a Comatozze ISO.
-# This does not install the OS or write to host block devices.
+# Disposable QEMU test: require the live TTY, SDDM autologin, and a rendered GUI.
 set -Eeuo pipefail
 umask 077
 
 usage() {
   cat <<'EOF'
 Usage: comatozze-iso-smoke-test.sh ISO [--output DIR] [--memory MB] [--seconds N]
-
-Boot the ISO in QEMU with a newly-created disposable qcow2 disk.
-The ISO is attached read-only as a CD-ROM. No host disks are attached.
-
-Options:
-  --output DIR   New directory for the disk and logs (must not exist).
-  --memory MB    Guest RAM in MiB (default: 4096).
-  --seconds N    Boot window before QEMU is stopped (default: 180).
-  -h, --help     Show this help.
-
-This test does not install the OS. It is a QEMU runtime smoke test, not proof that the desktop or installer works.
+Boots the ISO in QEMU with a disposable qcow2 disk and a localhost-only VNC display.
+Requires the live serial prompt, SDDM start, live-user PAM session, and a nonblank framebuffer.
 EOF
 }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -26,7 +16,7 @@ if (($# == 1)) && [[ "$1" == "-h" || "$1" == "--help" ]]; then usage; exit 0; fi
 ISO=$1; shift
 OUT=""
 MEMORY=4096
-SECONDS_TO_RUN=180
+SECONDS_TO_RUN=300
 while (($#)); do
   case "$1" in
     --output) (($# >= 2)) || die "--output needs a directory"; OUT=$2; shift 2 ;;
@@ -37,64 +27,125 @@ while (($#)); do
   esac
 done
 [[ -f "$ISO" && ! -L "$ISO" && -r "$ISO" && -s "$ISO" ]] || die "ISO must be a readable, non-empty, non-symlink regular file"
-[[ "$MEMORY" =~ ^[0-9]+$ ]] && ((MEMORY >= 1024 && MEMORY <= 65536)) || die "memory must be between 1024 and 65536 MiB"
-[[ "$SECONDS_TO_RUN" =~ ^[0-9]+$ ]] && ((SECONDS_TO_RUN >= 10 && SECONDS_TO_RUN <= 1800)) || die "seconds must be between 10 and 1800"
-for cmd in qemu-img qemu-system-x86_64 timeout sha256sum; do
-  command -v "$cmd" >/dev/null 2>&1 || die "required command not found: $cmd"
-done
+[[ "$MEMORY" =~ ^[0-9]+$ ]] && ((MEMORY >= 2048 && MEMORY <= 65536)) || die "memory must be between 2048 and 65536 MiB"
+[[ "$SECONDS_TO_RUN" =~ ^[0-9]+$ ]] && ((SECONDS_TO_RUN >= 30 && SECONDS_TO_RUN <= 1800)) || die "seconds must be between 30 and 1800"
+for cmd in qemu-img qemu-system-x86_64 sha256sum python3; do command -v "$cmd" >/dev/null 2>&1 || die "required command not found: $cmd"; done
 if [[ -n "$OUT" ]]; then
   [[ ! -e "$OUT" ]] || die "output path already exists; refusing to reuse it"
-  mkdir -p -- "$(dirname -- "$OUT")"
-  mkdir -- "$OUT"
+  mkdir -p -- "$(dirname -- "$OUT")"; mkdir -- "$OUT"
 else
   OUT=$(mktemp -d "${TMPDIR:-/tmp}/comatozze-iso-smoke.XXXXXXXX")
 fi
 OUT=$(cd -- "$OUT" && pwd -P)
-SUCCESS=0
-cleanup() {
-  if ((SUCCESS == 0)); then
-    printf 'Smoke-test failed; preserving diagnostic logs at: %s\n' "$OUT" >&2
-  fi
-}
-trap cleanup EXIT INT TERM
-ISO_HASH_BEFORE=$(sha256sum -- "$ISO" | awk '{print $1}')
 DISK="$OUT/guest.qcow2"
 SERIAL_LOG="$OUT/serial.log"
 QEMU_LOG="$OUT/qemu.log"
+MONITOR="$OUT/monitor.sock"
+SCREEN="$OUT/desktop.ppm"
+PID=""
+SUCCESS=0
+cleanup() {
+  if [[ -n "$PID" ]] && kill -0 "$PID" 2>/dev/null; then kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; fi
+  if ((SUCCESS == 0)); then printf 'Graphical boot test failed; preserving diagnostics at: %s\n' "$OUT" >&2; fi
+}
+trap cleanup EXIT INT TERM
+ISO_HASH_BEFORE=$(sha256sum -- "$ISO" | awk '{print $1}')
 qemu-img create -q -f qcow2 "$DISK" 16G
-set +e
-timeout --signal=TERM --kill-after=5s "${SECONDS_TO_RUN}s" \
-  qemu-system-x86_64 \
-    -machine pc -accel tcg,thread=multi \
-    -m "$MEMORY" -smp 2 \
-    -display none -serial "file:$SERIAL_LOG" -monitor none \
-    -no-reboot -boot order=d \
-    -cdrom "$ISO" \
-    -drive "file=$DISK,format=qcow2,if=virtio" \
-    -D "$QEMU_LOG" -d guest_errors
-QEMU_STATUS=$?
-set -e
-if ((QEMU_STATUS != 124 && QEMU_STATUS != 137)); then
-  die "QEMU exited before the smoke-test window (status $QEMU_STATUS); inspect $QEMU_LOG"
-fi
-if ! grep -Eiq 'comatozze-live login:' "$SERIAL_LOG"; then
-  die "The guest did not reach the Comatozze live login prompt within ${SECONDS_TO_RUN}s; inspect $SERIAL_LOG and $QEMU_LOG"
-fi
+qemu-system-x86_64 \
+  -machine pc -accel tcg,thread=multi -m "$MEMORY" -smp 2 \
+  -display vnc=127.0.0.1:99 -serial "file:$SERIAL_LOG" \
+  -monitor "unix:$MONITOR,server,nowait" -no-reboot -boot order=d \
+  -cdrom "$ISO" -drive "file=$DISK,format=qcow2,if=virtio" \
+  -D "$QEMU_LOG" -d guest_errors &
+PID=$!
+
+deadline=$((SECONDS + SECONDS_TO_RUN))
+while ((SECONDS < deadline)); do
+  if ! kill -0 "$PID" 2>/dev/null; then die "QEMU exited early; inspect $QEMU_LOG"; fi
+  if grep -Eiq 'comatozze-live login:' "$SERIAL_LOG" 2>/dev/null &&
+     grep -Eiq 'Started Simple Desktop Display Manager|Started sddm.service' "$SERIAL_LOG" 2>/dev/null &&
+     grep -Eiq 'pam_unix\(sddm:session\): session opened for user comatozze' "$SERIAL_LOG" 2>/dev/null; then
+    break
+  fi
+  sleep 2
+done
+grep -Eiq 'comatozze-live login:' "$SERIAL_LOG" || die "Live serial login prompt was not reached within ${SECONDS_TO_RUN}s"
+grep -Eiq 'Started Simple Desktop Display Manager|Started sddm.service' "$SERIAL_LOG" || die "SDDM did not start; inspect $SERIAL_LOG"
+grep -Eiq 'pam_unix\(sddm:session\): session opened for user comatozze' "$SERIAL_LOG" || die "SDDM did not open the autologin session for user comatozze"
+
+# Ask QEMU's human monitor for a framebuffer capture. VNC is bound to localhost only.
+python3 - "$MONITOR" "$SCREEN" <<'PY'
+import pathlib, socket, sys, time
+sock_path, screenshot = sys.argv[1:]
+deadline = time.monotonic() + 20
+while time.monotonic() < deadline:
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.connect(sock_path)
+        break
+    except (FileNotFoundError, ConnectionRefusedError):
+        time.sleep(.25)
+else:
+    raise SystemExit("QEMU monitor socket did not become ready")
+with s:
+    s.settimeout(5)
+    try: s.recv(4096)
+    except socket.timeout: pass
+    s.sendall(("screendump " + screenshot + "\n").encode())
+    time.sleep(2)
+    try: response = s.recv(4096).decode(errors="replace")
+    except socket.timeout: response = ""
+if not pathlib.Path(screenshot).is_file() or pathlib.Path(screenshot).stat().st_size < 4096:
+    raise SystemExit("QEMU did not produce a usable framebuffer screenshot: " + response)
+PY
+
+python3 - "$SCREEN" <<'PY'
+import pathlib, sys
+data = pathlib.Path(sys.argv[1]).read_bytes()
+if not data.startswith(b"P6"):
+    raise SystemExit("Framebuffer is not a raw PPM image")
+i = 2
+tokens = []
+while len(tokens) < 3:
+    while i < len(data) and data[i] in b" \t\r\n": i += 1
+    if i < len(data) and data[i] == 35:
+        while i < len(data) and data[i] not in b"\r\n": i += 1
+        continue
+    start = i
+    while i < len(data) and data[i] not in b" \t\r\n": i += 1
+    tokens.append(int(data[start:i]))
+width, height, maximum = tokens
+while i < len(data) and data[i] in b" \t\r\n": i += 1
+pixels = data[i:]
+if width < 640 or height < 480 or maximum != 255 or len(pixels) < width * height * 3:
+    raise SystemExit("Framebuffer dimensions or pixel data are invalid")
+sample = pixels[:width * height * 3: max(3, (width * height * 3) // 50000)]
+nonblack = sum(1 for n in sample if n > 12) / max(1, len(sample))
+unique = len(set(sample[:20000]))
+if nonblack < 0.02 or unique < 16:
+    raise SystemExit(f"Framebuffer appears blank or unrendered (nonblack={nonblack:.3f}, sampled_levels={unique})")
+print(f"Framebuffer rendered: {width}x{height}; nonblack sample fraction={nonblack:.3f}; sampled intensity levels={unique}")
+PY
+
 ISO_HASH_AFTER=$(sha256sum -- "$ISO" | awk '{print $1}')
 [[ "$ISO_HASH_BEFORE" == "$ISO_HASH_AFTER" ]] || die "ISO changed during the test"
 qemu-img check -q "$DISK" || die "disposable guest disk failed qemu-img check"
 cat > "$OUT/result.txt" <<EOF
-Comatozze OS ISO runtime smoke test
-Result: Comatozze live login prompt detected on the serial console.
+Comatozze OS graphical boot smoke test
+Result: PASS
+Live serial login prompt: detected
+SDDM service: started
+SDDM autologin PAM session for comatozze: opened
+Framebuffer: nonblank desktop/greeter image captured
 ISO: $(basename -- "$ISO")
 ISO SHA-256: $ISO_HASH_AFTER
-Runtime window: $SECONDS_TO_RUN seconds
+Runtime limit: $SECONDS_TO_RUN seconds
 Guest memory: $MEMORY MiB
-Disk: guest.qcow2 (disposable qcow2, 16G virtual capacity)
+Disk: disposable qcow2 (16G virtual capacity)
+VNC: localhost only
 Host block devices attached: no
 ISO modified: no
 Installer executed: no
-Serial login prompt confirms the live root reached a usable TTY. It does not prove desktop readiness or installer functionality.
 EOF
 SUCCESS=1
-printf 'QEMU runtime smoke test completed.\nArtifacts: %s\n' "$OUT"
+printf 'Graphical QEMU smoke test passed. Diagnostics: %s\n' "$OUT"
