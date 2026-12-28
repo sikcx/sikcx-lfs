@@ -6,7 +6,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 bash -n "$APP"
 help="$(bash "$APP" --help)"
-grep -q 'SDDM autologin' <<<"$help"
+grep -q 'LightDM autologin' <<<"$help"
 grep -q 'nonblank framebuffer' <<<"$help"
 grep -q 'VNC' <<<"$help"
 grep -q 'pam_unix' "$APP"
@@ -65,7 +65,7 @@ bash "$APP" "$TMP/test.iso" --output "$TMP/result" --memory 2048 --seconds 30
 after="$(sha256sum "$TMP/test.iso" | awk '{print $1}')"
 [[ "$before" == "$after" ]]
 
-grep -q 'SDDM autologin PAM session for comatozze: opened' "$TMP/result/result.txt"
+grep -q 'LightDM autologin PAM session for comatozze: opened' "$TMP/result/result.txt"
 grep -q 'Framebuffer: nonblank' "$TMP/result/result.txt"
 [[ -f "$TMP/result/guest.qcow2" && -s "$TMP/result/desktop.ppm" ]]
 if bash "$APP" "$TMP/test.iso" --output "$TMP/invalid-memory" --memory 512 >/dev/null 2>&1; then
