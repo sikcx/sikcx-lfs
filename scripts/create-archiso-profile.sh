@@ -48,8 +48,13 @@ cat > "$PROFILE/airootfs/root/customize_airootfs.sh" <<'CUSTOMIZE'
 set -Eeuo pipefail
 
 # A non-root account is required for a usable graphical live session.
+if ! getent group autologin >/dev/null 2>&1; then
+  groupadd --system autologin
+fi
 if ! id comatozze >/dev/null 2>&1; then
-  useradd --create-home --groups wheel,audio,video,optical,storage --shell /bin/bash comatozze
+  useradd --create-home --groups wheel,audio,video,optical,storage,autologin --shell /bin/bash comatozze
+else
+  usermod --append --groups autologin comatozze
 fi
 passwd --lock comatozze
 
