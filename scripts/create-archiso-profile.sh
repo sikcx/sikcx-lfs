@@ -64,6 +64,14 @@ bash /usr/local/lib/comatozze/install-comatozze-identity.sh /
 CUSTOMIZE
 chmod 0755 "$PROFILE/airootfs/root/customize_airootfs.sh"
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
+# Mirror boot diagnostics to the QEMU serial console as well as the local display.
+# This lets automated VM checks distinguish a real live boot from a black screen.
+while IFS= read -r -d '' boot_config; do
+  sed -E -i '/^[[:space:]]*(APPEND|options|linux|linuxefi)[[:space:]]/ {
+    /console=ttyS0/! s/$/ console=ttyS0,115200n8/
+  }' "$boot_config"
+done < <(find "$PROFILE" -type f \\
+  \\( -path '*/grub/*.cfg' -o -path '*/syslinux/*.cfg' -o -path '*/efiboot/loader/entries/*.conf' \\) -print0)
 cat > "$PROFILE/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
