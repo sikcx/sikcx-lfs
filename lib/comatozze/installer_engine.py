@@ -38,12 +38,12 @@ def descendants(d):
     for c in d.get("children") or []:
         yield from descendants(c)
 
-def _device_has_holders(item):
+def _device_has_holders(item, sysfs_root=Path("/sys/dev/block")):
     """Fail closed if the kernel reports another device stacked on this device."""
     major_minor = str(item.get("maj:min") or "")
     if not re.fullmatch(r"\d+:\d+", major_minor):
         raise InstallError("Kernel device identity is missing; refusing to erase an unverifiable disk.")
-    holders = Path("/sys/dev/block") / major_minor / "holders"
+    holders = sysfs_root / major_minor / "holders"
     try:
         return any(holders.iterdir())
     except OSError as exc:
