@@ -39,7 +39,8 @@ ln -s /etc/systemd/system/display-manager.service "$TMP/profile/airootfs/etc/sys
 cat > "$TMP/profile/airootfs/root/customize_airootfs.sh" <<'CUSTOMIZE'
 #!/usr/bin/env bash
 useradd --create-home comatozze
-User=comatozze
+autologin-user=comatozze
+autologin-session=plasma
 systemctl --root=/ set-default graphical.target
 systemctl --root=/ enable lightdm.service
 systemctl --root=/ enable NetworkManager.service
