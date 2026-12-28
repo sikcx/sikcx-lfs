@@ -73,7 +73,7 @@ bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
 while IFS= read -r -d '' boot_config; do
   sed -E -i '/^[[:space:]]*(APPEND|options|linux|linuxefi)[[:space:]]/ {
     /console=ttyS0/! s/$/ console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info/
-    /systemd\\.unit=/! s/$/ systemd.unit=graphical.target/
+    /systemd\.unit=/! s/$/ systemd.unit=graphical.target/
   }' "$boot_config"
 done < <(find "$PROFILE" -type f \
   \( -path '*/grub/*.cfg' -o -path '*/syslinux/*.cfg' -o -path '*/efiboot/loader/entries/*.conf' \) -print0)
