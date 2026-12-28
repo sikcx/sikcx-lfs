@@ -144,10 +144,9 @@ systemctl --root=/ is-enabled firewalld.service
 systemctl --root=/ is-enabled cups.service
 systemctl --root=/ is-enabled systemd-timesyncd.service
 
-install -d -m 0755 /etc/sudoers.d /etc/lightdm/lightdm.conf.d
-printf '%s\n' 'comatozze ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-comatozze-live
-chmod 0440 /etc/sudoers.d/99-comatozze-live
-visudo --check --file=/etc/sudoers.d/99-comatozze-live
+# The live desktop deliberately receives no passwordless root access.
+# This prevents accidental or application-triggered writes to internal disks.
+install -d -m 0755 /etc/lightdm/lightdm.conf.d
 
 cat > /etc/lightdm/lightdm.conf.d/20-comatozze-autologin.conf <<'LIGHTDM'
 [Seat:*]
