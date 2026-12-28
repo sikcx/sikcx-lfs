@@ -168,7 +168,7 @@ class Installer(Gtk.Application):
         steps_heading = Gtk.Label(label="INSTALLATION", xalign=0)
         steps_heading.add_css_class("brand-caption")
         sidebar.append(steps_heading)
-        for number, label in (("01", "Choose a drive"), ("02", "Review the plan"), ("03", "Ready for testing")):
+        for number, label in (("01", "Choose a drive"), ("02", "Review the plan"), ("03", "Install & verify")):
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
             row.add_css_class("step")
             num = Gtk.Label(label=number)
@@ -323,7 +323,7 @@ class Installer(Gtk.Application):
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
         page.append(self.page_header(
             "Step 02 / Review", "Your installation blueprint",
-            "Check the proposed layout before any future installer backend is developed."
+            "Review the selected disk, partition layout, account settings and destructive confirmation before installation begins."
         ))
         self.review_target = Gtk.Label(label="No drive selected", xalign=0)
         self.review_target.add_css_class("section-title")
