@@ -18,6 +18,7 @@ sudo
 vim
 git
 pacman-contrib
+libnotify
 wget
 curl
 openssh
