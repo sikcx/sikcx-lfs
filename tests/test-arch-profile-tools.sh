@@ -38,7 +38,7 @@ cat > "$TMP/profile/airootfs/etc/skel/.config/kdeglobals" <<'KDEGLOBALS'
 ColorScheme=BreezeDark
 KDEGLOBALS
 for gtk_config in "$TMP/profile/airootfs/etc/skel/.config/gtk-3.0/settings.ini" "$TMP/profile/airootfs/etc/skel/.config/gtk-4.0/settings.ini"; do
-  printf '[Settings]\\ngtk-application-prefer-dark-theme=1\\ngtk-theme-name=Breeze-Dark\\n' > "$gtk_config"
+  printf '[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-theme-name=Breeze-Dark\n' > "$gtk_config"
 done
 install -d "$TMP/profile/airootfs/etc/systemd"
 cat > "$TMP/profile/airootfs/etc/systemd/zram-generator.conf" <<'ZRAM'
