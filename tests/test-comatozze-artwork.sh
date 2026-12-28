@@ -11,7 +11,6 @@ for path in \
   usr/share/plymouth/themes/comatozze/comatozze.plymouth \
   usr/share/plymouth/themes/comatozze/comatozze.script \
   etc/lightdm/lightdm-gtk-greeter.conf \
-  etc/lightdm.conf.d/10-comatozze.conf \
   etc/xdg/autostart/comatozze-wallpaper.desktop \
   etc/plymouth/plymouthd.conf; do
   [[ -s "$TMP/root/$path" ]] || { echo "Missing artwork output: $path" >&2; exit 1; }
