@@ -27,6 +27,9 @@ DEFAULT_TARGET="$PROFILE/airootfs/etc/systemd/system/default.target"
 [[ -L "$DM" && "$(readlink "$DM")" == "/usr/lib/systemd/system/sddm.service" ]] || fail "Live display-manager.service must point to SDDM."
 [[ -L "$DEFAULT_TARGET" && "$(readlink "$DEFAULT_TARGET")" == "/usr/lib/systemd/system/graphical.target" ]] || fail "Live default.target must select graphical.target."
 grep -Fxq sddm "$PACKAGES" || fail "SDDM package is missing from the ISO package list."
+for package in xorg-server xorg-xwayland; do
+  grep -Fxq "$package" "$PACKAGES" || fail "Required graphical session package is missing: $package"
+done
 [[ -d "$APPS" ]] || fail "Desktop application directory is missing"
 shopt -s nullglob
 desktop_files=("$APPS"/*.desktop)
