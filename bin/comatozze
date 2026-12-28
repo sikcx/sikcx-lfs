@@ -99,7 +99,7 @@ case "$cmd" in
  diagnostics)
   [[ $# -eq 0 ]] || die "Usage: comatozze diagnostics"
   for tool in pacman systemctl NetworkManager nmcli podman makepkg; do
-   if command -v "$tool" >/dev/null 2>&1; then printf 'OK      %s\\n' "$tool"; else printf 'MISSING %s\\n' "$tool"; fi
+   if command -v "$tool" >/dev/null 2>&1; then printf 'OK      %s\n' "$tool"; else printf 'MISSING %s\n' "$tool"; fi
   done
   if command -v systemctl >/dev/null 2>&1; then
    systemctl is-active --quiet NetworkManager && echo "OK      NetworkManager active" || echo "WARN    NetworkManager not active"
