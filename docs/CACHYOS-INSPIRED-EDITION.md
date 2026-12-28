@@ -60,6 +60,8 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 
 ### Phase 4 — Comatozze OS tools
 - [x] GTK4 control-center application for system information, diagnostics, power profiles, and terminal launchers.
+- [x] Dark Breeze KDE/GTK defaults for new accounts, bounded zram, Bluetooth service, and power-profile service.
+- [x] Installer live preflight summary for CPU, RAM, firmware mode, and NetworkManager connection state.
 - [x] comatozze-migrate selective CachyOS/Arch backup, checksum verification, staged user-data restore, and native package preview/reinstall, opt-in Flatpak restore, foreign package version metadata, cached package archives, and available yay/paru build-recipe files.
 - [x] GTK Backup & Migration Center with external-destination selection and guarded backup creation; live USB sessions disable creation so backups are made from the existing CachyOS/Arch desktop.
 - [x] Native pacman helper and AUR source-build review flow.
