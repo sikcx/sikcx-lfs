@@ -36,9 +36,7 @@ dolphin
 ark
 kate
 spectacle
-partitionmanager
 discover
-
 xorg-server
 xorg-xwayland
 lightdm
@@ -64,7 +62,6 @@ firefox
 flatpak
 podman
 arch-install-scripts
-archinstall
 reflector
 rsync
 btrfs-progs
@@ -74,6 +71,14 @@ print-manager
 fwupd
 smartmontools
 pciutils
+inxi
+lm_sensors
+upower
+usbutils
+nvme-cli
+plasma-firewall
+kinfocenter
+ksystemstats
 syslinux
 mkinitcpio-archiso
 btop
