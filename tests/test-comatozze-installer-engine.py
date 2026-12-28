@@ -37,6 +37,29 @@ class InstallerEngineSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(engine.InstallError, "backing another active device"):
                 engine.validate_target("/dev/sdb", "serial", "SAFE-TEST-DISK")
 
+    def test_target_accepts_unique_wwn_when_serial_is_missing(self):
+        payload = {"blockdevices": [{
+            "name": "nvme0n1", "path": "/dev/nvme0n1", "size": 40 * 1024**3,
+            "type": "disk", "serial": "", "wwn": "eui.0011223344556677",
+            "rm": False, "ro": False, "maj:min": "259:0", "children": []
+        }]}
+        with mock.patch.object(engine, "inventory", return_value=payload), \
+             mock.patch.object(engine, "_device_has_holders", return_value=False), \
+             mock.patch.object(engine.shutil, "which", return_value=None):
+            disk = engine.validate_target("/dev/nvme0n1", "wwn", "eui.0011223344556677")
+        self.assertEqual(disk["path"], "/dev/nvme0n1")
+
+    def test_duplicate_wwn_is_rejected(self):
+        first = {
+            "name": "sda", "path": "/dev/sda", "size": 30 * 1024**3,
+            "type": "disk", "serial": "", "wwn": "duplicate",
+            "rm": False, "ro": False, "maj:min": "8:0", "children": []
+        }
+        second = dict(first, name="sdb", path="/dev/sdb", **{"maj:min": "8:16"})
+        with mock.patch.object(engine, "inventory", return_value={"blockdevices": [first, second]}):
+            with self.assertRaisesRegex(engine.InstallError, "missing or duplicated"):
+                engine.validate_target("/dev/sda", "wwn", "duplicate")
+
     def test_username_validation(self):
         c = {"username":"valid_user","hostname":"comatozze","password":"long-password-123","timezone":"UTC"}
         self.assertEqual(engine.validate_config(c)[0], "valid_user")
