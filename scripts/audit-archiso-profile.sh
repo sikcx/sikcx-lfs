@@ -36,6 +36,8 @@ DM_WANTS="$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/display-ma
 [[ -L "$DM_WANTS" && "$(readlink "$DM_WANTS")" == "/etc/systemd/system/display-manager.service" ]] || fail "graphical.target must pull in the display-manager.service alias."
 LIGHTDM_WANTS="$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/lightdm.service"
 [[ -L "$LIGHTDM_WANTS" && "$(readlink "$LIGHTDM_WANTS")" == "/usr/lib/systemd/system/lightdm.service" ]] || fail "multi-user.target must start LightDM as a graphical boot fallback."
+BASIC_WANTS="$PROFILE/airootfs/etc/systemd/system/basic.target.wants/lightdm.service"
+[[ -L "$BASIC_WANTS" && "$(readlink "$BASIC_WANTS")" == "/usr/lib/systemd/system/lightdm.service" ]] || fail "basic.target must pull in LightDM for Archiso live boots."
 grep -Fxq lightdm "$PACKAGES" || fail "LightDM package is missing from the ISO package list."
 for package in xorg-server xorg-xwayland; do
   grep -Fxq "$package" "$PACKAGES" || fail "Required graphical session package is missing: $package"
