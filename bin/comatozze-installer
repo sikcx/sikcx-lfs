@@ -610,7 +610,7 @@ class Installer(Gtk.Application):
 
     def append_install_log(self, line):
         buffer = self.install_log.get_buffer()
-        buffer.insert(buffer.get_end_iter(), line + "\\n")
+        buffer.insert(buffer.get_end_iter(), line + "\n")
         return False
 
     def finish_install(self, code, error=None):
