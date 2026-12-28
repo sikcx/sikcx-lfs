@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-PROFILE="\${1:-}"
+PROFILE="${1:-}"
 [[ -n "$PROFILE" && -d "$PROFILE" ]] || {
   echo "Usage: bash configure-comatozze-plymouth-profile.sh PROFILE_DIRECTORY" >&2
   exit 2
@@ -53,16 +53,16 @@ grep -q '^HOOKS=.*archiso_loop_mnt.*block filesystems' "$mkinitcpio_conf" || {
 
 mapfile -t boot_configs < <(find "$PROFILE" -type f \
   \( -path '*/grub/*.cfg' -o -path '*/syslinux/*.cfg' -o -path '*/efiboot/loader/entries/*.conf' \) -print | sort)
-(( \${#boot_configs[@]} > 0 )) || {
+(( ${#boot_configs[@]} > 0 )) || {
   echo "ERROR: no supported Archiso boot configuration templates found." >&2
   exit 1
 }
 
-for config in "\${boot_configs[@]}"; do
+for config in "${boot_configs[@]}"; do
   # Keep serial diagnostics while enabling the graphical Plymouth splash.
   sed -E -i '/^[[:space:]]*(APPEND|options|linux|linuxefi)[[:space:]]/ {
     /(^|[[:space:]])splash([[:space:]]|$)/! s/$/ splash/
   }' "$config"
 done
 
-printf 'Enabled Plymouth in the Archiso initramfs and added splash to %d boot templates.\n' "\${#boot_configs[@]}"
+printf 'Enabled Plymouth in the Archiso initramfs and added splash to %d boot templates.\n' "${#boot_configs[@]}"
