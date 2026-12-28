@@ -96,3 +96,8 @@ firewalld
 vulkan-tools
 libva-utils
 iw
+
+gptfdisk
+dosfstools
+grub
+efibootmgr
