@@ -107,6 +107,8 @@ install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" "$PROFILE/airootfs/usr/l
 install -m 0644 "$ROOT/lib/comatozze/installer_engine.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_engine.py"
 install -d "$PROFILE/airootfs/usr/share/comatozze"
 install -m 0644 "$ROOT/iso/packages.x86_64" "$PROFILE/airootfs/usr/share/comatozze/packages.x86_64"
+source_commit="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf unknown)"
+printf '%s\\n' "$source_commit" > "$PROFILE/airootfs/usr/share/comatozze/source-commit"
 install -m 0644 "$ROOT/customize/comatozze.css" "$PROFILE/airootfs/usr/share/gtk-4.0/comatozze.css"
 install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/comatozze/configure-cachyos-repos.sh"
 DESTDIR="$PROFILE/airootfs" bash "$ROOT/scripts/install-comatozze-artwork.sh"
