@@ -17,6 +17,7 @@ wpa_supplicant
 sudo
 vim
 git
+pacman-contrib
 wget
 curl
 openssh
