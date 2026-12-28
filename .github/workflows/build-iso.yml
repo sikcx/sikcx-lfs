@@ -22,13 +22,7 @@ jobs:
   build-iso:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    container:
-      image: archlinux:latest
     steps:
-      - name: Install Archiso build dependencies
-        run: |
-          pacman -Syu --noconfirm --needed archiso base-devel git sudo python rsync nodejs
-          pacman -Scc --noconfirm
       - uses: actions/checkout@v4
       - name: Validate development version
         env:
@@ -45,12 +39,25 @@ jobs:
           chmod 0440 /etc/sudoers.d/comatozze-builder
           visudo -cf /etc/sudoers.d/comatozze-builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
-      - name: Build development ISO and metadata
+      - name: Build development ISO and metadata in privileged Arch container
         env:
-          COMATOZZE_VERSION: ${{ inputs.version }}
+          COMATOZZE_VERSION: ${{ inputs.version || '0.1.0-dev' }}
           COMATOZZE_CHANNEL: nightly
         run: |
-          su - builder -c "cd '$GITHUB_WORKSPACE' && COMATOZZE_VERSION='$COMATOZZE_VERSION' COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh --refresh-profile --clean-build"
+          docker run --privileged --rm \
+            -e COMATOZZE_VERSION="$COMATOZZE_VERSION" \
+            -e COMATOZZE_CHANNEL=nightly \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            archlinux:latest bash -Eeuo pipefail -c '
+              pacman -Syu --noconfirm --needed archiso base-devel git sudo python rsync nodejs
+              pacman -Scc --noconfirm
+              useradd --create-home --shell /bin/bash builder
+              printf "builder ALL=(root) NOPASSWD: /usr/bin/mkarchiso\\n" > /etc/sudoers.d/comatozze-builder
+              chmod 0440 /etc/sudoers.d/comatozze-builder
+              visudo -cf /etc/sudoers.d/comatozze-builder
+              chown -R builder:builder /workspace
+              su - builder -c "cd /workspace && COMATOZZE_VERSION=\u0027$COMATOZZE_VERSION\u0027 COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh --refresh-profile --clean-build"
+            '
       - name: Verify generated release metadata
         run: |
           shopt -s nullglob
