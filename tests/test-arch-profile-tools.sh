@@ -34,6 +34,8 @@ printf '[options]\n' > "$TMP/profile/pacman.conf"
 install -d "$TMP/profile/airootfs/etc/systemd/system" "$TMP/profile/airootfs/root"
 ln -s /usr/lib/systemd/system/sddm.service "$TMP/profile/airootfs/etc/systemd/system/display-manager.service"
 ln -s /usr/lib/systemd/system/graphical.target "$TMP/profile/airootfs/etc/systemd/system/default.target"
+install -d "$TMP/profile/airootfs/etc/systemd/system/graphical.target.wants"
+ln -s /etc/systemd/system/display-manager.service "$TMP/profile/airootfs/etc/systemd/system/graphical.target.wants/display-manager.service"
 cat > "$TMP/profile/airootfs/root/customize_airootfs.sh" <<'CUSTOMIZE'
 #!/usr/bin/env bash
 useradd --create-home comatozze
