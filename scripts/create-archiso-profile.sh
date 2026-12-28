@@ -379,6 +379,6 @@ while IFS= read -r -d '' desktop; do
   if grep -q '^Categories=' "$desktop"; then
     grep -q '^Categories=.*;Comatozze;' "$desktop" || sed -i '/^Categories=/ s/$/Comatozze;/' "$desktop"
   else
-    printf '\\nCategories=System;Comatozze;\\n' >> "$desktop"
+    printf '\nCategories=System;Comatozze;\n' >> "$desktop"
   fi
 done < <(find "$PROFILE/airootfs/usr/share/applications" -maxdepth 1 -type f -name 'comatozze-*.desktop' -print0)
