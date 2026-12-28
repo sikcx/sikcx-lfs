@@ -18,6 +18,15 @@ if grep -Eq 'archinstall|wipefs|mkfs\.|sgdisk|parted|dd if=|sfdisk|partprobe|saf
   exit 1
 fi
 echo "Comatozze graphical installer planning UI checks passed."
+if "$ROOT/bin/comatozze-install" >/dev/null 2>&1; then
+  echo "Legacy installer launcher must fail closed until the real installer is tested." >&2
+  exit 1
+fi
+grep -q 'no disk-writing installer' "$ROOT/bin/comatozze-install"
+if grep -Eq 'exec sudo archinstall|sudo archinstall' "$ROOT/bin/comatozze-install"; then
+  echo "Legacy installer launcher must not invoke Archinstall." >&2
+  exit 1
+fi
 
 grep -q 'FSTYPE,MOUNTPOINTS' "$APP"
 grep -q 'verify_review(self.plan, fresh_payload' "$APP"
