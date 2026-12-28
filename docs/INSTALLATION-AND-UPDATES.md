@@ -1,20 +1,17 @@
-# Comatozze OS — standalone installation and updates
+# Comatozze OS — installation and updates
 
-Status: **installer engine implementation in progress; not release-ready**.
+## Installer status
 
-The GTK installer currently provides drive inspection and a reviewed layout. A new UEFI clean-drive backend is being added, but it is not yet wired into the GTK flow or validated by disposable-VM installation and first-boot tests. Do not use the backend on a physical disk yet.
+The live ISO now includes a GTK installation wizard connected to a standalone UEFI clean-drive installation engine. It creates a GPT layout with a 1 GiB EFI System Partition and a Btrfs system partition using separate root, home, log, and cache subvolumes. It installs the Arch package set with pacstrap, configures the first user, locale, timezone, hostname, network and desktop services, installs GRUB with a removable-media fallback path, and applies Comatozze branding and desktop tools.
 
-## Installer backend
+The wizard requires a selected whole disk, a reviewed inventory, the disk's unique hardware serial, an exact destructive phrase, matching account passwords, and a fresh safety scan. The engine refuses mounted, removable, read-only, undersized, swap-containing, serial-less, or ambiguous disks. It only supports UEFI clean-drive installs; it does not preserve existing partitions, dual boot, or provide disk encryption.
 
-The backend in `lib/comatozze/installer_engine.py` implements a UEFI-only clean-drive path: GPT, 1 GiB EFI System Partition, Btrfs root with `@`, `@home`, `@log`, and `@cache` subvolumes, pacstrap package installation, fstab generation, locale/timezone/hostname/user setup, NetworkManager and desktop service enablement, and GRUB installation.
+**Release gate:** this implementation has not yet passed a full disposable-QEMU installation and first-boot test. Do not use it on the Latitude 3310 or any disk containing data until the VM install, reboot, login, network, desktop, and failure-recovery checks pass. A source build or a passing static test is not proof that the installed OS boots.
 
-It requires root, a fresh lsblk inventory, an unchanged disk serial, an unmounted non-removable writable whole disk, a minimum 20 GiB capacity, UEFI firmware, and an exact typed destructive confirmation. It never selects a target automatically. It intentionally does not support legacy BIOS, encryption, dual boot, or preserving existing partitions.
+## Build
 
-**This is not yet a complete installer release.** The GUI integration, privileged execution path, failure cleanup/recovery, and automated disposable-VM install/boot tests are required before physical-disk use.
+Build the ISO locally from source using the repository's documented build script. Test it first in a disposable UEFI QEMU VM with a newly created virtual disk. Never attach a host physical disk to installer tests.
 
-## Safety contract
+## Backup and migration
 
-- Never run destructive tests against host disks.
-- Use disposable QEMU virtual disks only.
-- A successful package installation is not sufficient: boot the installed VM, verify the graphical desktop, networking, audio, user login, and a second reboot.
-- Never describe a partially completed install as successful.
+Use Comatozze Backup & Migration from the existing Arch/CachyOS desktop and save to a separate drive before installing. A migration backup is a selective user-data/settings backup, not a complete disk image or a replacement for a verified independent backup.
