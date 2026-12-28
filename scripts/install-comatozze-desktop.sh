@@ -22,6 +22,32 @@ mapfile -t packages < <(grep -Ev '^[[:space:]]*(#.*)?$' "$PACKAGES")
 sudo pacman -Syu --needed "${packages[@]}"
 
 sudo install -d /usr/share/gtk-4.0 /usr/local/bin /usr/local/lib/comatozze /usr/share/applications
+# Set dark defaults for newly created accounts and the current desktop user.
+sudo install -d /etc/skel/.config/gtk-3.0 /etc/skel/.config/gtk-4.0
+sudo tee /etc/skel/.config/kdeglobals >/dev/null <<'KDEGLOBALS'
+[General]
+ColorScheme=BreezeDark
+[KDE]
+widgetStyle=Breeze
+KDEGLOBALS
+for gtk_config in /etc/skel/.config/gtk-3.0/settings.ini /etc/skel/.config/gtk-4.0/settings.ini; do
+  sudo tee "$gtk_config" >/dev/null <<'GTK'
+[Settings]
+gtk-application-prefer-dark-theme=1
+gtk-theme-name=Breeze-Dark
+GTK
+done
+if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
+  user_home="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
+  if [[ -n "$user_home" && -d "$user_home" ]]; then
+    install -d "$user_home/.config/gtk-3.0" "$user_home/.config/gtk-4.0"
+    install -m 0644 /etc/skel/.config/kdeglobals "$user_home/.config/kdeglobals"
+    install -m 0644 /etc/skel/.config/gtk-3.0/settings.ini "$user_home/.config/gtk-3.0/settings.ini"
+    install -m 0644 /etc/skel/.config/gtk-4.0/settings.ini "$user_home/.config/gtk-4.0/settings.ini"
+    chown -R "$SUDO_USER":"$(id -gn "$SUDO_USER")" "$user_home/.config"
+  fi
+fi
+
 for tool in comatozze-pkg comatozze-deb comatozzectl comatozze-doctor comatozze-detect-cpu-tier comatozze-cachyos comatozze-center comatozze-install comatozze-migrate comatozze-installer comatozze-welcome comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-recovery comatozze-backup comatozze; do
   sudo install -m 0755 "$ROOT/bin/$tool" "/usr/local/bin/$tool"
 done
@@ -56,7 +82,7 @@ Icon=system-software-install
 Terminal=false
 Categories=System;PackageManager;
 DESKTOP
-for service in NetworkManager.service lightdm.service bluetooth.service cups.service power-profiles-daemon.service; do
+for service in NetworkManager.service lightdm.service bluetooth.service cups.service power-profiles-daemon.service firewalld.service systemd-timesyncd.service; do
   if systemctl list-unit-files "$service" --no-legend 2>/dev/null | grep -q "$service"; then
     sudo systemctl enable "$service" || printf 'WARNING: could not enable %s\n' "$service" >&2
   fi
