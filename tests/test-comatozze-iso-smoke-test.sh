@@ -36,6 +36,12 @@ printf '%s\n' "$@" > "$QEMU_ARGS_CAPTURE"
 while (($#)); do
   case "$1" in
     -cdrom) [[ -f "$2" ]] || exit 43; shift 2 ;;
+    -serial)
+      if [[ "${MOCK_NO_LOGIN:-0}" != 1 && "$2" == file:* ]]; then
+        printf 'Comatozze OS live environment\\ncomatozze-live login: ' > "${2#file:}"
+      fi
+      shift 2
+      ;;
     -drive) [[ "$2" == file=*,format=qcow2,if=virtio ]] || exit 44; shift 2 ;;
     *) shift ;;
   esac
@@ -53,8 +59,13 @@ after="$(sha256sum "$TMP/test.iso" | awk '{print $1}')"
 grep -q -- '-cdrom' "$QEMU_ARGS_CAPTURE"
 grep -q -- '-drive' "$QEMU_ARGS_CAPTURE"
 grep -q 'Host block devices attached: no' "$TMP/result/result.txt"
-grep -q 'does not prove successful guest boot' "$TMP/result/result.txt"
+grep -q 'does not prove desktop readiness' "$TMP/result/result.txt"
 [[ -f "$TMP/result/guest.qcow2" ]]
+if MOCK_NO_LOGIN=1 bash "$APP" "$TMP/test.iso" --output "$TMP/no-login" --seconds 10 > "$TMP/no-login.log" 2>&1; then
+  echo "Smoke test unexpectedly accepted a guest without a live login prompt" >&2
+  exit 1
+fi
+grep -q 'did not reach the Comatozze live login prompt' "$TMP/no-login.log"
 if bash "$APP" "$TMP/test.iso" --output "$TMP/result" >/dev/null 2>&1; then
   echo "Smoke test unexpectedly reused an existing output directory" >&2
   exit 1
