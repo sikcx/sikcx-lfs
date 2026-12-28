@@ -87,12 +87,29 @@ case "$cmd" in
   [[ -r "$D/comatozze-doctor" ]] || die "Comatozze Doctor is not installed."
   exec bash "$D/comatozze-doctor" ;;
  update)
-  need pacman; mode="${1:---check}"
+  mode="${1:---check}"
   [[ $# -le 1 ]] || die "Usage: comatozze update [--check|--apply]"
+  updater="$(command -v comatozze-updater || true)"
+  [[ -n "$updater" ]] || die "Comatozze GitHub updater is not installed."
   case "$mode" in
-   --check) need sudo; echo "Comatozze system update preview (repository metadata may refresh; packages are not installed):"; sudo pacman -Syu --print --print-format '%n %v' ;;
-   --apply) need sudo; read -r -p "Type COMATOZZE-UPDATE to run a full system upgrade: " answer
-    [[ "$answer" == COMATOZZE-UPDATE ]] || die "Cancelled."
+   --check)
+    echo "=== Comatozze GitHub fixes and features ==="
+    "$updater" --check
+    echo
+    echo "=== Arch package updates ==="
+    if command -v checkupdates >/dev/null 2>&1; then
+     checkupdates || status=$?
+     [[ "${status:-0}" -le 2 ]] || die "Arch update check failed."
+     [[ "${status:-0}" -ne 2 ]] || echo "No package updates available."
+    else
+     echo "Install pacman-contrib to enable safe update previews (checkupdates)."
+    fi ;;
+   --apply)
+    need sudo
+    sudo "$updater" --apply
+    echo
+    read -r -p "Now install Arch package updates too? Type COMATOZZE-ARCH-UPDATE: " answer
+    [[ "$answer" == COMATOZZE-ARCH-UPDATE ]] || { echo "Arch package update skipped."; exit 0; }
     sudo pacman -Syu ;;
    *) die "Usage: comatozze update [--check|--apply]" ;;
   esac ;;
