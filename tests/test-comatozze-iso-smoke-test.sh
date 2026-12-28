@@ -31,8 +31,8 @@ serial = next(a[5:] for a in args if a.startswith("file:") and args[args.index("
 monitor = next(a[5:].split(",")[0] for a in args if a.startswith("unix:"))
 pathlib.Path(serial).write_text(
     "Comatozze OS live environment\ncomatozze-live login: \n"
-    "Started Simple Desktop Display Manager.\n"
-    "pam_unix(sddm:session): session opened for user comatozze(uid=1000)\n"
+    "Started Light Display Manager.\n"
+    "pam_unix(lightdm:session): session opened for user comatozze(uid=1000)\n"
 )
 try: os.unlink(monitor)
 except FileNotFoundError: pass
