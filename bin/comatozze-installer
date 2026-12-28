@@ -9,6 +9,10 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+import os
+import threading
+
+from gi.repository import GLib
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -291,7 +295,7 @@ class Installer(Gtk.Application):
         option_title.add_css_class("section-title")
         option_desc = Gtk.Label(label="Choose the firmware mode used by the virtual machine or computer.", xalign=0, wrap=True)
         option_desc.add_css_class("muted")
-        self.firmware = Gtk.DropDown.new_from_strings(["UEFI (recommended)", "Legacy BIOS"])
+        self.firmware = Gtk.DropDown.new_from_strings(["UEFI (required)"])
         options.append(option_title)
         options.append(option_desc)
         options.append(self.firmware)
@@ -358,7 +362,23 @@ class Installer(Gtk.Application):
         self.review_phrase_label = Gtk.Label(label="", xalign=0, selectable=True)
         self.review_phrase_label.add_css_class("success-text")
         self.review_entry = Gtk.Entry()
-        self.review_entry.set_placeholder_text("Type the target review phrase")
+        self.review_entry.set_placeholder_text("Type the plan review phrase")
+        self.username_entry = Gtk.Entry()
+        self.username_entry.set_text("user")
+        self.hostname_entry = Gtk.Entry()
+        self.hostname_entry.set_text("comatozze")
+        self.timezone_entry = Gtk.Entry()
+        self.timezone_entry.set_text("Australia/Melbourne")
+        self.password_entry = Gtk.PasswordEntry()
+        self.password_entry.set_placeholder_text("New password (10+ characters)")
+        self.password_confirm_entry = Gtk.PasswordEntry()
+        self.password_confirm_entry.set_placeholder_text("Confirm password")
+        self.erase_phrase_label = Gtk.Label(label="", xalign=0, selectable=True)
+        self.erase_phrase_label.add_css_class("warning-card")
+        self.erase_entry = Gtk.Entry()
+        self.erase_entry.set_placeholder_text("Type exact destructive confirmation")
+        for widget in (self.username_entry, self.hostname_entry, self.timezone_entry, self.password_entry, self.password_confirm_entry, self.erase_phrase_label, self.erase_entry):
+            confirmation.append(widget)
         confirmation.append(confirmation_title)
         confirmation.append(confirmation_help)
         confirmation.append(self.review_phrase_label)
@@ -462,7 +482,7 @@ class Installer(Gtk.Application):
             if not self.selected_path:
                 self.status.set_text("Select an eligible drive first.")
                 return
-            firmware = "uefi" if self.firmware.get_selected() == 0 else "bios"
+            firmware = "uefi"
             try:
                 self.plan = build_plan(self.payload, self.selected_path, firmware)
             except PlanError as exc:
@@ -494,6 +514,10 @@ class Installer(Gtk.Application):
         self.review_target.set_text(f'{target["path"]}  ·  {gib(target["size_bytes"])}')
         self.review_firmware.set_text(f'{target["model"] or "Unknown model"}  ·  {self.plan["boot_mode"]}  ·  GPT')
         self.review_phrase_label.set_text(review_phrase(self.plan))
+        disk = next((d for d in self.disks if d["path"] == self.selected_path), {})
+        self.disk_serial = str(disk.get("serial") or "")
+        self.erase_phrase = f"ERASE {self.selected_path} {self.disk_serial}"
+        self.erase_phrase_label.set_text(self.erase_phrase)
         self.partition_rows.remove_all()
         for part in self.plan["partitions"]:
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
