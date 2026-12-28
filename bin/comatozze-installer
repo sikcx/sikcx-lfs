@@ -435,9 +435,22 @@ class Installer(Gtk.Application):
             self.status.set_text(str(exc))
             self.next_button.set_sensitive(False)
             return
+        serial_counts = {}
+        wwn_counts = {}
+        for candidate in self.disks:
+            serial = str(candidate.get("serial") or "").strip()
+            wwn = str(candidate.get("wwn") or "").strip()
+            if serial:
+                serial_counts[serial] = serial_counts.get(serial, 0) + 1
+            if wwn:
+                wwn_counts[wwn] = wwn_counts.get(wwn, 0) + 1
         for disk in self.disks:
             row = Gtk.ListBoxRow()
-            install_eligible = bool(disk["eligible_for_dry_run"] and (disk.get("serial") or disk.get("wwn")))
+            serial = str(disk.get("serial") or "").strip()
+            wwn = str(disk.get("wwn") or "").strip()
+            identity_kind = "serial" if serial and serial_counts.get(serial) == 1 else ("wwn" if wwn and wwn_counts.get(wwn) == 1 else "")
+            identity_value = serial if identity_kind == "serial" else (wwn if identity_kind == "wwn" else "")
+            install_eligible = bool(disk["eligible_for_dry_run"] and identity_value)
             row.set_selectable(install_eligible)
             row.set_activatable(install_eligible)
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -451,7 +464,7 @@ class Installer(Gtk.Application):
             name = Gtk.Label(label=f'{disk["path"]}  ·  {gib(disk["size_bytes"])}', xalign=0)
             name.add_css_class("disk-title")
             model = disk["model"] or "Unreported drive model"
-            identity = ("S/N: " + str(disk.get("serial"))) if disk.get("serial") else (("WWN: " + str(disk.get("wwn"))) if disk.get("wwn") else "no stable disk identity — installation disabled")
+            identity = (("S/N: " if identity_kind == "serial" else "WWN: ") + identity_value) if identity_value else "no unique stable disk identity — installation disabled"
             meta = Gtk.Label(label=f'{model}  ·  {disk["transport"]}  ·  {identity}', xalign=0)
             meta.add_css_class("disk-meta")
             details.append(name)
@@ -465,14 +478,19 @@ class Installer(Gtk.Application):
             row.set_child(box)
             row._disk_path = disk["path"]
             row._eligible = install_eligible
+            row._identity_kind = identity_kind
+            row._identity_value = identity_value
             row._reason = "; ".join(disk["reasons"]) or "stable hardware identity unavailable"
             self.disk_list.append(row)
-        eligible = sum(1 for disk in self.disks if disk["eligible_for_dry_run"] and (disk.get("serial") or disk.get("wwn")))
+        eligible = sum(1 for disk in self.disks if disk["eligible_for_dry_run"] and ((str(disk.get("serial") or "").strip() and serial_counts.get(str(disk.get("serial") or "").strip()) == 1) or (str(disk.get("wwn") or "").strip() and wwn_counts.get(str(disk.get("wwn") or "").strip()) == 1)))
         self.status.set_text(f"{len(self.disks)} drive(s) detected  ·  {eligible} eligible for installation")
         self.next_button.set_sensitive(eligible > 0)
 
     def on_disk_selected(self, _list, row):
         self.selected_path = row._disk_path if row and row._eligible else None
+        if row and row._eligible:
+            self.disk_identity_kind = row._identity_kind
+            self.disk_identity_value = row._identity_value
         if row and not row._eligible:
             self.status.set_text("This drive is excluded: " + row._reason)
         elif self.selected_path:
@@ -578,8 +596,6 @@ class Installer(Gtk.Application):
         self.review_firmware.set_text(f'{target["model"] or "Unknown model"}  ·  {self.plan["boot_mode"]}  ·  GPT')
         self.review_phrase_label.set_text(review_phrase(self.plan))
         disk = next((d for d in self.disks if d["path"] == self.selected_path), {})
-        self.disk_identity_kind = "serial" if str(disk.get("serial") or "").strip() else "wwn"
-        self.disk_identity_value = str(disk.get(self.disk_identity_kind) or "").strip()
         self.erase_phrase = f"ERASE {self.selected_path} {self.disk_identity_kind}:{self.disk_identity_value}"
         self.erase_phrase_label.set_text(self.erase_phrase)
         self.partition_rows.remove_all()
