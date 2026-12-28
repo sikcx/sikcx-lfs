@@ -70,8 +70,8 @@ while IFS= read -r -d '' boot_config; do
   sed -E -i '/^[[:space:]]*(APPEND|options|linux|linuxefi)[[:space:]]/ {
     /console=ttyS0/! s/$/ console=ttyS0,115200n8/
   }' "$boot_config"
-done < <(find "$PROFILE" -type f \\
-  \\( -path '*/grub/*.cfg' -o -path '*/syslinux/*.cfg' -o -path '*/efiboot/loader/entries/*.conf' \\) -print0)
+done < <(find "$PROFILE" -type f \
+  \( -path '*/grub/*.cfg' -o -path '*/syslinux/*.cfg' -o -path '*/efiboot/loader/entries/*.conf' \) -print0)
 cat > "$PROFILE/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
