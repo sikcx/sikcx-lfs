@@ -10,8 +10,8 @@ for path in \
   usr/share/plymouth/themes/comatozze/bootscreen.png \
   usr/share/plymouth/themes/comatozze/comatozze.plymouth \
   usr/share/plymouth/themes/comatozze/comatozze.script \
-  usr/share/sddm/themes/breeze/theme.conf.user \
-  etc/sddm.conf.d/10-comatozze.conf \
+  usr/share/lightdm/themes/breeze/theme.conf.user \
+  etc/lightdm.conf.d/10-comatozze.conf \
   etc/xdg/autostart/comatozze-wallpaper.desktop \
   etc/plymouth/plymouthd.conf; do
   [[ -s "$TMP/root/$path" ]] || { echo "Missing artwork output: $path" >&2; exit 1; }
