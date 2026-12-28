@@ -64,7 +64,7 @@ jobs:
           checksums=(out/iso/*.iso.sha256)
           (( ${#manifests[@]} == 1 && ${#isos[@]} == 1 && ${#checksums[@]} == 1 ))
           bash scripts/verify-release-manifest.sh "${manifests[0]}" --allow-unsigned
-          sha256sum --check "${checksums[0]}"
+          (cd -- "$(dirname -- "${checksums[0]}")" && sha256sum --check "$(basename -- "${checksums[0]}")")
       - name: Install QEMU boot-test tools
         run: |
           sudo apt-get update
