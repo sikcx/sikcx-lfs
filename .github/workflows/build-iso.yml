@@ -51,9 +51,10 @@ jobs:
               mkdir -p /tmp/comatozze-src
               cp -a /workspace/. /tmp/comatozze-src/
               chown -R builder:builder /tmp/comatozze-src
-              su - builder -c "cd /tmp/comatozze-src && env COMATOZZE_VERSION=\"$COMATOZZE_VERSION\" COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh --refresh-profile --clean-build"
+              su - builder -c "cd /tmp/comatozze-src && env COMATOZZE_VERSION=\\"$COMATOZZE_VERSION\\" COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh --refresh-profile --clean-build"
               mkdir -p /workspace/out/iso
               cp -a /tmp/comatozze-src/out/iso/. /workspace/out/iso/
+              chmod -R a+rX /workspace/out/iso
             '
       - name: Verify generated release metadata
         run: |
