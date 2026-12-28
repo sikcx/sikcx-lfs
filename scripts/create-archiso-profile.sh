@@ -83,6 +83,15 @@ sed -i \
   -e 's/^iso_publisher=.*/iso_publisher="Comatozze OS Project"/' \
   -e 's/^iso_application=.*/iso_application="Comatozze OS Live"/' \
   "$PROFILE/profiledef.sh"
+# Use Zstandard for the live root filesystem. XZ's -9e-style SquashFS
+# compression is needlessly slow and memory-heavy on modest build hosts.
+sed -i \\
+  -e "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '6' '-b' '1M')/" \\
+  "$PROFILE/profiledef.sh"
+grep -q "^airootfs_image_tool_options=.*'zstd'.*'6'" "$PROFILE/profiledef.sh" || {
+  echo "Failed to configure Zstandard SquashFS compression." >&2
+  exit 1
+}
 echo "Prepared profile: $PROFILE"
 echo "Installed Comatozze OS utilities, artwork, desktop launchers, and Plymouth boot splash configuration into the live profile."
 echo "Review the profile before building. Then build explicitly with:"
