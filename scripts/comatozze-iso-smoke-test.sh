@@ -65,7 +65,7 @@ qemu-img create -q -f qcow2 "$DISK" 16G
 set +e
 timeout --signal=TERM --kill-after=5s "${SECONDS_TO_RUN}s" \
   qemu-system-x86_64 \
-    -machine accel=tcg \
+    -machine accel=tcg,thread=multi \
     -m "$MEMORY" -smp 2 \
     -display none -serial "file:$SERIAL_LOG" -monitor none \
     -no-reboot -boot order=d \
