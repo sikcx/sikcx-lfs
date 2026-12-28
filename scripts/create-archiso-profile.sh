@@ -61,7 +61,7 @@ systemctl --root=/ enable NetworkManager.service
 systemctl --root=/ is-enabled lightdm.service
 systemctl --root=/ is-enabled NetworkManager.service
 
-install -d -m 0755 /etc/sudoers.d /etc/lightdm.conf.d
+install -d -m 0755 /etc/sudoers.d /etc/lightdm/lightdm.conf.d
 printf '%s\n' 'comatozze ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-comatozze-live
 chmod 0440 /etc/sudoers.d/99-comatozze-live
 visudo --check --file=/etc/sudoers.d/99-comatozze-live
