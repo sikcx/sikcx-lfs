@@ -32,6 +32,12 @@ grep -Fq 'zram-size = min(ram / 2, 4096)' "$PROFILE/airootfs/etc/systemd/zram-ge
 grep -Fxq zram-generator "$PACKAGES" || fail "zram-generator package is missing."
 grep -Fq 'systemctl --root=/ enable bluetooth.service' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Bluetooth service is not enabled."
 grep -Fq 'systemctl --root=/ enable power-profiles-daemon.service' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Power profiles service is not enabled."
+for service in firewalld.service cups.service systemd-timesyncd.service; do
+  grep -Fq "systemctl --root=/ enable $service" "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Required service is not enabled: $service"
+done
+for package in btop fastfetch gwenview okular vlc kcalc filelight kde-gtk-config kdeconnect ffmpegthumbs kdegraphics-thumbnailers firewalld; do
+  grep -Fxq "$package" "$PACKAGES" || fail "Everyday desktop package is missing: $package"
+done
 grep -Fq 'console=ttyS0,115200n8' "$ROOT/scripts/create-archiso-profile.sh" || fail "Serial boot diagnostics are not configured."
 grep -Fq 'systemd.unit=graphical.target' "$ROOT/scripts/create-archiso-profile.sh" || fail "Live boot entries must explicitly select graphical.target."
 PLYMOUTH_SCRIPT="$ROOT/scripts/configure-comatozze-plymouth-profile.sh"
