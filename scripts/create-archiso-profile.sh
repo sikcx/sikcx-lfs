@@ -20,6 +20,20 @@ cp -a "$SOURCE_PROFILE" "$PROFILE"
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
 install -d "$PROFILE/airootfs/usr/share/gtk-4.0" "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/comatozze" "$PROFILE/airootfs/usr/share/applications"
 
+# Put the installer directly on the live desktop, not only in the application menu.
+install -d "$PROFILE/airootfs/etc/skel/Desktop"
+cat > "$PROFILE/airootfs/etc/skel/Desktop/Install-Comatozze-OS.desktop" <<'INSTALLER_DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Install Comatozze OS
+Comment=Install Comatozze to a selected UEFI drive
+Exec=comatozze-installer
+Icon=system-software-install
+Terminal=false
+Categories=System;
+INSTALLER_DESKTOP
+chmod 0755 "$PROFILE/airootfs/etc/skel/Desktop/Install-Comatozze-OS.desktop"
+
 # Stage desktop defaults in the overlay itself so they exist before profile
 # audits and are present even when the live image is booted.
 install -d "$PROFILE/airootfs/etc/skel/.config/gtk-3.0" \
