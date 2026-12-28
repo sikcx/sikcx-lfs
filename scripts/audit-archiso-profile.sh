@@ -43,6 +43,13 @@ for package in xorg-server xorg-xwayland; do
   grep -Fxq "$package" "$PACKAGES" || fail "Required graphical session package is missing: $package"
 done
 [[ -d "$APPS" ]] || fail "Desktop application directory is missing"
+MENU_DIR="$PROFILE/airootfs/etc/xdg/menus/applications-merged"
+DIRECTORY_FILE="$PROFILE/airootfs/usr/share/desktop-directories/comatozze.directory"
+MENU_FILE="$MENU_DIR/comatozze.menu"
+[[ -s "$DIRECTORY_FILE" ]] || fail "Comatozze Apps menu directory metadata is missing."
+[[ -s "$MENU_FILE" ]] || fail "Comatozze Apps merged menu definition is missing."
+grep -Fq '<Name>Comatozze</Name>' "$MENU_FILE" || fail "Comatozze menu category is not defined."
+grep -Fq '<Category>Comatozze</Category>' "$MENU_FILE" || fail "Comatozze menu category filter is missing."
 shopt -s nullglob
 desktop_files=("$APPS"/*.desktop)
 (( ${#desktop_files[@]} > 0 )) || fail "No desktop launchers were staged"
