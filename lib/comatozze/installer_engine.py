@@ -140,6 +140,38 @@ def install(c):
                 packages.append(name)
     packages = list(dict.fromkeys(packages))
     run(["pacstrap", "-K", "/mnt", *packages])
+    # Carry the Comatozze first-party tools and desktop launchers into the installed OS.
+    Path("/mnt/usr/local/bin").mkdir(parents=True, exist_ok=True)
+    for source in Path("/usr/local/bin").glob("comatozze*"):
+        if source.is_file():
+            shutil.copy2(source, Path("/mnt/usr/local/bin") / source.name)
+    for source_dir in (Path("/usr/local/lib/comatozze"),):
+        if source_dir.is_dir():
+            shutil.copytree(source_dir, Path("/mnt/usr/local/lib/comatozze"), dirs_exist_ok=True)
+    for source_dir, target_dir in (
+        (Path("/usr/share/applications"), Path("/mnt/usr/share/applications")),
+        (Path("/usr/share/desktop-directories"), Path("/mnt/usr/share/desktop-directories")),
+        (Path("/etc/xdg/menus"), Path("/mnt/etc/xdg/menus")),
+        (Path("/usr/share/icons"), Path("/mnt/usr/share/icons")),
+        (Path("/usr/share/wallpapers"), Path("/mnt/usr/share/wallpapers")),
+    ):
+        if source_dir.is_dir():
+            target_dir.mkdir(parents=True, exist_ok=True)
+            for source in source_dir.glob("comatozze*"):
+                if source.is_dir():
+                    shutil.copytree(source, target_dir / source.name, dirs_exist_ok=True)
+                elif source.is_file():
+                    shutil.copy2(source, target_dir / source.name)
+    skel = Path("/etc/skel")
+    if skel.is_dir():
+        shutil.copytree(skel, "/mnt/etc/skel", dirs_exist_ok=True)
+    zram = Path("/etc/systemd/zram-generator.conf")
+    if zram.is_file():
+        Path("/mnt/etc/systemd").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(zram, "/mnt/etc/systemd/zram-generator.conf")
+    identity = Path("/usr/local/lib/comatozze/install-comatozze-identity.sh")
+    if identity.is_file():
+        run(["bash", str(identity), "/mnt"])
     fstab = run(["genfstab", "-U", "/mnt"])
     Path("/mnt/etc").mkdir(exist_ok=True)
     Path("/mnt/etc/fstab").write_text(fstab)
@@ -160,7 +192,7 @@ def install(c):
     run(["arch-chroot", "/mnt", "systemctl", "enable", "NetworkManager", "lightdm",
          "bluetooth", "firewalld", "power-profiles-daemon", "systemd-timesyncd"])
     run(["arch-chroot", "/mnt", "grub-install", "--target=x86_64-efi",
-         "--efi-directory=/boot", "--bootloader-id=Comatozze", "--recheck"])
+         "--efi-directory=/boot", "--bootloader-id=Comatozze", "--removable", "--recheck"])
     run(["arch-chroot", "/mnt", "grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
     print("INSTALLATION COMPLETE. Review the log, then reboot and remove the live USB.", flush=True)
 
