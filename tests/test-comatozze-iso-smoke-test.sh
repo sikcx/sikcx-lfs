@@ -27,6 +27,7 @@ shift 2
 shift
 if "$@"; then status=0; else status=$?; fi
 [[ "$status" == 124 || "$status" == 137 ]]
+exit "$status"
 MOCK
 cat > "$TMP/mock-bin/qemu-system-x86_64" <<'MOCK'
 #!/usr/bin/env bash
