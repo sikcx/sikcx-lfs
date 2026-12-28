@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+command -v comatozze >/dev/null 2>&1 || exit 0
+report="$(comatozze update --check 2>&1)" || {
+  logger -t comatozze-update-check -- "$report"
+  exit 1
+}
+logger -t comatozze-update-check -- "$report"
+if grep -Eq 'A Comatozze source update is available|^[[:alnum:]@._+-]+ [0-9]' <<<"$report"; then
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send --app-name="Comatozze OS" "Updates are available" "Open a terminal and run: comatozze update --apply"
+  fi
+fi
