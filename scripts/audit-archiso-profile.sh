@@ -18,6 +18,12 @@ APPS="$PROFILE/airootfs/usr/share/applications"
 for tool in comatozze comatozze-doctor comatozze-pkg comatozze-migrate comatozze-installer comatozze-install-plan comatozze-welcome comatozze-center comatozze-recovery comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-software; do
   [[ -x "$BIN/$tool" && ! -L "$BIN/$tool" ]] || fail "Missing executable in live image: $tool"
 done
+# Every executable CLI file in the source tree must be present and executable
+# in the live image, not just the older fixed list above.
+while IFS= read -r -d '' source_tool; do
+  tool="$(basename "$source_tool")"
+  [[ -x "$BIN/$tool" && ! -L "$BIN/$tool" ]] || fail "Source CLI tool is missing or not executable in live image: $tool"
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0)
 [[ -s "$LIB/installer_plan.py" && ! -L "$LIB/installer_plan.py" ]] || fail "Missing installer planning library in live image"
 [[ -f "$PROFILE/airootfs/root/customize_airootfs.sh" ]] || fail "Live-user customization script is missing."
 grep -Fq 'useradd --create-home' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live desktop account creation is missing."
