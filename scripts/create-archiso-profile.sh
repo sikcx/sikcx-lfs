@@ -173,20 +173,8 @@ while IFS= read -r -d '' boot_config; do
   }' "$boot_config"
 done < <(find "$PROFILE" -type f \
   \( -path '*/grub/*.cfg' -o -path '*/syslinux/*.cfg' -o -path '*/efiboot/loader/entries/*.conf' \) -print0)
-for entry in "btop|System Monitor|utilities-system-monitor" "fastfetch|System Information|utilities-terminal" "gwenview|Image Viewer|gwenview" "okular|Document Viewer|okular" "vlc|Media Player|vlc" "kcalc|Calculator|accessories-calculator" "filelight|Disk Usage|filelight" "kdeconnect-app|KDE Connect|kdeconnect"; do
-  IFS='|' read -r command_name display_name icon_name <<< "$entry"
-  cat > "$PROFILE/airootfs/usr/share/applications/comatozze-$command_name.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=$display_name
-Comment=$display_name
-Exec=$command_name
-Icon=$icon_name
-Terminal=false
-Categories=Utility;Comatozze;
-DESKTOP
-done
-
+# Generic KDE applications keep their normal KDE menu categories.
+# Only Comatozze-owned launchers are collected in the dedicated Comatozze Apps menu.
 cat > "$PROFILE/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
@@ -388,7 +376,9 @@ cat > "$PROFILE/airootfs/etc/xdg/menus/applications-merged/comatozze.menu" <<'ME
 </Menu>
 MENU
 while IFS= read -r -d '' desktop; do
-  if ! grep -q '^Categories=.*;Comatozze;' "$desktop"; then
-    sed -i '/^Categories=/ s/$/Comatozze;/' "$desktop"
+  if grep -q '^Categories=' "$desktop"; then
+    grep -q '^Categories=.*;Comatozze;' "$desktop" || sed -i '/^Categories=/ s/$/Comatozze;/' "$desktop"
+  else
+    printf '\\nCategories=System;Comatozze;\\n' >> "$desktop"
   fi
 done < <(find "$PROFILE/airootfs/usr/share/applications" -maxdepth 1 -type f -name 'comatozze-*.desktop' -print0)
