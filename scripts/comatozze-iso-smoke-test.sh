@@ -70,7 +70,13 @@ while ((SECONDS < deadline)); do
   sleep 2
 done
 grep -Eiq 'comatozze-live login:' "$SERIAL_LOG" || die "Live serial login prompt was not reached within ${SECONDS_TO_RUN}s"
-grep -Eiq 'Started Simple Desktop Display Manager|Started sddm.service' "$SERIAL_LOG" || die "SDDM did not start; inspect $SERIAL_LOG"
+if ! grep -Eiq 'Started Simple Desktop Display Manager|Started sddm.service' "$SERIAL_LOG"; then
+  echo "===== SERIAL LOG (last 160 lines) =====" >&2
+  tail -n 160 "$SERIAL_LOG" >&2 || true
+  echo "===== QEMU LOG (last 80 lines) =====" >&2
+  tail -n 80 "$QEMU_LOG" >&2 || true
+  die "SDDM did not start; boot diagnostics are printed above"
+fi
 grep -Eiq 'pam_unix\(sddm:session\): session opened for user comatozze' "$SERIAL_LOG" || die "SDDM did not open the autologin session for user comatozze"
 
 # Ask QEMU's human monitor for a framebuffer capture. VNC is bound to localhost only.
