@@ -53,7 +53,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 
 ### Phase 3 — Installer and recovery
 - [x] Read-only GTK installer preview with drive inventory and dry-run layout planning; no installer backend is shipped.
-- [x] Post-install desktop setup script for an Archinstall-created Arch system.
+- [x] Post-install desktop setup script for an existing Arch installation (separate from the live ISO).
 - [ ] Build a Comatozze graphical installer only after disposable-VM disk-write and recovery tests pass.
 - [ ] Add filesystem, encryption, bootloader, and recovery choices with preflight validation.
 - [ ] Offer Btrfs snapshots and rollback only after testing the complete recovery path.
@@ -65,7 +65,7 @@ The Debian container has its own filesystem and dpkg database. Do not share host
 - [x] KDE/GTK integration, KDE Connect, media/document thumbnail support.
 - [x] Firewalld, CUPS printing, and automatic system time synchronization enabled in the live image.
 - [x] Installer live preflight summary for CPU, RAM, firmware mode, and NetworkManager connection state.
-- [x] Expanded read-only laptop diagnostics for CPU, GPU, RAM, USB, NVMe/SMART discovery, battery, power profiles, thermals and fans.
+- [x] Expanded read-only laptop diagnostics for CPU, GPU acceleration (Vulkan/VA-API), RAM, USB, NVMe/SMART discovery, Wi-Fi, audio, battery, power profiles, thermals and fans.
 - [x] Live-session safety defaults: no passwordless root, no automatic volume mounting, and no Archinstall or partition-manager GUI in the live image.
 - [x] comatozze-migrate selective CachyOS/Arch backup, checksum verification, staged user-data restore, and native package preview/reinstall, opt-in Flatpak restore, foreign package version metadata, cached package archives, and available yay/paru build-recipe files.
 - [x] GTK Backup & Migration Center with external-destination selection and guarded backup creation; live USB sessions disable creation so backups are made from the existing CachyOS/Arch desktop.
