@@ -43,6 +43,12 @@ for gtk_config in "$TMP/profile/airootfs/etc/skel/.config/gtk-3.0/settings.ini" 
   printf '[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-theme-name=Breeze-Dark\n' > "$gtk_config"
 done
 install -d "$TMP/profile/airootfs/etc/systemd"
+cat > "$TMP/profile/airootfs/etc/skel/.config/kded_device_automounterrc" <<'AUTOMOUNTER'
+[General]
+AutomountEnabled=false
+AutomountOnLogin=false
+AutomountOnPlugin=false
+AUTOMOUNTER
 cat > "$TMP/profile/airootfs/etc/systemd/zram-generator.conf" <<'ZRAM'
 [zram0]
 zram-size = min(ram / 2, 4096)
