@@ -49,7 +49,11 @@ case "$mode" in
   done < <(find "$tmp/source/bin" -maxdepth 1 -type f -print0)
   install -d /usr/local/lib/comatozze
   if [[ -d "$tmp/source/lib/comatozze" ]]; then
-    find "$tmp/source/lib/comatozze" -maxdepth 1 -type f -name '*.py' -exec install -m 0644 '{}' /usr/local/lib/comatozze/ \;
+    while IFS= read -r -d '' file; do
+      if [[ -x "$file" ]]; then install -m 0755 "$file" /usr/local/lib/comatozze/
+      else install -m 0644 "$file" /usr/local/lib/comatozze/
+      fi
+    done < <(find "$tmp/source/lib/comatozze" -maxdepth 1 -type f -print0)
   fi
   [[ ! -f "$tmp/source/customize/comatozze.css" ]] || install -m 0644 "$tmp/source/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
   install -d /usr/lib/systemd/user
