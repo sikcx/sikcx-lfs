@@ -101,7 +101,11 @@ case "$cmd" in
   for tool in pacman systemctl NetworkManager nmcli podman makepkg; do
    if command -v "$tool" >/dev/null 2>&1; then printf 'OK      %s\\n' "$tool"; else printf 'MISSING %s\\n' "$tool"; fi
   done
-  systemctl is-active --quiet NetworkManager && echo "OK      NetworkManager active" || echo "WARN    NetworkManager not active"
+  if command -v systemctl >/dev/null 2>&1; then
+   systemctl is-active --quiet NetworkManager && echo "OK      NetworkManager active" || echo "WARN    NetworkManager not active"
+  else
+   echo "SKIP    systemctl unavailable; service state not checked"
+  fi
   ;;
  performance)
   need powerprofilesctl
