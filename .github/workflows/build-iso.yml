@@ -54,7 +54,11 @@ jobs:
               su - builder -c "cd /tmp/comatozze-src && env COMATOZZE_VERSION='$COMATOZZE_VERSION' COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh --refresh-profile --clean-build"
               mkdir -p /workspace/out/iso
               cp -a /tmp/comatozze-src/out/iso/. /workspace/out/iso/
-              chmod -R a+rX /workspace/out/iso
+              # The container runs as root and creates /workspace/out on the host bind mount.
+              # Restore ownership to the Actions runner so the later smoke test can
+              # create out/boot-smoke and the artifact step can read the ISO.
+              chown -R "$(stat -c '%u:%g' /workspace)" /workspace/out
+              chmod -R a+rX /workspace/out
             '
       - name: Verify generated release metadata
         run: |
