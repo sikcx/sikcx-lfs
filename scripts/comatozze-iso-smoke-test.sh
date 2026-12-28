@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Disposable QEMU test: require the live TTY, SDDM autologin, and a rendered GUI.
+# Disposable QEMU test: require the live TTY, LightDM autologin, and a rendered GUI.
 set -Eeuo pipefail
 umask 077
 
@@ -7,7 +7,7 @@ usage() {
   cat <<'EOF'
 Usage: comatozze-iso-smoke-test.sh ISO [--output DIR] [--memory MB] [--seconds N]
 Boots the ISO in QEMU with a disposable qcow2 disk and a localhost-only VNC display.
-Requires the live serial prompt, SDDM autologin, live-user PAM session, and a nonblank framebuffer.
+Requires the live serial prompt, LightDM autologin, live-user PAM session, and a nonblank framebuffer.
 EOF
 }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -63,21 +63,21 @@ deadline=$((SECONDS + SECONDS_TO_RUN))
 while ((SECONDS < deadline)); do
   if ! kill -0 "$PID" 2>/dev/null; then die "QEMU exited early; inspect $QEMU_LOG"; fi
   if grep -Eiq 'comatozze-live login:' "$SERIAL_LOG" 2>/dev/null &&
-     grep -Eiq 'Started Simple Desktop Display Manager|Started sddm.service' "$SERIAL_LOG" 2>/dev/null &&
-     grep -Eiq 'pam_unix\(sddm:session\): session opened for user comatozze' "$SERIAL_LOG" 2>/dev/null; then
+     grep -Eiq 'Started Light Display Manager|Started lightdm.service' "$SERIAL_LOG" 2>/dev/null &&
+     grep -Eiq 'pam_unix\(lightdm:session\): session opened for user comatozze' "$SERIAL_LOG" 2>/dev/null; then
     break
   fi
   sleep 2
 done
 grep -Eiq 'comatozze-live login:' "$SERIAL_LOG" || die "Live serial login prompt was not reached within ${SECONDS_TO_RUN}s"
-if ! grep -Eiq 'Started Simple Desktop Display Manager|Started sddm.service' "$SERIAL_LOG"; then
+if ! grep -Eiq 'Started Simple Desktop Display Manager|Started lightdm.service' "$SERIAL_LOG"; then
   echo "===== SERIAL LOG (last 160 lines) =====" >&2
   tail -n 160 "$SERIAL_LOG" >&2 || true
   echo "===== QEMU LOG (last 80 lines) =====" >&2
   tail -n 80 "$QEMU_LOG" >&2 || true
-  die "SDDM did not start; boot diagnostics are printed above"
+  die "LightDM did not start; boot diagnostics are printed above"
 fi
-grep -Eiq 'pam_unix\(sddm:session\): session opened for user comatozze' "$SERIAL_LOG" || die "SDDM did not open the autologin session for user comatozze"
+grep -Eiq 'pam_unix\(lightdm:session\): session opened for user comatozze' "$SERIAL_LOG" || die "LightDM did not open the autologin session for user comatozze"
 
 # Ask QEMU's human monitor for a framebuffer capture. VNC is bound to localhost only.
 python3 - "$MONITOR" "$SCREEN" <<'PY'
@@ -143,8 +143,8 @@ cat > "$OUT/result.txt" <<EOF
 Comatozze OS graphical boot smoke test
 Result: PASS
 Live serial login prompt: detected
-SDDM service: started
-SDDM autologin PAM session for comatozze: opened
+LightDM service: started
+LightDM autologin PAM session for comatozze: opened
 Framebuffer: nonblank desktop/greeter image captured
 ISO: $(basename -- "$ISO")
 ISO SHA-256: $ISO_HASH_AFTER
