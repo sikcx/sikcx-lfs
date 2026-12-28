@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: comatozze-development-iso-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-iso:
