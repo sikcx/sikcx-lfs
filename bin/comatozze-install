@@ -1,20 +1,13 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-[[ $EUID -ne 0 ]] || die "Run from the live desktop as a normal user; this launcher handles sudo."
-command -v archinstall >/dev/null 2>&1 || die "archinstall is not installed in this image."
-command -v sudo >/dev/null 2>&1 || die "sudo is required."
-cat <<'EOF'
-COMATOZZE OS EXPERIMENTAL INSTALLER HANDOFF
+cat >&2 <<'EOF'
+Comatozze OS installer is not available yet.
 
-This opens the upstream Archinstall interactive TUI. It does not yet apply
-Comatozze OS branding or the complete Comatozze OS desktop package profile. A separate
-post-install step is required after booting into the installed Arch system.
+This build intentionally has no disk-writing installer. The graphical
+Comatozze Installer is a read-only drive inspector and dry-run planner.
+No Archinstall handoff, partitioning, formatting, bootloader installation,
+or operating-system installation is supported by this build.
 
-Disk partitioning and formatting are destructive. Test only in a disposable
-virtual machine with a virtual disk. Do not select your everyday computer's
-disk while testing this experimental image.
+Do not use this prototype to install onto a real computer.
 EOF
-read -r -p "Type INSTALL to open the interactive installer: " answer
-[[ "$answer" == "INSTALL" ]] || { echo "Cancelled."; exit 1; }
-exec sudo archinstall
+exit 2
