@@ -38,6 +38,8 @@ spectacle
 partitionmanager
 discover
 sddm
+xorg-server
+xorg-xwayland
 sddm-kcm
 kwallet
 kwalletmanager
