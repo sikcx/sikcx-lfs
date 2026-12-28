@@ -60,6 +60,16 @@ jobs:
           (( ${#manifests[@]} == 1 && ${#isos[@]} == 1 && ${#checksums[@]} == 1 ))
           bash scripts/verify-release-manifest.sh "${manifests[0]}" --allow-unsigned
           sha256sum --check "${checksums[0]}"
+      - name: Install QEMU boot-test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils
+      - name: Boot the ISO and require the live login prompt
+        run: |
+          shopt -s nullglob
+          isos=(out/iso/*.iso)
+          (( ${#isos[@]} == 1 ))
+          bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 180 --memory 3072 --output out/boot-smoke
       - name: Upload ISO, checksum, and manifest
         uses: actions/upload-artifact@v4
         with:
