@@ -32,13 +32,6 @@ jobs:
             echo "Invalid version label." >&2
             exit 2
           fi
-      - name: Prepare unprivileged builder
-        run: |
-          useradd --create-home --shell /bin/bash builder
-          printf 'builder ALL=(root) NOPASSWD: /usr/bin/mkarchiso\n' > /etc/sudoers.d/comatozze-builder
-          chmod 0440 /etc/sudoers.d/comatozze-builder
-          visudo -cf /etc/sudoers.d/comatozze-builder
-          chown -R builder:builder "$GITHUB_WORKSPACE"
       - name: Build development ISO and metadata in privileged Arch container
         env:
           COMATOZZE_VERSION: ${{ inputs.version || '0.1.0-dev' }}
@@ -56,7 +49,7 @@ jobs:
               chmod 0440 /etc/sudoers.d/comatozze-builder
               visudo -cf /etc/sudoers.d/comatozze-builder
               chown -R builder:builder /workspace
-              su - builder -c "cd /workspace && COMATOZZE_VERSION=\u0027$COMATOZZE_VERSION\u0027 COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh --refresh-profile --clean-build"
+              su - builder -c "cd /workspace && COMATOZZE_VERSION="$COMATOZZE_VERSION" COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh --refresh-profile --clean-build"
             '
       - name: Verify generated release metadata
         run: |
@@ -70,7 +63,7 @@ jobs:
       - name: Upload ISO, checksum, and manifest
         uses: actions/upload-artifact@v4
         with:
-          name: comatozze-os-${{ inputs.version }}-nightly
+          name: comatozze-os-${{ inputs.version || '0.1.0-dev' }}-nightly
           path: |
             out/iso/*.iso
             out/iso/*.sha256
