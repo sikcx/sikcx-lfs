@@ -41,7 +41,7 @@ def descendants(d):
 def _device_has_holders(item):
     """Fail closed if the kernel reports another device stacked on this device."""
     major_minor = str(item.get("maj:min") or "")
-    if not re.fullmatch(r"\\d+:\\d+", major_minor):
+    if not re.fullmatch(r"\d+:\d+", major_minor):
         raise InstallError("Kernel device identity is missing; refusing to erase an unverifiable disk.")
     holders = Path("/sys/dev/block") / major_minor / "holders"
     try:
