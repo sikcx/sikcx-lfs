@@ -22,6 +22,13 @@ chmod +x "$TMP/bin/pacman"
 printf 'present\n' > "$TMP/present.list"
 PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/check-package-resolution.sh" "$TMP/present.list" > "$TMP/package-ok.log"
 grep -q 'All listed names resolve' "$TMP/package-ok.log"
+# The build must not rename large Archiso work trees into accumulating backups.
+grep -Fq -- "-name 'work.backup*'" "$ROOT/scripts/build-comatozze-iso.sh"
+grep -q 'Removed stale Archiso work backup' "$ROOT/scripts/build-comatozze-iso.sh"
+if grep -Fq -- 'mv -- "$path" "$backup"' "$ROOT/scripts/build-comatozze-iso.sh"; then
+  echo "Clean builds must not preserve unbounded work backups." >&2
+  exit 1
+fi
 
 printf 'present\nmissing\n' > "$TMP/missing.list"
 if PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/check-package-resolution.sh" "$TMP/missing.list" > "$TMP/package-missing.log" 2>&1; then
