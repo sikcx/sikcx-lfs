@@ -19,7 +19,7 @@ mkinitcpio_conf="$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 if grep -q '^HOOKS=' "$mkinitcpio_conf"; then
   sed -E -i '/^HOOKS=/ {
     s/[[:space:]]+plymouth([[:space:]]|\))/\1/g
-    s/[[:space:]]+archiso_pxe_(common|nbd|http|nfs)([[:space:]]|\))/\2/g
+    s/archiso_pxe_(common|nbd|http|nfs)//g
     s/[[:space:]]+/ /g
   }' "$mkinitcpio_conf"
 fi
