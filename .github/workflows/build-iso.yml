@@ -48,8 +48,12 @@ jobs:
               printf "builder ALL=(root) NOPASSWD: /usr/bin/mkarchiso\\n" > /etc/sudoers.d/comatozze-builder
               chmod 0440 /etc/sudoers.d/comatozze-builder
               visudo -cf /etc/sudoers.d/comatozze-builder
-              chown -R builder:builder /workspace
-              su - builder -c "cd /workspace && COMATOZZE_VERSION="$COMATOZZE_VERSION" COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh --refresh-profile --clean-build"
+              mkdir -p /tmp/comatozze-src
+              cp -a /workspace/. /tmp/comatozze-src/
+              chown -R builder:builder /tmp/comatozze-src
+              su - builder -c "cd /tmp/comatozze-src && env COMATOZZE_VERSION=\"$COMATOZZE_VERSION\" COMATOZZE_CHANNEL=nightly bash scripts/build-comatozze-iso.sh --refresh-profile --clean-build"
+              mkdir -p /workspace/out/iso
+              cp -a /tmp/comatozze-src/out/iso/. /workspace/out/iso/
             '
       - name: Verify generated release metadata
         run: |
