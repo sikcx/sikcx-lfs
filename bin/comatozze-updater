@@ -55,6 +55,16 @@ case "$mode" in
   for unit in "$tmp/source"/systemd/user/comatozze-update-check.*; do
     [[ -f "$unit" ]] && install -m 0644 "$unit" /usr/lib/systemd/user/
   done
+  cat > /usr/share/applications/comatozze-update-center.desktop <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Comatozze Update Center
+Comment=Check and install Comatozze and Arch updates
+Exec=comatozze-update-center
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;
+DESKTOP
   while IFS= read -r -d '' file; do install -m 0644 "$file" /usr/share/applications/; done < <(find "$tmp/source" -maxdepth 3 -type f -path '*/applications/comatozze-*.desktop' -print0)
   printf '%s\n' "$fetched" > "$tmp/commit"
   install -m 0644 "$tmp/commit" "$STATE"
