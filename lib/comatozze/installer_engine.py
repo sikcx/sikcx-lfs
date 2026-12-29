@@ -121,21 +121,21 @@ def enable_multilib(config_path):
     except OSError as exc:
         raise InstallError(f"Could not read pacman configuration: {path}") from exc
 
-    active = re.search(r"(?ms)^\\[multilib\\][^\\[]*(?=^\\[|\\Z)", content)
+    active = re.search(r"(?ms)^\[multilib\][^\[]*(?=^\[|\Z)", content)
     if active:
-        if not re.search(r"(?m)^Include\\s*=\\s*/etc/pacman.d/mirrorlist\\s*$", active.group()):
+        if not re.search(r"(?m)^Include\s*=\s*/etc/pacman.d/mirrorlist\s*$", active.group()):
             raise InstallError(f"Multilib is enabled but has no standard mirrorlist include: {path}")
         return False
 
     commented = re.search(
-        r"(?m)^#\\[multilib\\][ \\t]*\\r?\\n(?P<body>(?:#[^\\r\\n]*(?:\\r?\\n|$))+)",
+        r"(?m)^#\[multilib\][ \t]*\r?\n(?P<body>(?:#[^\r\n]*(?:\r?\n|$))+)",
         content,
     )
     if commented:
         body = re.sub(r"(?m)^#", "", commented.group("body"))
-        updated = content[:commented.start()] + "[multilib]\\n" + body + content[commented.end():]
+        updated = content[:commented.start()] + "[multilib]\n" + body + content[commented.end():]
     else:
-        updated = content.rstrip() + "\\n\\n[multilib]\\nInclude = /etc/pacman.d/mirrorlist\\n"
+        updated = content.rstrip() + "\n\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n"
 
     temporary = path.with_name(path.name + ".comatozze-tmp")
     try:
