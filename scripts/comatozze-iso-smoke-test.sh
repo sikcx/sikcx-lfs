@@ -64,7 +64,7 @@ while ((SECONDS < deadline)); do
   if ! kill -0 "$PID" 2>/dev/null; then die "QEMU exited early; inspect $QEMU_LOG"; fi
   if grep -Eiq 'comatozze-live login:' "$SERIAL_LOG" 2>/dev/null &&
      grep -Eiq 'Started Light Display Manager|Started lightdm.service' "$SERIAL_LOG" 2>/dev/null &&
-     grep -Eiq 'pam_unix\\(lightdm:session\\): session opened for user comatozze' "$SERIAL_LOG" 2>/dev/null &&
+     grep -Eiq 'pam_unix\(lightdm:session\): session opened for user comatozze' "$SERIAL_LOG" 2>/dev/null &&
      grep -Eiq 'Reached target Graphical Interface|Reached target graphical.target' "$SERIAL_LOG" 2>/dev/null; then
     break
   fi
@@ -85,7 +85,7 @@ if ! grep -Eiq 'Started Light Display Manager|Started lightdm.service' "$SERIAL_
   dump_boot_diagnostics
   die "LightDM did not start"
 fi
-if ! grep -Eiq 'pam_unix\\(lightdm:session\\): session opened for user comatozze' "$SERIAL_LOG"; then
+if ! grep -Eiq 'pam_unix\(lightdm:session\): session opened for user comatozze' "$SERIAL_LOG"; then
   dump_boot_diagnostics
   die "LightDM did not open the autologin PAM session for user comatozze"
 fi
