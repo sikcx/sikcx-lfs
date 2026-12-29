@@ -101,6 +101,7 @@ libva-utils
 iw
 
 gptfdisk
+parted
 dosfstools
 grub
 efibootmgr
