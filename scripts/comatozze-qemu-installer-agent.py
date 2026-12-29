@@ -18,7 +18,7 @@ from pathlib import Path
 
 TOKEN = b"COMATOZZE-QEMU-INSTALL-TEST-v1"
 FWCFG = Path("/sys/firmware/qemu_fw_cfg/by_name/opt/comatozze/installer-test/raw")
-SERIAL = "COMATOZZE-QEMU-INSTALL-TEST"
+SERIAL = "CZ-QEMU-INSTALL-TEST"
 ENGINE_DIR = Path("/usr/local/lib/comatozze")
 
 
