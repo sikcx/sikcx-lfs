@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as temporary:
     agent.FWCFG = token
     assert agent.main() == 0
 PY
-grep -Fq 'COMATOZZE-QEMU-INSTALL-TEST' "$AGENT"
+grep -Fq 'CZ-QEMU-INSTALL-TEST' "$AGENT"
 grep -Fq 'by_name/opt/comatozze/installer-test/raw' "$AGENT"
 grep -Fq 'Expected exactly one disposable QEMU disk' "$AGENT"
 grep -Fq 'engine.install(config)' "$AGENT"
