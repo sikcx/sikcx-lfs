@@ -169,6 +169,29 @@ def revalidate_destructive_target(path, identity_kind, identity_value, expected_
     return disk
 
 
+def verify_partition_device_node(path, expected_parent_major_minor, expected_partition_number,
+                                sysfs_root=Path("/sys/dev/block")):
+    """Verify a partition node belongs to the selected disk and has the expected number."""
+    try:
+        node = os.stat(path, follow_symlinks=False)
+    except OSError as exc:
+        raise InstallError("Target partition node disappeared or cannot be inspected.") from exc
+    if not stat.S_ISBLK(node.st_mode):
+        raise InstallError("Target partition path is not a block-device node.")
+    actual = f"{os.major(node.st_rdev)}:{os.minor(node.st_rdev)}"
+    try:
+        device_dir = (sysfs_root / actual).resolve(strict=True)
+        partition_number = int((device_dir / "partition").read_text().strip())
+        parent_major_minor = (device_dir.parent / "dev").read_text().strip()
+    except (OSError, ValueError) as exc:
+        raise InstallError("Could not verify target partition ancestry in kernel sysfs.") from exc
+    if partition_number != expected_partition_number:
+        raise InstallError("Target partition number changed; refusing to format it.")
+    if parent_major_minor != expected_parent_major_minor:
+        raise InstallError("Target partition no longer belongs to the selected disk; refusing to format it.")
+    return actual
+
+
 def validate_config(c):
     username = c.get("username", "")
     hostname = c.get("hostname", "")
@@ -284,8 +307,10 @@ def install(c):
     else:
         esp, root = target + "1", target + "2"
     revalidate_destructive_target(target, identity_kind, identity_value, expected_major_minor)
+    verify_partition_device_node(esp, expected_major_minor, 1)
     run(["mkfs.fat", "-F32", "-n", "COMATOZZE_EFI", esp])
     revalidate_destructive_target(target, identity_kind, identity_value, expected_major_minor)
+    verify_partition_device_node(root, expected_major_minor, 2)
     run(["mkfs.btrfs", "-f", "-L", "COMATOZZE", root])
     run(["mount", root, "/mnt"])
     global _INSTALLER_MOUNTED
