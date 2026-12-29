@@ -34,7 +34,7 @@ def emit(message: str) -> None:
 
 def main() -> int:
     try:
-        if not FWCFG.is_file() or FWCFG.read_bytes().strip(b"\\x00\\n\\r ") != TOKEN:
+        if not FWCFG.is_file() or FWCFG.read_bytes().strip(b"\x00\n\r ") != TOKEN:
             return 0
     except OSError:
         return 0
