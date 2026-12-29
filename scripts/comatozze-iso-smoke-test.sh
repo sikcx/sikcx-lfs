@@ -62,24 +62,28 @@ PID=$!
 deadline=$((SECONDS + SECONDS_TO_RUN))
 while ((SECONDS < deadline)); do
   if ! kill -0 "$PID" 2>/dev/null; then die "QEMU exited early; inspect $QEMU_LOG"; fi
-  if grep -Eiq 'comatozze-live login:' "$SERIAL_LOG" 2>/dev/null &&
-     grep -Eiq 'Started Light Display Manager|Started lightdm.service' "$SERIAL_LOG" 2>/dev/null &&
-     grep -Eiq 'pam_unix\(lightdm:session\): session opened for user comatozze' "$SERIAL_LOG" 2>/dev/null &&
-     grep -Eiq 'Reached target Graphical Interface|Reached target graphical.target' "$SERIAL_LOG" 2>/dev/null; then
-    break
-  fi
-  sleep 2
-done
-grep -Eiq 'comatozze-live login:' "$SERIAL_LOG" || die "Live serial login prompt was not reached within ${SECONDS_TO_RUN}s"
-if ! grep -Eiq 'Started Light Display Manager|Started lightdm.service' "$SERIAL_LOG"; then
+  if dump_boot_diagnostics() {
   echo "===== SERIAL LOG (last 160 lines) =====" >&2
   tail -n 160 "$SERIAL_LOG" >&2 || true
-  echo "===== QEMU LOG (last 80 lines) =====" >&2
-  tail -n 80 "$QEMU_LOG" >&2 || true
-  die "LightDM did not start; boot diagnostics are printed above"
+  echo "===== QEMU LOG (last 100 lines) =====" >&2
+  tail -n 100 "$QEMU_LOG" >&2 || true
+}
+if ! grep -Eiq 'comatozze-live login:' "$SERIAL_LOG"; then
+  dump_boot_diagnostics
+  die "Live serial login prompt was not reached within \${SECONDS_TO_RUN}s"
 fi
-grep -Eiq 'pam_unix\(lightdm:session\): session opened for user comatozze' "$SERIAL_LOG" || die "LightDM did not open the autologin session for user comatozze"
-grep -Eiq 'Reached target Graphical Interface|Reached target graphical.target' "$SERIAL_LOG" || die "systemd did not reach graphical.target"
+if ! grep -Eiq 'Started Light Display Manager|Started lightdm.service' "$SERIAL_LOG"; then
+  dump_boot_diagnostics
+  die "LightDM did not start"
+fi
+if ! grep -Eiq 'pam_unix\(lightdm:session\): session opened for user comatozze' "$SERIAL_LOG"; then
+  dump_boot_diagnostics
+  die "LightDM did not open the autologin PAM session for user comatozze"
+fi
+if ! grep -Eiq 'Reached target Graphical Interface|Reached target graphical.target' "$SERIAL_LOG"; then
+  dump_boot_diagnostics
+  die "systemd did not reach graphical.target"
+fi
 
 # Ask QEMU's human monitor for a framebuffer capture. VNC is bound to localhost only.
 python3 - "$MONITOR" "$SCREEN" <<'PY'
