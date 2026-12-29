@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 import socket
+import secrets
 import traceback
 from pathlib import Path
 
@@ -65,7 +66,7 @@ def main() -> int:
             "identity_value": SERIAL,
             "username": "qemu-test",
             "hostname": "comatozze-qemu-test",
-            "password": "Comatozze-QEMU-Test-2026!",
+            "password": secrets.token_urlsafe(24),
             "timezone": "UTC",
             "confirmation": f"ERASE {target} serial:{SERIAL}",
         }
