@@ -7,6 +7,14 @@ UNIT="$ROOT/systemd/comatozze-qemu-installer-test.service"
 PROFILE="$ROOT/scripts/create-archiso-profile.sh"
 
 bash -n "$LAB"
+python3 - "$LAB" <<'PY'
+import pathlib, sys
+lines = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+index = next(i for i, line in enumerate(lines) if line.startswith('qemu-system-x86_64 "${common[@]}" -D "$OUT/installed-boots-qemu.log"'))
+assert lines[index].endswith("\\"), "installed-system QEMU command must continue onto its serial arguments"
+assert not lines[index].endswith("\\\\"), "installed-system QEMU command has an escaped backslash instead of a continuation"
+assert ' -serial "file:$BOOT1_LOG" -boot order=c &' in lines[index + 1]
+PY
 python3 -m py_compile "$AGENT"
 python3 - "$AGENT" <<'PY'
 import importlib.util
