@@ -70,6 +70,31 @@ class InstallerEngineSafetyTests(unittest.TestCase):
             engine.cleanup_installer_mounts()
         self.assertEqual(run_command.call_args.args[0], ["umount", "-R", "/mnt"])
 
+    def test_cleanup_reports_failed_unmount_and_keeps_ownership_flag(self):
+        responses = [
+            mock.Mock(returncode=0, stdout="", stderr=""),
+            mock.Mock(returncode=32, stdout="", stderr="busy"),
+        ]
+        with mock.patch.object(engine, "_INSTALLER_MOUNTED", True):
+            with mock.patch.object(engine.shutil, "which", return_value="/usr/bin/tool"):
+                with mock.patch.object(engine.subprocess, "run", side_effect=responses):
+                    with self.assertRaisesRegex(engine.InstallError, "Failed to unmount"):
+                        engine.cleanup_installer_mounts()
+        self.assertTrue(engine._INSTALLER_MOUNTED)
+
+    def test_cleanup_confirms_mount_is_gone_before_clearing_ownership(self):
+        responses = [
+            mock.Mock(returncode=0, stdout="", stderr=""),
+            mock.Mock(returncode=0, stdout="", stderr=""),
+            mock.Mock(returncode=1, stdout="", stderr=""),
+        ]
+        with mock.patch.object(engine, "_INSTALLER_MOUNTED", True):
+            with mock.patch.object(engine.shutil, "which", return_value="/usr/bin/tool"):
+                with mock.patch.object(engine.subprocess, "run", side_effect=responses) as run_command:
+                    engine.cleanup_installer_mounts()
+        self.assertEqual(run_command.call_args_list[1].args[0], ["umount", "-R", "/mnt"])
+        self.assertEqual(run_command.call_count, 3)
+
     def test_holder_detection_uses_kernel_sysfs(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
