@@ -73,6 +73,16 @@ cat > "$TMP/profile/airootfs/etc/systemd/zram-generator.conf" <<'ZRAM'
 zram-size = min(ram / 2, 4096)
 compression-algorithm = zstd
 ZRAM
+mkdir -p "$TMP/profile/airootfs/etc/sysctl.d"
+cat > "$TMP/profile/airootfs/etc/sysctl.d/99-comatozze-memory.conf" <<'SYSCTL'
+vm.swappiness = 100
+vm.page-cluster = 0
+vm.vfs_cache_pressure = 50
+SYSCTL
+grep -Fq 'vm.swappiness = 100' "$TMP/profile/airootfs/etc/sysctl.d/99-comatozze-memory.conf"
+grep -Fq 'vm.page-cluster = 0' "$TMP/profile/airootfs/etc/sysctl.d/99-comatozze-memory.conf"
+grep -Fq 'vm.vfs_cache_pressure = 50' "$TMP/profile/airootfs/etc/sysctl.d/99-comatozze-memory.conf"
+grep -Fq 'cat > /etc/sysctl.d/99-comatozze-memory.conf' "$ROOT/scripts/create-archiso-profile.sh"
 ln -s /usr/lib/systemd/system/lightdm.service "$TMP/profile/airootfs/etc/systemd/system/display-manager.service"
 ln -s /usr/lib/systemd/system/graphical.target "$TMP/profile/airootfs/etc/systemd/system/default.target"
 install -d "$TMP/profile/airootfs/etc/systemd/system/graphical.target.wants"
