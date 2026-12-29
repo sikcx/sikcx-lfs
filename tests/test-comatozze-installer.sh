@@ -26,6 +26,7 @@ grep -q 'mkfs.fat' "$ENGINE"
 grep -q 'mkfs.btrfs' "$ENGINE"
 grep -q 'pacstrap' "$ENGINE"
 grep -q 'grub-install' "$ENGINE"
+grep -Fq 'systemctl", "set-default", "graphical.target' "$ENGINE" || { echo "Installed OS must default to graphical.target." >&2; exit 1; }
 grep -q 'validate_target(target, identity_kind, identity_value)' "$ENGINE"
 grep -q 'identity_kind not in ("serial", "wwn")' "$ENGINE"
 grep -q 'identity_value' "$APP"
