@@ -37,6 +37,66 @@ awk '
   exit 1
 }
 chmod 0755 "$PROFILE/airootfs/root/customize_airootfs.sh"
+# Stage profile-overlay defaults and systemd links created by the real builder.
+install -d "$PROFILE/airootfs/etc/skel/.config/gtk-4.0" \
+  "$PROFILE/airootfs/etc/skel/.config" \
+  "$PROFILE/airootfs/etc/systemd" \
+  "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants" \
+  "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants" \
+  "$PROFILE/airootfs/etc/systemd/system/basic.target.wants" \
+  "$PROFILE/airootfs/etc/xdg/menus/applications-merged" \
+  "$PROFILE/airootfs/usr/share/desktop-directories"
+cat > "$PROFILE/airootfs/etc/skel/.config/kdeglobals" <<'KDEGLOBALS'
+[General]
+ColorScheme=BreezeDark
+[KDE]
+widgetStyle=Breeze
+[Icons]
+Theme=breeze-dark
+KDEGLOBALS
+cat > "$PROFILE/airootfs/etc/skel/.config/gtk-4.0/settings.ini" <<'GTK'
+[Settings]
+gtk-application-prefer-dark-theme=1
+gtk-theme-name=Breeze-Dark
+GTK
+cat > "$PROFILE/airootfs/etc/skel/.config/kded_device_automounterrc" <<'AUTOMOUNTER'
+[General]
+AutomountEnabled=false
+AutomountOnLogin=false
+AutomountOnPlugin=false
+AUTOMOUNTER
+cat > "$PROFILE/airootfs/etc/systemd/zram-generator.conf" <<'ZRAM'
+[zram0]
+zram-size = min(ram / 2, 4096)
+compression-algorithm = zstd
+ZRAM
+ln -s /usr/lib/systemd/system/graphical.target "$PROFILE/airootfs/etc/systemd/system/default.target"
+ln -s /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/display-manager.service"
+ln -s /etc/systemd/system/display-manager.service "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/display-manager.service"
+ln -s /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/lightdm.service"
+ln -s /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/lightdm.service"
+ln -s /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/basic.target.wants/lightdm.service"
+cat > "$PROFILE/airootfs/usr/share/desktop-directories/comatozze.directory" <<'DIRECTORY'
+[Desktop Entry]
+Type=Directory
+Name=Comatozze Apps
+Comment=Tools and utilities included with Comatozze OS
+Icon=computer
+DIRECTORY
+cat > "$PROFILE/airootfs/etc/xdg/menus/applications-merged/comatozze.menu" <<'MENU'
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/desktop-menu.dtd">
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>Comatozze</Name>
+    <Directory>comatozze.directory</Directory>
+    <Include>
+      <Category>Comatozze</Category>
+    </Include>
+  </Menu>
+</Menu>
+MENU
 printf '[Desktop Entry]\nExec=comatozze-center\n' > "$PROFILE/airootfs/usr/share/applications/comatozze-center.desktop"
 bash "$ROOT/scripts/audit-archiso-profile.sh" "$PROFILE"
 
