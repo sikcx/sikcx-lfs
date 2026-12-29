@@ -93,7 +93,8 @@ jobs:
           bash tests/test-comatozze-qemu-installer-lab.sh
           sudo apt-get install -y ovmf
           bash scripts/comatozze-qemu-installer-lab.sh "${isos[0]}" --memory 4096 --install-timeout 5400 --output out/installer-lab
-      - name: Upload ISO, checksum, and manifest
+      - name: Upload ISO and VM diagnostics, including failed-run evidence
+        if: always()
         uses: actions/upload-artifact@v5
         with:
           name: comatozze-os-${{ inputs.version || '0.1.0-dev' }}-nightly
@@ -112,5 +113,5 @@ jobs:
             out/installer-lab/*.txt
             out/installer-lab/*.log
             out/installer-lab/*.ppm
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
