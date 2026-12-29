@@ -38,6 +38,20 @@ class InstallerEngineSafetyTests(unittest.TestCase):
             self.assertEqual(config.stat().st_mode & 0o777, 0o640)
             self.assertFalse(list(Path(temporary).glob(".pacman.conf.comatozze-*")))
 
+    def test_cleanup_does_not_unmount_a_preexisting_mount(self):
+        with mock.patch.object(engine, "_INSTALLER_MOUNTED", False), \
+             mock.patch.object(engine.subprocess, "run") as run_command:
+            engine.cleanup_installer_mounts()
+        run_command.assert_not_called()
+
+    def test_cleanup_unmounts_only_an_installer_owned_mount(self):
+        with mock.patch.object(engine, "_INSTALLER_MOUNTED", True), \
+             mock.patch.object(engine.shutil, "which", return_value="/usr/bin/tool"), \
+             mock.patch.object(engine.subprocess, "run") as run_command:
+            run_command.return_value.returncode = 0
+            engine.cleanup_installer_mounts()
+        self.assertEqual(run_command.call_args.args[0], ["umount", "-R", "/mnt"])
+
     def test_holder_detection_uses_kernel_sysfs(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
