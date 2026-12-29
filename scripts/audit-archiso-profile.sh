@@ -26,6 +26,8 @@ while IFS= read -r -d '' source_tool; do
   [[ -x "$BIN/$tool" && ! -L "$BIN/$tool" ]] || fail "Source CLI tool is missing or not executable in live image: $tool"
 done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0)
 [[ -s "$LIB/installer_plan.py" && ! -L "$LIB/installer_plan.py" ]] || fail "Missing installer planning library in live image"
+[[ -s "$LIB/support_bundle.py" && ! -L "$LIB/support_bundle.py" ]] || fail "Missing support-bundle generator in live image"
+[[ -x "$BIN/comatozze-support-bundle" && ! -L "$BIN/comatozze-support-bundle" ]] || fail "Missing executable support-bundle command in live image"
 QEMU_TEST_AGENT="$PROFILE/airootfs/usr/local/lib/comatozze-qemu-installer-agent.py"
 [[ -s "$QEMU_TEST_AGENT" && -x "$QEMU_TEST_AGENT" && ! -L "$QEMU_TEST_AGENT" ]] || fail "Missing opt-in QEMU installer test agent in live image"
 QEMU_TEST_UNIT="$PROFILE/airootfs/usr/lib/systemd/system/comatozze-qemu-installer-test.service"
