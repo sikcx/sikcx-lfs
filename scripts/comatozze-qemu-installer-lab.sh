@@ -73,11 +73,11 @@ common=(
   -drive "file=$DISK,format=qcow2,if=virtio,serial=COMATOZZE-QEMU-INSTALL-TEST"
   -netdev user,id=net0 -device virtio-net-pci,netdev=net0
   -display vnc=127.0.0.1:99 -monitor "unix:$MONITOR,server,nowait"
-  -no-reboot -D "$INSTALL_QEMU_LOG" -d guest_errors
+  -no-reboot
 )
 
 printf '[lab] booting actual ISO under UEFI; disposable disk=%s\n' "$DISK"
-qemu-system-x86_64 "${common[@]}" -serial "file:$INSTALL_LOG" -cdrom "$ISO" \
+qemu-system-x86_64 "${common[@]}" -D "$INSTALL_QEMU_LOG" -d guest_errors -serial "file:$INSTALL_LOG" -cdrom "$ISO" \
   -fw_cfg name=opt/comatozze/installer-test,string=COMATOZZE-QEMU-INSTALL-TEST-v1 &
 PID=$!
 deadline=$((SECONDS + INSTALL_TIMEOUT))
@@ -100,9 +100,9 @@ PID=""
 qemu-img check -q "$DISK" || die "installed qcow2 failed integrity check"
 
 boot_installed() {
-  local serial_log=$1 screenshot=$2 phase=$3
+  local serial_log=$1 screenshot=$2 phase=$3 qemu_log=$4
   rm -f -- "$MONITOR"
-  qemu-system-x86_64 "${common[@]}" -serial "file:$serial_log" -boot order=c &
+  qemu-system-x86_64 "${common[@]}" -D "$qemu_log" -d guest_errors -serial "file:$serial_log" -boot order=c &
   PID=$!
   sleep 120
   kill -0 "$PID" 2>/dev/null || die "$phase QEMU exited before screenshot"
@@ -154,9 +154,9 @@ PY
 }
 
 printf '[lab] first installed-system UEFI boot\n'
-boot_installed "$BOOT1_LOG" "$SCREEN1" "first installed boot"
+boot_installed "$BOOT1_LOG" "$SCREEN1" "first installed boot" "$OUT/installed-boot1-qemu.log"
 printf '[lab] second installed-system UEFI boot\n'
-boot_installed "$BOOT2_LOG" "$SCREEN2" "second installed boot"
+boot_installed "$BOOT2_LOG" "$SCREEN2" "second installed boot" "$OUT/installed-boot2-qemu.log"
 
 cat > "$OUT/result.txt" <<EOF
 Comatozze OS QEMU installer integration lab
