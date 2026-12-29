@@ -224,6 +224,9 @@ def verify_installation(target: str) -> None:
         )
         if not any(path.is_file() and path.stat().st_size > 0 for path in boot_candidates):
             raise RuntimeError("UEFI fallback or Comatozze GRUB EFI loader is missing.")
+        grub_config = esp_mount / "grub/grub.cfg"
+        if not grub_config.is_file() or grub_config.stat().st_size == 0:
+            raise RuntimeError("GRUB configuration is missing from the EFI partition.")
     finally:
         run(["umount", str(esp_mount)], check=False)
         run(["umount", str(root_mount)], check=False)
