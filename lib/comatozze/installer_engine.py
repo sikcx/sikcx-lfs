@@ -146,6 +146,29 @@ def validate_target(path, identity_kind, identity_value):
             raise InstallError("Disk is active swap; refusing to erase it.")
     return disk
 
+def verify_block_device_node(path, expected_major_minor):
+    """Confirm the current /dev node is the exact block device seen in lsblk."""
+    try:
+        node = os.stat(path, follow_symlinks=False)
+    except OSError as exc:
+        raise InstallError("Target device node disappeared or cannot be inspected.") from exc
+    if not stat.S_ISBLK(node.st_mode):
+        raise InstallError("Target path is not a block-device node; refusing destructive operations.")
+    actual = f"{os.major(node.st_rdev)}:{os.minor(node.st_rdev)}"
+    if not re.fullmatch(r"\\d+:\\d+", str(expected_major_minor or "")) or actual != expected_major_minor:
+        raise InstallError("Target device node identity changed; refusing destructive operations.")
+    return actual
+
+
+def revalidate_destructive_target(path, identity_kind, identity_value, expected_major_minor):
+    """Re-scan hardware identity and verify the device node immediately before a write."""
+    disk = validate_target(path, identity_kind, identity_value)
+    if str(disk.get("maj:min") or "") != str(expected_major_minor or ""):
+        raise InstallError("Target kernel device identity changed; refusing destructive operations.")
+    verify_block_device_node(path, expected_major_minor)
+    return disk
+
+
 def validate_config(c):
     username = c.get("username", "")
     hostname = c.get("hostname", "")
