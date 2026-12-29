@@ -269,7 +269,7 @@ def install(c):
     # Bind every destructive phase to the same kernel device identity. Re-scan
     # lsblk and verify the live /dev node immediately before each write.
     expected_major_minor = str(disk.get("maj:min") or "")
-    if not re.fullmatch(r"\\d+:\\d+", expected_major_minor):
+    if not re.fullmatch(r"\d+:\d+", expected_major_minor):
         raise InstallError("Kernel device identity is unavailable; refusing to erase this disk.")
     revalidate_destructive_target(target, identity_kind, identity_value, expected_major_minor)
     run(["sgdisk", "--zap-all", target])
