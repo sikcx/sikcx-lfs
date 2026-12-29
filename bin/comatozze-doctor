@@ -6,7 +6,7 @@ usage() {
 Comatozze OS Doctor — read-only system health report
 
 Usage:
-  comatozze-doctor [--help]
+  comatozze-doctor [--help|--json]
 
 Checks package tools, systemd health, root filesystem space, memory,
 network name resolution, and package database consistency. It does not
