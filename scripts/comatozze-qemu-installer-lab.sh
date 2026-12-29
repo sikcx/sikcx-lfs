@@ -180,7 +180,7 @@ ISO SHA-256: $ISO_HASH
 Guest memory: $MEMORY MiB
 Firmware: OVMF UEFI; Secure Boot disabled
 Writable guest disk: newly-created qcow2 only (32 GiB virtual)
-QEMU test disk serial: COMATOZZE-QEMU-INSTALL-TEST
+QEMU test disk serial: CZ-QEMU-INSTALL-TEST
 Installer engine: executed from the actual live ISO
 Verified by guest agent: GPT, EFI FAT32, Btrfs, @/@home/@log/@cache, fstab entries, EFI bootloader
 Installed-system boots: two
