@@ -14,23 +14,33 @@ install, remove, or change anything.
 EOF
 }
 
-case "${1:-}" in
+case "\${1:-}" in
   -h|--help) usage; exit 0 ;;
-  "") ;;
+  --json) output_format=json ;;
+  "") output_format=text ;;
   *) usage >&2; exit 2 ;;
 esac
 
 ok=0
 warn=0
 fail=0
+checks=()
 report() {
   local state="$1" label="$2" detail="$3"
-  printf '%-5s %-24s %s\n' "$state" "$label" "$detail"
+  checks+=("$state"$'\t'"$label"$'\t'"$detail")
+  if [[ "$output_format" == text ]]; then
+    printf '%-5s %-24s %s\n' "$state" "$label" "$detail"
+  fi
   case "$state" in OK) ((ok+=1)) ;; WARN) ((warn+=1)) ;; FAIL) ((fail+=1)) ;; esac
 }
 
-printf 'Comatozze OS Doctor\n'
-printf 'Host: %s | Kernel: %s | Arch: %s\n\n' "$(hostname 2>/dev/null || printf unknown)" "$(uname -r)" "$(uname -m)"
+host="$(hostname 2>/dev/null || printf unknown)"
+kernel="$(uname -r)"
+arch="$(uname -m)"
+if [[ "$output_format" == text ]]; then
+  printf 'Comatozze OS Doctor\n'
+  printf 'Host: %s | Kernel: %s | Arch: %s\n\n' "$host" "$kernel" "$arch"
+fi
 
 if command -v pacman >/dev/null 2>&1; then
   report OK pacman "available"
@@ -112,6 +122,20 @@ else
   report WARN network-dns "DNS lookup failed or unavailable"
 fi
 
-printf '\nSummary: %d OK, %d warning(s), %d failure(s)\n' "$ok" "$warn" "$fail"
-printf 'This report is advisory; review warnings before changing system settings.\n'
+if [[ "$output_format" == json ]]; then
+  printf '%s\n' "\${checks[@]}" | python3 -c '
+import json, sys
+rows = []
+for line in sys.stdin:
+    state, label, detail = line.rstrip("\n").split("\t", 2)
+    rows.append({"status": state, "check": label, "detail": detail})
+summary = {name: sum(row["status"] == status for row in rows)
+           for name, status in (("ok", "OK"), ("warnings", "WARN"), ("failures", "FAIL"))}
+print(json.dumps({"host": sys.argv[1], "kernel": sys.argv[2], "architecture": sys.argv[3],
+                  "checks": rows, "summary": summary}, indent=2))
+' "$host" "$kernel" "$arch"
+else
+  printf '\nSummary: %d OK, %d warning(s), %d failure(s)\n' "$ok" "$warn" "$fail"
+  printf 'This report is advisory; review warnings before changing system settings.\n'
+fi
 (( fail == 0 ))
