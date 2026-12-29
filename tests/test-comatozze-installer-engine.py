@@ -85,7 +85,7 @@ class InstallerEngineSafetyTests(unittest.TestCase):
                 with mock.patch.object(engine.subprocess, "run", side_effect=responses):
                     with self.assertRaisesRegex(engine.InstallError, "Failed to unmount"):
                         engine.cleanup_installer_mounts()
-        self.assertTrue(engine._INSTALLER_MOUNTED)
+            self.assertTrue(engine._INSTALLER_MOUNTED)
 
     def test_cleanup_confirms_mount_is_gone_before_clearing_ownership(self):
         responses = [
