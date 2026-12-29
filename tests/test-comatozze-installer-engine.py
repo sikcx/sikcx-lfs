@@ -12,6 +12,23 @@ engine = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(engine)
 
 class InstallerEngineSafetyTests(unittest.TestCase):
+    def test_multilib_is_enabled_from_arch_default_config(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = Path(temporary) / "pacman.conf"
+            config.write_text("[options]\\nColor = 1\\n\\n#[multilib]\\n#Include = /etc/pacman.d/mirrorlist\\n")
+            self.assertTrue(engine.enable_multilib(config))
+            result = config.read_text()
+            self.assertIn("[multilib]\\nInclude = /etc/pacman.d/mirrorlist", result)
+            self.assertNotIn("#[multilib]", result)
+            self.assertFalse(engine.enable_multilib(config))
+
+    def test_multilib_section_is_added_when_missing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = Path(temporary) / "pacman.conf"
+            config.write_text("[options]\\n")
+            engine.enable_multilib(config)
+            self.assertIn("[multilib]\\nInclude = /etc/pacman.d/mirrorlist", config.read_text())
+
     def test_holder_detection_uses_kernel_sysfs(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
