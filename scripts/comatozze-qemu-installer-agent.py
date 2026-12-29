@@ -162,7 +162,7 @@ exit 33
             "[Install]\nWantedBy=multi-user.target\n",
             encoding="utf-8",
         )
-        wants = mountpoint / "etc/systemd/system/multi-user.target.wants"
+        wants = mountpoint / "etc/systemd/system/graphical.target.wants"
         wants.mkdir(parents=True, exist_ok=True)
         link = wants / "comatozze-qemu-login-check.service"
         link.symlink_to("/etc/systemd/system/comatozze-qemu-login-check.service")
