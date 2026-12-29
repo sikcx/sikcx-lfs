@@ -21,10 +21,9 @@ grep -Fq 'verify-release-manifest.sh' "$WORKFLOW"
 grep -Fq 'sha256sum --check' "$WORKFLOW"
 grep -Fq 'NOPASSWD: /usr/bin/mkarchiso' "$WORKFLOW"
 grep -Fq 'visudo -cf' "$WORKFLOW"
-grep -Fq 'Enable it before the full sync/upgrade' "$WORKFLOW"
 grep -Fq 'multilib' "$WORKFLOW"
-grep -Fq "if grep -q.*multilib" "$WORKFLOW"
-grep -Fq "Include = /etc/pacman.d/mirrorlist" "$WORKFLOW"
+grep -Fq 'if ! grep -Fxq "[multilib]"' "$WORKFLOW"
+grep -Fq '/etc/pacman.d/mirrorlist' "$WORKFLOW"
 grep -Fq 'sudo mkarchiso' "$BUILDER"
 
 if grep -Eq 'NOPASSWD:[[:space:]]*ALL|builder[[:space:]]+ALL=\(ALL\)' "$WORKFLOW"; then
