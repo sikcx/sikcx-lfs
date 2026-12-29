@@ -208,9 +208,17 @@ systemctl --root=/ enable lightdm.service
 # Archiso's live boot may select multi-user.target directly. Reassert the
 # concrete unit dependency after systemctl enable so LightDM is pulled in
 # even when graphical.target is not selected by the bootloader.
-install -d -m 0755 /etc/systemd/system/graphical.target.wants /etc/systemd/system/multi-user.target.wants
+install -d -m 0755 /etc/systemd/system/basic.target.wants /etc/systemd/system/graphical.target.wants /etc/systemd/system/multi-user.target.wants
+# Archiso can select its own live target instead of graphical.target. Attach
+# LightDM to basic.target after pacstrap has installed the real unit so the
+# display manager is pulled into the boot transaction on every live boot.
+ln -sfn /usr/lib/systemd/system/lightdm.service /etc/systemd/system/basic.target.wants/lightdm.service
 ln -sfn /usr/lib/systemd/system/lightdm.service /etc/systemd/system/graphical.target.wants/lightdm.service
 ln -sfn /usr/lib/systemd/system/lightdm.service /etc/systemd/system/multi-user.target.wants/lightdm.service
+test -L /etc/systemd/system/basic.target.wants/lightdm.service
+test -e /etc/systemd/system/basic.target.wants/lightdm.service
+test -e /etc/systemd/system/graphical.target.wants/lightdm.service
+test -e /etc/systemd/system/multi-user.target.wants/lightdm.service
 test -x /usr/bin/lightdm
 test -f /usr/lib/systemd/system/lightdm.service
 systemctl --root=/ enable NetworkManager.service
