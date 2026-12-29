@@ -11,6 +11,7 @@ for required in profiledef.sh pacman.conf packages.x86_64 airootfs; do
 done
 bash -n "$PROFILE/profiledef.sh" || fail "profiledef.sh has invalid Bash syntax"
 cmp -s "$PACKAGES" "$PROFILE/packages.x86_64" || fail "Profile package list differs from iso/packages.x86_64; regenerate or review it."
+grep -Fq 'find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0' "$ROOT/scripts/create-archiso-profile.sh" || fail "Profile builder must stage only executable CLI tools."
 
 BIN="$PROFILE/airootfs/usr/local/bin"
 LIB="$PROFILE/airootfs/usr/local/lib/comatozze"
@@ -36,7 +37,7 @@ grep -Fq 'CZ-QEMU-INSTALL-TEST' "$QEMU_TEST_AGENT" || fail "QEMU installer agent
 [[ -f "$PROFILE/airootfs/root/customize_airootfs.sh" ]] || fail "Live-user customization script is missing."
 grep -Fq 'useradd --create-home' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live desktop account creation is missing."
 grep -Fq 'autologin-user=comatozze' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "LightDM live autologin is not configured."
- grep -Fq 'autologin-session=plasma' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "LightDM Plasma session is not configured."
+grep -Fq 'autologin-session=plasma' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "LightDM Plasma session is not configured."
 [[ ! -e "$PROFILE/airootfs/etc/sudoers.d/99-comatozze-live" ]] || fail "Live desktop must not grant passwordless root access."
 grep -Fq 'systemctl --root=/ set-default graphical.target' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live image must set graphical.target using systemd."
 grep -Fq 'systemctl --root=/ enable lightdm.service' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live image must enable LightDM using its installed unit metadata."
