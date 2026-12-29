@@ -84,6 +84,14 @@ jobs:
           isos=(out/iso/*.iso)
           (( ${#isos[@]} == 1 ))
           bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 300 --memory 4096 --output out/boot-smoke
+      - name: Run real UEFI installer integration lab on disposable qcow2
+        run: |
+          shopt -s nullglob
+          isos=(out/iso/*.iso)
+          (( ${#isos[@]} == 1 ))
+          bash tests/test-comatozze-qemu-installer-lab.sh
+          sudo apt-get install -y ovmf
+          bash scripts/comatozze-qemu-installer-lab.sh "${isos[0]}" --memory 4096 --install-timeout 5400 --output out/installer-lab
       - name: Upload ISO, checksum, and manifest
         uses: actions/upload-artifact@v5
         with:
