@@ -29,6 +29,15 @@ class InstallerEngineSafetyTests(unittest.TestCase):
             engine.enable_multilib(config)
             self.assertIn("[multilib]\nInclude = /etc/pacman.d/mirrorlist", config.read_text())
 
+    def test_multilib_replacement_preserves_config_permissions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = Path(temporary) / "pacman.conf"
+            config.write_text("[options]\\n")
+            config.chmod(0o640)
+            engine.enable_multilib(config)
+            self.assertEqual(config.stat().st_mode & 0o777, 0o640)
+            self.assertFalse(list(Path(temporary).glob(".pacman.conf.comatozze-*")))
+
     def test_holder_detection_uses_kernel_sysfs(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
