@@ -155,7 +155,7 @@ def verify_block_device_node(path, expected_major_minor):
     if not stat.S_ISBLK(node.st_mode):
         raise InstallError("Target path is not a block-device node; refusing destructive operations.")
     actual = f"{os.major(node.st_rdev)}:{os.minor(node.st_rdev)}"
-    if not re.fullmatch(r"\\d+:\\d+", str(expected_major_minor or "")) or actual != expected_major_minor:
+    if not re.fullmatch(r"\d+:\d+", str(expected_major_minor or "")) or actual != expected_major_minor:
         raise InstallError("Target device node identity changed; refusing destructive operations.")
     return actual
 
