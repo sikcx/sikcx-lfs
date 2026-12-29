@@ -209,7 +209,7 @@ class InstallerEngineSafetyTests(unittest.TestCase):
                 "st_rdev": engine.os.makedev(8, 17)
             })()
             with mock.patch.object(engine.os, "stat", return_value=node):
-                with self.assertRaisesRegex(engine.InstallError, "does not belong to the selected disk"):
+                with self.assertRaisesRegex(engine.InstallError, "no longer belongs to the selected disk"):
                     engine.verify_partition_device_node("/dev/vdb1", "8:0", 1, root)
 
     def test_partition_node_rejects_wrong_partition_number(self):
