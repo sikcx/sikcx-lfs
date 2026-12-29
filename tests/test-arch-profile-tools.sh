@@ -49,6 +49,11 @@ if PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/check-package-resolution.sh" "$TMP/
 fi
 grep -q 'MISSING missing' "$TMP/package-missing.log"
 
+grep -Fxq grub "$ROOT/iso/packages.x86_64"
+if grep -Fxq ngrub "$ROOT/iso/packages.x86_64"; then
+  echo "Invalid GRUB package name in ISO package list." >&2
+  exit 1
+fi
 cp "$ROOT/iso/packages.x86_64" "$TMP/profile/packages.x86_64"
 printf '#!/usr/bin/env bash\n' > "$TMP/profile/profiledef.sh"
 printf '[options]\n' > "$TMP/profile/pacman.conf"
