@@ -70,7 +70,7 @@ common=(
   -machine q35 -accel tcg,thread=multi -cpu max -m "$MEMORY" -smp 2
   -drive "if=pflash,format=raw,readonly=on,file=$CODE"
   -drive "if=pflash,format=raw,file=$VARS"
-  -drive "file=$DISK,format=qcow2,if=virtio,serial=COMATOZZE-QEMU-INSTALL-TEST"
+  -drive "file=$DISK,format=qcow2,if=virtio,serial=CZ-QEMU-INSTALL-TEST"
   -netdev user,id=net0 -device virtio-net-pci,netdev=net0
   -display vnc=127.0.0.1:99 -monitor "unix:$MONITOR,server,nowait"
 )
