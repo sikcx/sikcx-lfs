@@ -25,6 +25,13 @@ while IFS= read -r -d '' source_tool; do
   [[ -x "$BIN/$tool" && ! -L "$BIN/$tool" ]] || fail "Source CLI tool is missing or not executable in live image: $tool"
 done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0)
 [[ -s "$LIB/installer_plan.py" && ! -L "$LIB/installer_plan.py" ]] || fail "Missing installer planning library in live image"
+[[ -s "$LIB/qemu-installer-agent.py" && -x "$LIB/qemu-installer-agent.py" && ! -L "$LIB/qemu-installer-agent.py" ]] || fail "Missing opt-in QEMU installer test agent in live image"
+QEMU_TEST_UNIT="$PROFILE/airootfs/usr/lib/systemd/system/comatozze-qemu-installer-test.service"
+QEMU_TEST_WANTS="$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/comatozze-qemu-installer-test.service"
+[[ -s "$QEMU_TEST_UNIT" && ! -L "$QEMU_TEST_UNIT" ]] || fail "Missing QEMU installer test unit"
+[[ -L "$QEMU_TEST_WANTS" && "$(readlink "$QEMU_TEST_WANTS")" == "/usr/lib/systemd/system/comatozze-qemu-installer-test.service" ]] || fail "QEMU installer test unit is not enabled in the live profile"
+grep -Fq 'COMATOZZE-QEMU-INSTALL-TEST-v1' "$LIB/qemu-installer-agent.py" || fail "QEMU installer agent opt-in token is missing"
+grep -Fq 'COMATOZZE-QEMU-INSTALL-TEST' "$LIB/qemu-installer-agent.py" || fail "QEMU installer agent disk serial guard is missing"
 [[ -f "$PROFILE/airootfs/root/customize_airootfs.sh" ]] || fail "Live-user customization script is missing."
 grep -Fq 'useradd --create-home' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live desktop account creation is missing."
 grep -Fq 'autologin-user=comatozze' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "LightDM live autologin is not configured."
