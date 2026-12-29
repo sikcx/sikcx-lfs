@@ -183,6 +183,13 @@ visudo -cf /etc/sudoers.d/90-comatozze-installer
 # the actual unit files. --root keeps this fully offline inside the image build.
 systemctl --root=/ set-default graphical.target
 systemctl --root=/ enable lightdm.service
+# Archiso's live boot may select multi-user.target directly. Reassert the
+# concrete unit dependency after systemctl enable so LightDM is pulled in
+# even when graphical.target is not selected by the bootloader.
+install -d -m 0755 /etc/systemd/system/multi-user.target.wants
+ln -sfn /usr/lib/systemd/system/lightdm.service /etc/systemd/system/multi-user.target.wants/lightdm.service
+test -x /usr/bin/lightdm
+test -f /usr/lib/systemd/system/lightdm.service
 systemctl --root=/ enable NetworkManager.service
 systemctl --root=/ enable bluetooth.service
 systemctl --root=/ enable power-profiles-daemon.service
