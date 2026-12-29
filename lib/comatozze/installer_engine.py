@@ -11,8 +11,10 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 class InstallError(RuntimeError):
@@ -137,13 +139,37 @@ def enable_multilib(config_path):
     else:
         updated = content.rstrip() + "\n\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n"
 
-    temporary = path.with_name(path.name + ".comatozze-tmp")
+    temporary_name = None
     try:
-        temporary.write_text(updated)
-        temporary.replace(path)
+        original = path.stat()
+        fd, temporary_name = tempfile.mkstemp(
+            prefix=f".{path.name}.comatozze-", dir=str(path.parent)
+        )
+        try:
+            os.fchown(fd, original.st_uid, original.st_gid)
+            os.fchmod(fd, stat.S_IMODE(original.st_mode))
+            with os.fdopen(fd, "w") as handle:
+                handle.write(updated)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except BaseException:
+            os.close(fd)
+            raise
+        os.replace(temporary_name, path)
+        temporary_name = None
+        directory_fd = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
     except OSError as exc:
-        temporary.unlink(missing_ok=True)
         raise InstallError(f"Could not safely enable multilib in {path}") from exc
+    finally:
+        if temporary_name is not None:
+            try:
+                os.unlink(temporary_name)
+            except FileNotFoundError:
+                pass
     return True
 
 
