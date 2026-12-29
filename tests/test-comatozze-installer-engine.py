@@ -157,18 +157,18 @@ class InstallerEngineSafetyTests(unittest.TestCase):
                 engine.validate_target("/dev/sda", "wwn", "duplicate")
 
     def test_block_device_node_identity_matches_lsblk_major_minor(self):
-        node = mock.Mock(st_mode=engine.stat.S_IFBLK, st_rdev=engine.os.makedev(259, 0))
+        node = type("StatResult", (), {"st_mode": engine.stat.S_IFBLK, "st_rdev": engine.os.makedev(259, 0)})()
         with mock.patch.object(engine.os, "stat", return_value=node):
             self.assertEqual(engine.verify_block_device_node("/dev/nvme0n1", "259:0"), "259:0")
 
     def test_block_device_node_rejects_regular_file(self):
-        node = mock.Mock(st_mode=engine.stat.S_IFREG, st_rdev=0)
+        node = type("StatResult", (), {"st_mode": engine.stat.S_IFREG, "st_rdev": 0})()
         with mock.patch.object(engine.os, "stat", return_value=node):
             with self.assertRaisesRegex(engine.InstallError, "not a block-device node"):
                 engine.verify_block_device_node("/tmp/disk", "259:0")
 
     def test_block_device_node_rejects_reassigned_device_path(self):
-        node = mock.Mock(st_mode=engine.stat.S_IFBLK, st_rdev=engine.os.makedev(259, 1))
+        node = type("StatResult", (), {"st_mode": engine.stat.S_IFBLK, "st_rdev": engine.os.makedev(259, 1)})()
         with mock.patch.object(engine.os, "stat", return_value=node):
             with self.assertRaisesRegex(engine.InstallError, "identity changed"):
                 engine.verify_block_device_node("/dev/nvme0n1", "259:0")
