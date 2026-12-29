@@ -38,7 +38,7 @@ grep -Fq 'WantedBy=graphical.target' "$AGENT"
 grep -Fq 'comatozze-qemu-installer-agent.py' "$PROFILE"
 grep -Fq 'comatozze-qemu-installer-test.service' "$PROFILE"
 grep -Fq 'ConditionPathExists=/sys/firmware/efi' "$UNIT"
-grep -Fq 'serial=COMATOZZE-QEMU-INSTALL-TEST' "$LAB"
+grep -Fq 'serial=CZ-QEMU-INSTALL-TEST' "$LAB"
 grep -Fq 'Host block devices attached: no' "$LAB"
 grep -Fq 'Graphical user login: two LightDM PAM autologin sessions verified across reboot' "$LAB"
 # QEMU must receive only the disposable image and the ISO, never a host disk.
