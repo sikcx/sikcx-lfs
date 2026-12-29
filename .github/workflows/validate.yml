@@ -21,7 +21,7 @@ jobs:
           bash -n tests/test-comatozze-identity.sh
           bash -n tests/test-comatozze-status.sh
           bash -n bin/*
-          python -m py_compile bin/comatozze-update-center lib/comatozze/installer_plan.py bin/comatozze-installer bin/comatozze-center bin/comatozze-software bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor bin/comatozze-driver bin/comatozze-gaming bin/comatozze-theme bin/comatozze-security bin/comatozze-storage bin/comatozze-audio bin/comatozze-bluetooth bin/comatozze-display bin/comatozze-boot bin/comatozze-logs bin/comatozze-recovery
+          python -m py_compile bin/comatozze-update-center lib/comatozze/installer_plan.py lib/comatozze/support_bundle.py bin/comatozze-installer bin/comatozze-center bin/comatozze-software bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor bin/comatozze-driver bin/comatozze-gaming bin/comatozze-theme bin/comatozze-security bin/comatozze-storage bin/comatozze-audio bin/comatozze-bluetooth bin/comatozze-display bin/comatozze-boot bin/comatozze-logs bin/comatozze-recovery
           bash -n tests/*.sh
       - name: Test Comatozze development ISO workflow safety
         run: bash tests/test-comatozze-iso-workflow.sh
@@ -81,6 +81,8 @@ jobs:
         run: bash tests/test-comatozze-doctor.sh
       - name: Test Comatozze native system-update boundary
         run: bash tests/test-comatozze-self-update.sh
+      - name: Test Comatozze local support bundle
+        run: bash tests/test-comatozze-support-bundle.sh
       - name: Static analysis of update scripts
         run: |
           sudo apt-get update
