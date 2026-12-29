@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The VM lab creates disposable qcow2 fixtures for future installer integration tests. It is deliberately not an installer and does not launch QEMU. The current GUI installer remains a read-only planning prototype.
+The VM lab creates disposable qcow2 fixtures for future installer integration tests. It is deliberately not an installer and does not launch QEMU. The repository includes a GTK wizard and a UEFI clean-disk installation engine, but neither has passed an end-to-end disposable-VM installation and first-boot test yet.
 
 ## Requirements
 
@@ -55,4 +55,4 @@ bash scripts/comatozze-iso-smoke-test.sh /path/to/comatozze.iso \\
   --output /tmp/comatozze-iso-smoke --memory 4096 --seconds 90
 ```
 
-The ISO is attached as a CD-ROM and its SHA-256 is checked before and after. QEMU uses software emulation (TCG), no host block devices are attached, and the test never runs an installer. The command retains the guest disk, serial log, QEMU log, and a result report in the new output directory. It requires QEMU to remain running until the configured timeout. **This is only a bounded emulator-runtime smoke test:** it does not establish that the guest reached a login screen, that the desktop works, or that installation succeeds. Inspect the serial and QEMU logs before drawing conclusions.
+The ISO is attached as a CD-ROM and its SHA-256 is checked before and after. QEMU uses software emulation (TCG), no host block devices are attached, and the test never runs an installer. The test requires the live serial login prompt, LightDM startup, a PAM autologin session for the live user, and a nonblank framebuffer screenshot. It retains the guest disk, serial log, QEMU log, screenshot, and result report in a new output directory. **This verifies only the live ISO boot and desktop startup:** it does not run the installer or prove that an installed system boots. A separate disposable-VM installation, reboot, login, network, and recovery test is still required.
