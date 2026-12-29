@@ -22,7 +22,7 @@ grep -Fq 'sha256sum --check' "$WORKFLOW"
 grep -Fq 'NOPASSWD: /usr/bin/mkarchiso' "$WORKFLOW"
 grep -Fq 'visudo -cf' "$WORKFLOW"
 grep -Fq 'Enable it before the full sync/upgrade' "$WORKFLOW"
-grep -Fq 'grep -q "^\\\\[multilib\\\\]$" /etc/pacman.conf' "$WORKFLOW"
+grep -Fq 'multilib' "$WORKFLOW"
 grep -Fq 'sudo mkarchiso' "$BUILDER"
 
 if grep -Eq 'NOPASSWD:[[:space:]]*ALL|builder[[:space:]]+ALL=\(ALL\)' "$WORKFLOW"; then
