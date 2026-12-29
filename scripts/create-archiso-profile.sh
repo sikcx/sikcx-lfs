@@ -249,6 +249,10 @@ bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
 while IFS= read -r -d '' boot_config; do
   case "$boot_config" in
     */efiboot/loader/entries/*.conf)
+      # systemd-boot's linux directive accepts only the kernel path. The
+      # upstream releng profile includes a trailing "splash" token here;
+      # remove it rather than accidentally making the entry unbootable.
+      sed -E -i '/^[[:space:]]*linux[[:space:]]/ s/[[:space:]]+splash[[:space:]]*$//' "$boot_config"
       sed -E -i '/^[[:space:]]*options[[:space:]]/ {
         /console=ttyS0/! s/$/ console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info/
         /systemd\.unit=/ {
