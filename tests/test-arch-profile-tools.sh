@@ -119,6 +119,14 @@ while IFS= read -r -d '' source_tool; do
 done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0)
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze/installer_plan.py"
+install -m 0755 "$ROOT/scripts/comatozze-qemu-installer-agent.py" \
+  "$TMP/profile/airootfs/usr/local/lib/comatozze-qemu-installer-agent.py"
+install -d "$TMP/profile/airootfs/usr/lib/systemd/system" \
+  "$TMP/profile/airootfs/etc/systemd/system/multi-user.target.wants"
+install -m 0644 "$ROOT/systemd/comatozze-qemu-installer-test.service" \
+  "$TMP/profile/airootfs/usr/lib/systemd/system/comatozze-qemu-installer-test.service"
+ln -s /usr/lib/systemd/system/comatozze-qemu-installer-test.service \
+  "$TMP/profile/airootfs/etc/systemd/system/multi-user.target.wants/comatozze-qemu-installer-test.service"
 cat > "$TMP/profile/airootfs/usr/share/desktop-directories/comatozze.directory" <<'DIRECTORY'
 [Desktop Entry]
 Type=Directory
