@@ -159,8 +159,8 @@ wait_for_login_marker() {
   die "timed out waiting for installed graphical login marker: $marker"
 }
 
-printf '[lab] booting installed system; verifying graphical autologin twice across reboot\\n'
-qemu-system-x86_64 "${common[@]}" -D "$OUT/installed-boots-qemu.log" -d guest_errors \\
+printf '[lab] booting installed system; verifying graphical autologin twice across reboot\n'
+qemu-system-x86_64 "${common[@]}" -D "$OUT/installed-boots-qemu.log" -d guest_errors \
   -serial "file:$BOOT1_LOG" -boot order=c &
 PID=$!
 wait_for_login_marker 'COMATOZZE_QEMU_LOGIN boot=1 RESULT=PASS'
