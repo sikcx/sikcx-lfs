@@ -25,6 +25,7 @@ grep -q 'All listed names resolve' "$TMP/package-ok.log"
 # The build must not rename large Archiso work trees into accumulating backups.
 grep -Fq -- "-name 'work.backup*'" "$ROOT/scripts/build-comatozze-iso.sh"
 grep -q 'Removed stale Archiso work backup' "$ROOT/scripts/build-comatozze-iso.sh"
+grep -Fq "printf '%s\\n' \"\$source_commit\"" "$ROOT/scripts/create-archiso-profile.sh"
 if grep -Fq -- 'mv -- "$path" "$backup"' "$ROOT/scripts/build-comatozze-iso.sh"; then
   echo "Clean builds must not preserve unbounded work backups." >&2
   exit 1
