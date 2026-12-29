@@ -42,6 +42,9 @@ jobs:
             -e COMATOZZE_CHANNEL=nightly \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             archlinux:latest bash -Eeuo pipefail -c '
+              # Steam and 32-bit gaming libraries live in Arch multilib. Enable it before the full sync/upgrade so package validation sees the same repositories as the ISO profile.
+              sed -i "/^#\\[multilib\\]/,/^#Include/ s/^#//" /etc/pacman.conf
+              grep -q "^\\[multilib\\]$" /etc/pacman.conf
               pacman -Syu --noconfirm --needed archiso base-devel git sudo python rsync nodejs
               pacman -Scc --noconfirm
               useradd --create-home --shell /bin/bash builder
