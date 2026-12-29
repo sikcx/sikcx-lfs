@@ -29,6 +29,9 @@ grep -Fq "printf '%s\\n' \"\$source_commit\"" "$ROOT/scripts/create-archiso-prof
 grep -Fq '"$PROFILE/airootfs/usr/lib/systemd/user"' "$ROOT/scripts/create-archiso-profile.sh"
 grep -Fq 's/systemd\.unit=[^[:space:]]+/systemd.unit=graphical.target/' "$ROOT/scripts/create-archiso-profile.sh"
 grep -Fq 'systemd did not reach graphical.target' "$ROOT/scripts/comatozze-iso-smoke-test.sh"
+grep -Fq 'ln -sfn /usr/lib/systemd/system/lightdm.service /etc/systemd/system/multi-user.target.wants/lightdm.service' "$ROOT/scripts/create-archiso-profile.sh"
+grep -Fq 'test -x /usr/bin/lightdm' "$ROOT/scripts/create-archiso-profile.sh"
+grep -Fq 'test -f /usr/lib/systemd/system/lightdm.service' "$ROOT/scripts/create-archiso-profile.sh"
 [[ $(grep -Fc '# Put the installer directly on the live desktop' "$ROOT/scripts/create-archiso-profile.sh") -eq 1 ]]
 if grep -Eq '^[[:space:]]+"\$PROFILE/pacman[.]conf" [|][|]' "$ROOT/scripts/create-archiso-profile.sh"; then
   echo "Archiso profile generator contains a stray duplicate tail." >&2
