@@ -145,16 +145,12 @@ def enable_multilib(config_path):
         fd, temporary_name = tempfile.mkstemp(
             prefix=f".{path.name}.comatozze-", dir=str(path.parent)
         )
-        try:
-            os.fchown(fd, original.st_uid, original.st_gid)
-            os.fchmod(fd, stat.S_IMODE(original.st_mode))
-            with os.fdopen(fd, "w") as handle:
-                handle.write(updated)
-                handle.flush()
-                os.fsync(handle.fileno())
-        except BaseException:
-            os.close(fd)
-            raise
+        os.fchown(fd, original.st_uid, original.st_gid)
+        os.fchmod(fd, stat.S_IMODE(original.st_mode))
+        with os.fdopen(fd, "w") as handle:
+            handle.write(updated)
+            handle.flush()
+            os.fsync(handle.fileno())
         os.replace(temporary_name, path)
         temporary_name = None
         directory_fd = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
