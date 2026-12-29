@@ -41,17 +41,17 @@ Use Comatozze Backup & Migration from the existing Arch/CachyOS desktop and save
 
 The installed system has two separate update channels:
 
-- **Comatozze source updates:** `comatozze update --check` compares the installed source commit with the official `sikcx/sikcx-lfs` `cachyos-inspired` branch. `comatozze update --apply` downloads that branch over HTTPS, checks that the downloaded commit matches the checked commit, backs up the managed Comatozze paths under `/var/backups/comatozze-updates/`, and installs first-party command/library files and the Update Center launcher. It does not run repository scripts as root.
+- **Comatozze source updates:** `comatozze update --check` compares the installed source commit with the official `sikcx/sikcx-lfs` `cachyos-inspired` branch. `comatozze update --apply` downloads that branch over HTTPS, checks that the downloaded commit matches the checked commit, takes an exclusive update lock, stages a fixed allowlist of first-party command/library files, verifies a backup archive under `/var/backups/comatozze-updates/`, then replaces files using same-filesystem temporary files and atomic renames. If deployment fails, it attempts to restore the previous files from the backup. Repository scripts are not executed as root. It does not run repository scripts as root.
 - **Arch package updates:** the check uses `checkupdates` from `pacman-contrib`; applying package updates runs the normal full `sudo pacman -Syu` transaction. This is separate from the Comatozze source update.
 
 Open **Comatozze Update Center** from the application menu, or run `comatozze update --check`. To apply both channels, run `comatozze update --apply`; each channel has a separate confirmation. Updates are not installed silently.
 
-New user accounts receive a systemd user timer that checks both channels about every six hours and sends a desktop notification when updates are available. On an existing account, enable it once with:
+New user accounts receive a systemd user timer that checks both channels about every six hours and sends a desktop notification when updates are available. Repeated notifications for an unchanged update report are suppressed. On an existing account, enable it once with:
 
 ```bash
 systemctl --user enable --now comatozze-update-check.timer
 ```
 
-The GitHub source channel follows the repository's `cachyos-inspired` branch, not a signed stable-release channel. HTTPS and commit consistency checks protect transport and race consistency, but they are not a cryptographic maintainer signature. This is a development update mechanism, not a production-grade signed release/update repository. Review changes and keep independent backups. The source updater backs up managed paths but does not yet provide automatic rollback or a complete transactional filesystem snapshot.
+The GitHub source channel follows the repository's `cachyos-inspired` branch, not a signed stable-release channel. HTTPS and commit consistency checks protect transport and race consistency, but they are not a cryptographic maintainer signature. This is a development update mechanism, not a production-grade signed release/update repository. Review changes and keep independent backups. The source updater has per-file atomic replacement and best-effort rollback from its backup archive, but this is not a complete filesystem transaction. It does not roll back package-manager transactions, kernel/initramfs changes, bootloader changes, or every possible new/deleted file. Keep independent backups.
 
 The periodic checker only checks and notifies; it never installs updates. A source update or package upgrade can still require a reboot. Do not assume that a successful update check proves an update will boot correctly.
