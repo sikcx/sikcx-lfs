@@ -105,7 +105,7 @@ def prepare_installed_login_test(target: str) -> None:
     mountpoint.mkdir(parents=True, exist_ok=True)
     run = subprocess.run
     try:
-        run(["mount", root, str(mountpoint)], check=True)
+        run(["mount", "-o", "subvol=@", root, str(mountpoint)], check=True)
         run([
             "arch-chroot", str(mountpoint), "bash", "-c",
             "getent group autologin >/dev/null || groupadd --system autologin; "
