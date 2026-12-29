@@ -20,6 +20,23 @@ from pathlib import Path
 class InstallError(RuntimeError):
     pass
 
+
+_INSTALLER_MOUNTED = False
+
+
+def cleanup_installer_mounts():
+    """Unmount /mnt only when this installer process mounted it."""
+    global _INSTALLER_MOUNTED
+    if not _INSTALLER_MOUNTED:
+        return
+    if shutil.which("umount"):
+        mounted = (not shutil.which("findmnt") or
+                   subprocess.run(["findmnt", "-rn", "/mnt"], capture_output=True).returncode == 0)
+        if mounted:
+            subprocess.run(["umount", "-R", "/mnt"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    _INSTALLER_MOUNTED = False
+
 def run(argv, *, input_text=None):
     print("+ " + " ".join(str(x) for x in argv), flush=True)
     p = subprocess.run(argv, input=input_text, text=True, stdout=subprocess.PIPE,
@@ -193,8 +210,10 @@ def install(c):
     expected = f"ERASE {target} {identity_kind}:{identity_value}"
     if c.get("confirmation") != expected:
         raise InstallError("Destructive confirmation did not match the exact disk identity.")
-    required = ["sgdisk", "partprobe", "mkfs.fat", "mkfs.btrfs", "pacstrap",
-                "genfstab", "arch-chroot", "grub-install", "grub-mkconfig"]
+    required = ["sgdisk", "partprobe", "udevadm", "mkfs.fat", "mkfs.btrfs",
+                "btrfs", "mount", "umount", "findmnt", "swapon", "pacstrap",
+                "genfstab", "arch-chroot", "grub-install", "grub-mkconfig",
+                "useradd", "chpasswd", "passwd", "systemctl", "ln"]
     missing = [x for x in required if not shutil.which(x)]
     if missing:
         raise InstallError("Live image is missing installer tools: " + ", ".join(missing))
@@ -214,6 +233,8 @@ def install(c):
     run(["mkfs.fat", "-F32", "-n", "COMATOZZE_EFI", esp])
     run(["mkfs.btrfs", "-f", "-L", "COMATOZZE", root])
     run(["mount", root, "/mnt"])
+    global _INSTALLER_MOUNTED
+    _INSTALLER_MOUNTED = True
     for subvol in ("@", "@home", "@log", "@cache"):
         run(["btrfs", "subvolume", "create", f"/mnt/{subvol}"])
     run(["umount", "/mnt"])
@@ -310,6 +331,7 @@ def install(c):
          "--efi-directory=/boot", "--bootloader-id=Comatozze", "--removable", "--recheck"])
     run(["arch-chroot", "/mnt", "grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
     run(["umount", "-R", "/mnt"])
+    _INSTALLER_MOUNTED = False
     print("INSTALLATION COMPLETE. Review the log, then reboot and remove the live USB.", flush=True)
 
 def main():
@@ -324,10 +346,9 @@ def main():
         print(f"INSTALLATION FAILED: {exc}", file=sys.stderr, flush=True)
         sys.exit(1)
     finally:
-        # Best-effort cleanup after success or failure so the target is not
-        # left mounted in the live session.
-        if shutil.which("findmnt") and subprocess.run(["findmnt", "-rn", "/mnt"], capture_output=True).returncode == 0:
-            subprocess.run(["umount", "-R", "/mnt"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Clean up only mounts created by this installer. Never unmount a
+        # pre-existing /mnt supplied by the live session or another process.
+        cleanup_installer_mounts()
         try:
             path.unlink()
         except OSError:
