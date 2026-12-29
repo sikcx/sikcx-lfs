@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+LAB="$ROOT/scripts/comatozze-qemu-installer-lab.sh"
+AGENT="$ROOT/scripts/comatozze-qemu-installer-agent.py"
+UNIT="$ROOT/systemd/comatozze-qemu-installer-test.service"
+PROFILE="$ROOT/scripts/create-archiso-profile.sh"
+
+bash -n "$LAB"
+python3 -m py_compile "$AGENT"
+grep -Fq 'COMATOZZE-QEMU-INSTALL-TEST' "$AGENT"
+grep -Fq 'by_name/opt/comatozze/installer-test/raw' "$AGENT"
+grep -Fq 'Expected exactly one disposable QEMU disk' "$AGENT"
+grep -Fq 'engine.install(config)' "$AGENT"
+grep -Fq 'sgdisk", "--verify"' "$AGENT"
+grep -Fq 'btrfs", "subvolume", "list"' "$AGENT"
+grep -Fq 'EFI/BOOT/BOOTX64.EFI' "$AGENT"
+grep -Fq 'qemu-installer-agent.py' "$PROFILE"
+grep -Fq 'comatozze-qemu-installer-test.service' "$PROFILE"
+grep -Fq 'ConditionPathExists=/sys/firmware/efi' "$UNIT"
+grep -Fq 'serial=COMATOZZE-QEMU-INSTALL-TEST' "$LAB"
+grep -Fq 'Host block devices attached: no' "$LAB"
+grep -Fq 'Graphical user login: NOT AUTOMATED / NOT VERIFIED' "$LAB"
+# QEMU must receive only the disposable image and the ISO, never a host disk.
+if grep -Eq '(/dev/(sd|nvme|vd)[a-z]|/dev/disk/by-)' "$LAB"; then
+  echo "QEMU lab must not reference host block-device paths" >&2
+  exit 1
+fi
+echo "QEMU installer lab static safety checks passed."
