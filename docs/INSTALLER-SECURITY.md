@@ -2,32 +2,37 @@
 
 ## Current implementation boundary
 
-The installer planner is read-only. It may inspect an `lsblk` JSON snapshot and produce a proposed layout. It must not partition, format, mount, alter firmware boot entries, install a bootloader, or write to a target device.
+The graphical installer has a read-only planning stage and a separate privileged installation engine:
 
-A dry-run plan is not an installation command. A review receipt is not authorisation to perform destructive operations.
+- `lib/comatozze/installer_plan.py` inspects the current `lsblk` inventory, proposes a UEFI/GPT layout, fingerprints the inventory, and validates the typed review phrase. It never writes to disks.
+- `lib/comatozze/installer_engine.py` is the destructive backend invoked by the live GTK installer after the user confirms the exact target identity. It requires root, UEFI, Secure Boot disabled, a unique hardware serial or WWN, an unmounted whole disk, and an exact `ERASE /dev/... serial|wwn:...` confirmation.
+- The GTK UI stages a short-lived per-user configuration file and invokes only the fixed installer-engine command through its narrowly scoped sudoers entry. The engine removes the configuration file on exit.
+
+The presence of this backend does **not** mean the installer has passed its release gate. A full disposable-VM install, installed-system boot, login, second reboot, failure recovery, and physical-hardware validation remain mandatory before recommending installation on a real computer.
 
 ## Required invariants
 
-1. **Whole disks only.** A target must be a canonical `/dev/...` whole-disk path discovered in the current inventory. Partitions, aliases, malformed paths, and ambiguous duplicate paths are rejected.
-2. **Conservative eligibility.** Reject removable and read-only media, mounted disks or child partitions, swap-formatted descendants, malformed inventory, and disks below the minimum planning size.
-3. **Fresh inventory.** Every plan records a SHA-256 fingerprint of the complete canonicalised inventory JSON. Before a review can be recorded, the current inventory must match that fingerprint. Any change requires a new scan and a new plan.
-4. **Visible target review.** The reviewer must type the exact phrase derived from the selected device path and byte capacity. This is a human review check, not a security boundary against a compromised UI.
-5. **No implied authority.** Review receipts always set `destructive_operations_authorized: false`. No function in the planner can authorise writes.
-6. **Fail closed.** Invalid input, unknown fields where validation is required, stale state, duplicate devices, or inconsistent target details must stop the operation rather than guess.
-7. **Least privilege.** A future installer backend must keep device-writing code separate from the desktop UI. Privileged access must be narrowly scoped to a small audited helper; the UI must never run arbitrary commands as root.
-8. **Explicit destructive phase.** A future real installer must require a separate final confirmation after displaying the exact disk model, path, capacity, partition changes, and data-loss warning. Review of a dry-run plan must never be reused as that confirmation.
-9. **Transaction and recovery.** Before any future write, persist a transaction record outside the target disk where possible. Record each completed phase, verify postconditions, and stop safely on errors. Never claim rollback can restore overwritten user data.
-10. **Test before hardware.** Exercise the future backend against disposable virtual disks in automated tests. Include stale inventory, device renumbering, duplicate paths, mounted descendants, swap signatures, read-only media, interrupted operations, and failed postcondition checks.
+1. **Whole disks only.** A target must be a canonical whole-disk `/dev/...` path discovered in the current inventory. Partitions, aliases, malformed paths, and ambiguous duplicate paths are rejected.
+2. **Conservative eligibility.** Reject removable and read-only media, mounted disks or child partitions, swap-formatted descendants, active holders, malformed inventory, and disks below the minimum supported size.
+3. **Stable identity.** Require a unique hardware serial or WWN and retain the kernel major/minor identity from the initial inventory.
+4. **Fresh inventory before writes.** Immediately before every destructive partition or format command, re-run target validation, compare the kernel major/minor identity, and verify the current `/dev` node is still the expected block device. Any mismatch fails closed.
+5. **Visible target review.** The UI displays the exact target model, path and capacity and requires a typed review phrase. The privileged engine independently requires an exact destructive confirmation bound to the target's stable identity.
+6. **No implied authority.** A planner review receipt is not itself authorisation to write. The engine independently validates its configuration and confirmation.
+7. **Least privilege.** Device-writing code remains separate from the desktop UI. Privileged access is restricted to the fixed installer-engine command and per-user staged configuration path; the UI must never run arbitrary commands as root.
+8. **Explicit destructive phase.** Before writing, show the exact disk model, path, capacity, partition changes, and data-loss warning. Do not treat the review phrase as protection against a compromised live environment.
+9. **Transaction and cleanup.** Track installer-owned mounts, clean them up on every exit path, remove staged sensitive configuration, and return a failure if cleanup cannot be verified. Never claim rollback can restore overwritten user data.
+10. **Test before hardware.** Exercise the backend against disposable virtual disks. Include stale inventory, device renumbering, changed device nodes, duplicate identities, mounted descendants, swap signatures, read-only media, interrupted operations, and failed postcondition checks.
 
 ## Release gate
 
-Comatozze OS must not advertise a working clean-drive installer until all of the following are demonstrated:
+Comatozze OS must not be recommended for a physical clean-drive installation until all of the following are demonstrated:
 
-- A real backend exists and is independently reviewed.
-- Destructive confirmation is bound to a fresh device identity and exact layout.
-- Disposable virtual-disk install tests pass for supported firmware modes.
-- Bootloader installation and first boot are verified in virtual machines.
-- Failure handling and recovery behavior are tested.
-- A human has verified the install flow on supported physical hardware.
+- The real backend and its privilege boundary are reviewed.
+- Destructive confirmation is bound to fresh disk identity and exact layout.
+- Disposable virtual-disk installation tests pass under UEFI.
+- GPT, EFI/FAT32, Btrfs subvolumes, generated fstab UUIDs and bootloader are verified.
+- The installed system boots, reaches a usable graphical login, accepts a login, and boots again after reboot.
+- Failure handling, mount cleanup, backup restore and recovery behavior are tested.
+- A human has verified the installation flow on supported physical hardware.
 
-Until then, the product must describe the installer as a **read-only planning prototype**. Do not enable a destructive execution path merely to make the interface appear complete.
+Until these gates pass, describe the installer as **implemented but not yet release-validated**. Do not claim that the installer is safe for production hardware based only on unit tests or a live-ISO graphical boot test.
