@@ -25,6 +25,18 @@ install -D -m 0644 "$ROOT/systemd/comatozze-qemu-installer-test.service" \
 install -d "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
 ln -s /usr/lib/systemd/system/comatozze-qemu-installer-test.service \
   "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/comatozze-qemu-installer-test.service"
+# Extract the exact live customization script emitted by the profile builder.
+# This keeps the audit fixture aligned with the real image rather than a stub.
+install -d "$PROFILE/airootfs/root"
+awk '
+  found { if ($0 == "CUSTOMIZE") exit; print }
+  /customize_airootfs\.sh.*<<.CUSTOMIZE./ { found=1 }
+' "$ROOT/scripts/create-archiso-profile.sh" > "$PROFILE/airootfs/root/customize_airootfs.sh"
+[[ -s "$PROFILE/airootfs/root/customize_airootfs.sh" ]] || {
+  echo "Could not extract live-user customization script from profile builder." >&2
+  exit 1
+}
+chmod 0755 "$PROFILE/airootfs/root/customize_airootfs.sh"
 printf '[Desktop Entry]\nExec=comatozze-center\n' > "$PROFILE/airootfs/usr/share/applications/comatozze-center.desktop"
 bash "$ROOT/scripts/audit-archiso-profile.sh" "$PROFILE"
 
