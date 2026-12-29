@@ -46,14 +46,14 @@ class InstallerEngineSafetyTests(unittest.TestCase):
     def test_secure_boot_enabled_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             variable = Path(temporary) / "SecureBoot-test"
-            variable.write_bytes(b"\\x07\\x00\\x00\\x00\\x01")
+            variable.write_bytes(bytes([7, 0, 0, 0, 1]))
             with self.assertRaisesRegex(engine.InstallError, "Secure Boot is enabled"):
                 engine.check_secure_boot(temporary)
 
     def test_secure_boot_disabled_is_accepted(self):
         with tempfile.TemporaryDirectory() as temporary:
             variable = Path(temporary) / "SecureBoot-test"
-            variable.write_bytes(b"\\x07\\x00\\x00\\x00\\x00")
+            variable.write_bytes(bytes([7, 0, 0, 0, 0]))
             self.assertFalse(engine.check_secure_boot(temporary))
 
     def test_cleanup_does_not_unmount_a_preexisting_mount(self):
