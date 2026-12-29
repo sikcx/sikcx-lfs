@@ -53,10 +53,19 @@ case "$mode" in
   }
   rollback(){
     local rc=$?
+    local restored=1
     if (( rc != 0 && committed == 0 )); then
       echo "Update failed; restoring the previous Comatozze files." >&2
-      if [[ -n "$backup" && -s "$backup" ]]; then tar -xzf "$backup" -C / || echo "WARNING: backup restore failed; backup remains at $backup" >&2; fi
-      for path in "${created[@]}"; do rm -f -- "/$path"; done
+      if [[ -n "$backup" && -s "$backup" ]]; then
+        if ! tar -xzf "$backup" -C /; then
+          restored=0
+          echo "WARNING: backup restore failed; backup remains at $backup" >&2
+          echo "Newly-created paths were preserved for manual recovery." >&2
+        fi
+      fi
+      if (( restored )); then
+        for path in "${created[@]}"; do rm -f -- "/$path"; done
+      fi
     fi
     cleanup
     return "$rc"
@@ -124,7 +133,7 @@ Categories=System;Settings;
 DESKTOP
   install -d "$BACKUPS" /usr/local/bin /usr/local/lib/comatozze /usr/share/applications /usr/share/gtk-4.0 /usr/share/comatozze /usr/lib/systemd/user
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-  backup="$BACKUPS/$stamp.tar.gz"
+  backup="$(mktemp "$BACKUPS/$stamp.XXXXXX.tar.gz")"
   backup_paths=()
   for target in "${targets[@]}" "$STATE"; do
     path="${target#/}"
