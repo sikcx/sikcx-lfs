@@ -46,6 +46,7 @@ chmod 0755 "$PROFILE/airootfs/etc/skel/Desktop/Install-Comatozze-OS.desktop"
 install -d "$PROFILE/airootfs/etc/skel/.config/gtk-3.0" \
   "$PROFILE/airootfs/etc/skel/.config/gtk-4.0" \
   "$PROFILE/airootfs/etc/systemd" \
+  "$PROFILE/airootfs/etc/sysctl.d" \
   "$PROFILE/airootfs/etc/skel/.config"
 cat > "$PROFILE/airootfs/etc/skel/.config/kdeglobals" <<'KDEGLOBALS'
 [General]
