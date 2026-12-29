@@ -87,6 +87,14 @@ class InstallerEngineSafetyTests(unittest.TestCase):
                         engine.cleanup_installer_mounts()
             self.assertTrue(engine._INSTALLER_MOUNTED)
 
+    def test_cleanup_fails_closed_when_findmnt_cannot_verify_state(self):
+        with mock.patch.object(engine, "_INSTALLER_MOUNTED", True):
+            with mock.patch.object(engine.shutil, "which", return_value="/usr/bin/tool"):
+                with mock.patch.object(engine.subprocess, "run", return_value=mock.Mock(returncode=2)):
+                    with self.assertRaisesRegex(engine.InstallError, "Could not determine"):
+                        engine.cleanup_installer_mounts()
+            self.assertTrue(engine._INSTALLER_MOUNTED)
+
     def test_cleanup_confirms_mount_is_gone_before_clearing_ownership(self):
         responses = [
             mock.Mock(returncode=0, stdout="", stderr=""),
