@@ -113,6 +113,40 @@ def validate_config(c):
         raise InstallError("Selected timezone is not present in the live image.")
     return username, hostname, password, timezone
 
+def enable_multilib(config_path):
+    """Enable Arch's multilib repository atomically for Steam/32-bit packages."""
+    path = Path(config_path)
+    try:
+        content = path.read_text()
+    except OSError as exc:
+        raise InstallError(f"Could not read pacman configuration: {path}") from exc
+
+    active = re.search(r"(?ms)^\\[multilib\\][^\\[]*(?=^\\[|\\Z)", content)
+    if active:
+        if not re.search(r"(?m)^Include\\s*=\\s*/etc/pacman.d/mirrorlist\\s*$", active.group()):
+            raise InstallError(f"Multilib is enabled but has no standard mirrorlist include: {path}")
+        return False
+
+    commented = re.search(
+        r"(?m)^#\\[multilib\\][ \\t]*\\r?\\n(?P<body>(?:#[^\\r\\n]*(?:\\r?\\n|$))+)",
+        content,
+    )
+    if commented:
+        body = re.sub(r"(?m)^#", "", commented.group("body"))
+        updated = content[:commented.start()] + "[multilib]\\n" + body + content[commented.end():]
+    else:
+        updated = content.rstrip() + "\\n\\n[multilib]\\nInclude = /etc/pacman.d/mirrorlist\\n"
+
+    temporary = path.with_name(path.name + ".comatozze-tmp")
+    try:
+        temporary.write_text(updated)
+        temporary.replace(path)
+    except OSError as exc:
+        temporary.unlink(missing_ok=True)
+        raise InstallError(f"Could not safely enable multilib in {path}") from exc
+    return True
+
+
 def install(c):
     if os.geteuid() != 0:
         raise InstallError("Installer engine must run as root.")
@@ -183,7 +217,12 @@ def install(c):
             if name and not name.startswith("#") and re.fullmatch(r"[A-Za-z0-9@._+-]+", name):
                 packages.append(name)
     packages = list(dict.fromkeys(packages))
+    # Enable multilib in the live pacman configuration before pacstrap so Steam
+    # and 32-bit graphics libraries can resolve during the actual disk install.
+    enable_multilib(Path("/etc/pacman.conf"))
     run(["pacstrap", "-K", "/mnt", *packages])
+    # Keep multilib enabled on the installed system for future Steam/runtime updates.
+    enable_multilib(Path("/mnt/etc/pacman.conf"))
     # Carry the Comatozze first-party tools and desktop launchers into the installed OS.
     Path("/mnt/usr/local/bin").mkdir(parents=True, exist_ok=True)
     for source in Path("/usr/local/bin").glob("comatozze*"):
