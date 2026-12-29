@@ -6,7 +6,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 [[ -x "$APP" ]] || { echo "Maintenance Center must be executable." >&2; exit 1; }
 PYTHONPYCACHEPREFIX="$TMP/pycache" python -m py_compile "$APP"
-for section in "Storage space" "Package database" "Failed services" "Memory"; do
+for section in "Storage space" "Package database" "Failed services" "Memory" "Boot and root filesystem" "Compressed memory" "Graphics devices" "Power profile"; do
   grep -q "\"$section\"" "$APP"
 done
 grep -q 'read-only' "$APP"
