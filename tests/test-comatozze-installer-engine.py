@@ -38,6 +38,24 @@ class InstallerEngineSafetyTests(unittest.TestCase):
             self.assertEqual(config.stat().st_mode & 0o777, 0o640)
             self.assertFalse(list(Path(temporary).glob(".pacman.conf.comatozze-*")))
 
+    def test_secure_boot_state_must_be_present_and_readable(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(engine.InstallError, "Cannot uniquely verify"):
+                engine.check_secure_boot(temporary)
+
+    def test_secure_boot_enabled_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            variable = Path(temporary) / "SecureBoot-test"
+            variable.write_bytes(b"\\x07\\x00\\x00\\x00\\x01")
+            with self.assertRaisesRegex(engine.InstallError, "Secure Boot is enabled"):
+                engine.check_secure_boot(temporary)
+
+    def test_secure_boot_disabled_is_accepted(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            variable = Path(temporary) / "SecureBoot-test"
+            variable.write_bytes(b"\\x07\\x00\\x00\\x00\\x00")
+            self.assertFalse(engine.check_secure_boot(temporary))
+
     def test_cleanup_does_not_unmount_a_preexisting_mount(self):
         with mock.patch.object(engine, "_INSTALLER_MOUNTED", False), \
              mock.patch.object(engine.subprocess, "run") as run_command:
