@@ -11,6 +11,8 @@ import json
 import os
 import subprocess
 import sys
+import time
+import socket
 import traceback
 from pathlib import Path
 
@@ -65,6 +67,7 @@ def main() -> int:
             "confirmation": f"ERASE {target} serial:{SERIAL}",
         }
         emit(f"TARGET {target} serial={SERIAL}")
+        wait_for_network()
         engine.install(config)
         verify_installation(target)
         emit("RESULT=PASS")
@@ -81,6 +84,19 @@ def main() -> int:
         return 1
 
 
+def wait_for_network() -> None:
+    emit("WAITING_FOR_NETWORK")
+    deadline = time.monotonic() + 300
+    while time.monotonic() < deadline:
+        try:
+            socket.getaddrinfo("geo.mirror.pkgbuild.com", 443, type=socket.SOCK_STREAM)
+            emit("NETWORK_READY")
+            return
+        except OSError:
+            time.sleep(5)
+    raise RuntimeError("QEMU guest networking/DNS did not become available within five minutes.")
+
+
 def verify_installation(target: str) -> None:
     run = subprocess.run
     run(["sgdisk", "--verify", target], check=True, capture_output=True, text=True)
@@ -93,6 +109,12 @@ def verify_installation(target: str) -> None:
         result = run(args, check=True, capture_output=True, text=True)
         return result.stdout
 
+    partition_one = output(["sgdisk", "-i", "1", target])
+    partition_two = output(["sgdisk", "-i", "2", target])
+    if "EF00" not in partition_one:
+        raise RuntimeError("Partition 1 is not marked as an EFI System Partition.")
+    if "8300" not in partition_two:
+        raise RuntimeError("Partition 2 is not marked as a Linux filesystem.")
     if output(["blkid", "-s", "TYPE", "-o", "value", esp]).strip() != "vfat":
         raise RuntimeError("EFI partition is not FAT/VFAT.")
     if output(["blkid", "-s", "TYPE", "-o", "value", root]).strip() != "btrfs":
@@ -106,6 +128,12 @@ def verify_installation(target: str) -> None:
         run(["mount", "-o", "ro,subvol=@", root, str(root_mount)], check=True)
         run(["mount", "-o", "ro", esp, str(esp_mount)], check=True)
         fstab = (root_mount / "etc/fstab").read_text(encoding="utf-8")
+        root_uuid = output(["blkid", "-s", "UUID", "-o", "value", root]).strip()
+        esp_uuid = output(["blkid", "-s", "UUID", "-o", "value", esp]).strip()
+        if not root_uuid or f"UUID={root_uuid}" not in fstab:
+            raise RuntimeError("fstab does not contain the installed Btrfs UUID.")
+        if not esp_uuid or f"UUID={esp_uuid}" not in fstab:
+            raise RuntimeError("fstab does not contain the EFI partition UUID.")
         for subvol in ("@", "@home", "@log", "@cache"):
             if f"subvol={subvol}" not in fstab:
                 raise RuntimeError(f"fstab is missing Btrfs subvolume {subvol}.")
