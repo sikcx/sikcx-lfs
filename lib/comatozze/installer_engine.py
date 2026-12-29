@@ -25,16 +25,28 @@ _INSTALLER_MOUNTED = False
 
 
 def cleanup_installer_mounts():
-    """Unmount /mnt only when this installer process mounted it."""
+    """Unmount /mnt only when this installer process mounted it; fail if cleanup fails."""
     global _INSTALLER_MOUNTED
     if not _INSTALLER_MOUNTED:
         return
-    if shutil.which("umount"):
-        mounted = (not shutil.which("findmnt") or
-                   subprocess.run(["findmnt", "-rn", "/mnt"], capture_output=True).returncode == 0)
-        if mounted:
-            subprocess.run(["umount", "-R", "/mnt"],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not shutil.which("umount") or not shutil.which("findmnt"):
+        raise InstallError("Cannot verify installer mount cleanup; umount/findmnt is unavailable.")
+    mounted = subprocess.run(
+        ["findmnt", "-rn", "/mnt"], capture_output=True, text=True, check=False
+    )
+    if mounted.returncode == 0:
+        result = subprocess.run(
+            ["umount", "-R", "/mnt"], capture_output=True, text=True, check=False
+        )
+        if result.returncode:
+            detail = (result.stdout + result.stderr).strip()
+            raise InstallError("Failed to unmount installer-owned /mnt mounts" +
+                               (f": {detail}" if detail else "."))
+    remaining = subprocess.run(
+        ["findmnt", "-rn", "/mnt"], capture_output=True, text=True, check=False
+    )
+    if remaining.returncode == 0:
+        raise InstallError("Installer-owned /mnt mounts remain after cleanup.")
     _INSTALLER_MOUNTED = False
 
 def run(argv, *, input_text=None):
