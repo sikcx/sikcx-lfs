@@ -113,7 +113,7 @@ with s:
     s.settimeout(8)
     try: s.recv(4096)
     except OSError: pass
-    s.sendall(("screendump " + target + "\\n").encode())
+    s.sendall(("screendump " + target + "\n").encode())
     time.sleep(1)
     try: s.recv(4096)
     except OSError: pass
@@ -126,16 +126,16 @@ data=pathlib.Path(sys.argv[1]).read_bytes()
 if not data.startswith(b"P6"): raise SystemExit("not a PPM framebuffer")
 i=2; tokens=[]
 while len(tokens)<3:
-    while i<len(data) and data[i] in b" \\t\\r\\n": i+=1
+    while i<len(data) and data[i] in b" \t\r\n": i+=1
     if i<len(data) and data[i]==35:
-        while i<len(data) and data[i] not in b"\\r\\n": i+=1
+        while i<len(data) and data[i] not in b"\r\n": i+=1
         continue
     start=i
-    while i<len(data) and data[i] not in b" \\t\\r\\n": i+=1
+    while i<len(data) and data[i] not in b" \t\r\n": i+=1
     tokens.append(int(data[start:i]))
 w,h,m=tokens
 if i>=len(data): raise SystemExit("invalid PPM header")
-i += 2 if data[i:i+2]==b"\\r\\n" else 1
+i += 2 if data[i:i+2]==b"\r\n" else 1
 pixels=data[i:]
 if w<640 or h<480 or m!=255 or len(pixels)<w*h*3: raise SystemExit("invalid framebuffer data")
 sample=pixels[:w*h*3:max(3,(w*h*3)//50000)]
