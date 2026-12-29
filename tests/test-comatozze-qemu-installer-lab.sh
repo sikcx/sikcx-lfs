@@ -7,6 +7,13 @@ UNIT="$ROOT/systemd/comatozze-qemu-installer-test.service"
 PROFILE="$ROOT/scripts/create-archiso-profile.sh"
 
 bash -n "$LAB"
+# The qcow2 format drive must not receive device-only properties such as serial.
+grep -Fq 'if=none,id=installer_target' "$LAB"
+grep -Fq -- '-device virtio-blk-pci,drive=installer_target,serial=CZ-QEMU-INSTALL-TEST' "$LAB"
+if grep -Fq 'format=qcow2,if=virtio,serial=' "$LAB"; then
+  echo "QEMU disk serial must be configured on the virtio-blk device, not the qcow2 format." >&2
+  exit 1
+fi
 python3 - "$LAB" <<'PY'
 import pathlib, sys
 lines = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
