@@ -8,6 +8,22 @@ PROFILE="$ROOT/scripts/create-archiso-profile.sh"
 
 bash -n "$LAB"
 python3 -m py_compile "$AGENT"
+python3 - "$AGENT" <<'PY'
+import importlib.util
+import pathlib
+import sys
+import tempfile
+spec = importlib.util.spec_from_file_location("comatozze_qemu_agent_test", sys.argv[1])
+agent = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(agent)
+with tempfile.TemporaryDirectory() as temporary:
+    agent.FWCFG = pathlib.Path(temporary) / "missing"
+    assert agent.main() == 0
+    token = pathlib.Path(temporary) / "wrong-token"
+    token.write_bytes(b"not-an-opt-in-token")
+    agent.FWCFG = token
+    assert agent.main() == 0
+PY
 grep -Fq 'COMATOZZE-QEMU-INSTALL-TEST' "$AGENT"
 grep -Fq 'by_name/opt/comatozze/installer-test/raw' "$AGENT"
 grep -Fq 'Expected exactly one disposable QEMU disk' "$AGENT"
