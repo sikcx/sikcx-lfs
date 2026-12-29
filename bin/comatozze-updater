@@ -13,7 +13,8 @@ mode="${1:---check}"
 [[ $# -le 1 ]] || die "Usage: comatozze-updater [--check|--apply]"
 need git
 need awk
-latest="$(git ls-remote "$REPO" "refs/heads/$BRANCH" | awk 'NR==1 {print $1}')"
+need timeout
+latest="$(timeout 30s git ls-remote "$REPO" "refs/heads/$BRANCH" | awk 'NR==1 {print $1}')"
 [[ "$latest" =~ ^[0-9a-f]{40}$ ]] || die "Could not verify the latest official GitHub commit."
 installed="unknown"
 [[ -r "$STATE" ]] && installed="$(<"$STATE")"
@@ -30,7 +31,7 @@ case "$mode" in
   exec 9>"$LOCK"
   flock -n 9 || die "Another Comatozze source update is already running."
   # Recheck under the lock to avoid applying a stale preview.
-  latest="$(git ls-remote "$REPO" "refs/heads/$BRANCH" | awk 'NR==1 {print $1}')"
+  latest="$(timeout 30s git ls-remote "$REPO" "refs/heads/$BRANCH" | awk 'NR==1 {print $1}')"
   [[ "$latest" =~ ^[0-9a-f]{40}$ ]] || die "Could not verify the latest official GitHub commit."
   installed="unknown"; [[ ! -r "$STATE" ]] || installed="$(<"$STATE")"
   [[ "$installed" != "$latest" ]] || { echo "Comatozze files are already up to date."; exit 0; }
@@ -54,7 +55,7 @@ case "$mode" in
     return "$rc"
   }
   trap rollback EXIT
-  git clone --quiet --depth 1 --branch "$BRANCH" "$REPO" "$tmp/source"
+  timeout 180s git clone --quiet --depth 1 --branch "$BRANCH" "$REPO" "$tmp/source"
   fetched="$(git -C "$tmp/source" rev-parse HEAD)"
   [[ "$fetched" == "$latest" ]] || die "GitHub branch changed during download; run the check again."
   [[ -d "$tmp/source/bin" && -d "$tmp/source/lib/comatozze" ]] || die "Downloaded source is missing required Comatozze directories."
