@@ -35,25 +35,27 @@ The lab:
 4. Verifies GPT integrity and partition type codes, EFI FAT/VFAT, Btrfs,
    `@`, `@home`, `@log`, `@cache`, fstab subvolume entries, fstab UUIDs
    matching the actual partitions, and the UEFI GRUB loader.
-5. Boots the installed disk twice under UEFI and captures a framebuffer
-   screenshot from each boot.
+5. Prepares a disposable-only LightDM autologin probe on the installed
+   test disk, boots it twice under UEFI, and checks the journal for two
+   successful PAM sessions for the test account across an actual reboot.
+6. Captures a nonblank framebuffer screenshot after each verified login.
 
 Artifacts include the disposable qcow2, OVMF variable store, installer serial
-log, QEMU diagnostics, two installed-boot serial logs, two screenshots, and a
-result report. The test never passes a host disk to QEMU.
+log, QEMU diagnostics, installed-boot serial log, two screenshots, and a result
+report. The test never passes a host disk to QEMU.
 
 The live installer test agent is only enabled by the exact fw_cfg token. Normal
 boots do not receive that token and the agent exits without inspecting or
-modifying disks.
+modifying disks. The test-only autologin configuration and service are written
+only to the disposable installed disk, then removed by the second-boot probe.
 
-## Important current limitation
+## Validation boundary
 
-The current automated lab verifies installation and two installed-system
-graphical framebuffer boots. It does **not yet automate a graphical user login**
-or prove KDE session interaction/recovery. The result report marks graphical
-login as unverified. A nonblank framebuffer is not equivalent to a successful
-interactive login. Do not claim that full install/login/reboot acceptance is
-complete until the graphical login stage is automated and passes.
+The lab now contains an automated graphical-login and second-reboot check, but
+the implementation is not considered proven until a real ISO run completes and
+the CI job records both PAM session markers. Static tests and a successful ISO
+build are not evidence that the guest login actually works. A nonblank
+framebuffer alone is not equivalent to a successful login.
 
 ## Live ISO smoke test
 
