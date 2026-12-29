@@ -143,7 +143,7 @@ def discover():
               "  Gamescope: optional per-game compositor; support depends on GPU/driver.",
               "  Intel iGPU uses the in-kernel i915 or xe driver and Mesa ANV Vulkan; no unsafe fixed clock is applied.",
               "  Core Ultra 5 135U target: Meteor Lake Intel Graphics, 4 Xe-cores, up to 1.9 GHz, DirectX 12.2 capability (Intel specification).",
-              "  DirectX 9/10/11 Windows games can use DXVK to translate D3D to Vulkan.",
+              "  DirectX 9/10/11 Windows games use DXVK from a compatible Proton runtime to translate D3D to Vulkan; no separate Arch dxvk package is required.",
               "  DirectX 12 games use VKD3D-Proton supplied by compatible Proton runtimes; the standalone vkd3d package is not VKD3D-Proton.",
               "  Protontricks provides per-game access to Winetricks actions for Steam Proton prefixes.",
               "  Prefer the Proton version selected per game; availability and compatibility vary by title.",
