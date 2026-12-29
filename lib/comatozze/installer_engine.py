@@ -34,6 +34,8 @@ def cleanup_installer_mounts():
     mounted = subprocess.run(
         ["findmnt", "-rn", "/mnt"], capture_output=True, text=True, check=False
     )
+    if mounted.returncode not in (0, 1):
+        raise InstallError("Could not determine whether installer-owned /mnt mounts remain.")
     if mounted.returncode == 0:
         result = subprocess.run(
             ["umount", "-R", "/mnt"], capture_output=True, text=True, check=False
@@ -45,8 +47,8 @@ def cleanup_installer_mounts():
     remaining = subprocess.run(
         ["findmnt", "-rn", "/mnt"], capture_output=True, text=True, check=False
     )
-    if remaining.returncode == 0:
-        raise InstallError("Installer-owned /mnt mounts remain after cleanup.")
+    if remaining.returncode != 1:
+        raise InstallError("Installer-owned /mnt mounts remain or mount state cannot be verified.")
     _INSTALLER_MOUNTED = False
 
 def run(argv, *, input_text=None):
