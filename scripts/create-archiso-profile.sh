@@ -73,6 +73,13 @@ cat > "$PROFILE/airootfs/etc/systemd/zram-generator.conf" <<'ZRAM'
 zram-size = min(ram / 2, 4096)
 compression-algorithm = zstd
 ZRAM
+cat > "$PROFILE/airootfs/etc/sysctl.d/99-comatozze-memory.conf" <<'SYSCTL'
+# Balanced defaults for systems using the Comatozze zram swap device.
+# Higher swappiness makes compressed RAM useful before reclaim gets aggressive.
+vm.swappiness = 100
+vm.page-cluster = 0
+vm.vfs_cache_pressure = 50
+SYSCTL
 
 # Make the live KDE session start automatically. Archiso does not enable
 # display managers merely because their packages are present in packages.x86_64.
@@ -160,6 +167,13 @@ cat > /etc/systemd/zram-generator.conf <<'ZRAM'
 zram-size = min(ram / 2, 4096)
 compression-algorithm = zstd
 ZRAM
+install -d -m 0755 /etc/sysctl.d
+cat > /etc/sysctl.d/99-comatozze-memory.conf <<'SYSCTL'
+# Balanced defaults for systems using the Comatozze zram swap device.
+vm.swappiness = 100
+vm.page-cluster = 0
+vm.vfs_cache_pressure = 50
+SYSCTL
 
 # A non-root account is required for a usable graphical live session.
 if ! getent group autologin >/dev/null 2>&1; then
