@@ -16,6 +16,15 @@ while IFS= read -r -d '' source_tool; do
   install -m 0755 "$source_tool" "$PROFILE/airootfs/usr/local/bin/$(basename "$source_tool")"
 done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
 printf '# installer module fixture\n' > "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
+# Stage the real opt-in QEMU agent and its systemd unit exactly as the
+# profile builder does; the audit verifies both files and the enablement link.
+install -D -m 0755 "$ROOT/scripts/comatozze-qemu-installer-agent.py" \
+  "$PROFILE/airootfs/usr/local/lib/comatozze-qemu-installer-agent.py"
+install -D -m 0644 "$ROOT/systemd/comatozze-qemu-installer-test.service" \
+  "$PROFILE/airootfs/usr/lib/systemd/system/comatozze-qemu-installer-test.service"
+install -d "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
+ln -s /usr/lib/systemd/system/comatozze-qemu-installer-test.service \
+  "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/comatozze-qemu-installer-test.service"
 printf '[Desktop Entry]\nExec=comatozze-center\n' > "$PROFILE/airootfs/usr/share/applications/comatozze-center.desktop"
 bash "$ROOT/scripts/audit-archiso-profile.sh" "$PROFILE"
 
