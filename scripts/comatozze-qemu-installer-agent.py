@@ -70,6 +70,7 @@ def main() -> int:
         wait_for_network()
         engine.install(config)
         verify_installation(target)
+        prepare_installed_login_test(target)
         emit("RESULT=PASS")
         subprocess.run(["systemctl", "poweroff"], check=False)
         return 0
@@ -95,6 +96,78 @@ def wait_for_network() -> None:
         except OSError:
             time.sleep(5)
     raise RuntimeError("QEMU guest networking/DNS did not become available within five minutes.")
+
+
+def prepare_installed_login_test(target: str) -> None:
+    """Add a disposable-test-only autologin probe to the qcow2 installation."""
+    root = target + ("p2" if "nvme" in Path(target).name or "mmcblk" in Path(target).name else "2")
+    mountpoint = Path("/run/comatozze-qemu-login-setup")
+    mountpoint.mkdir(parents=True, exist_ok=True)
+    run = subprocess.run
+    try:
+        run(["mount", root, str(mountpoint)], check=True)
+        run([
+            "arch-chroot", str(mountpoint), "bash", "-c",
+            "getent group autologin >/dev/null || groupadd --system autologin; "
+            "usermod --append --groups autologin qemu-test"
+        ], check=True)
+
+        lightdm = mountpoint / "etc/lightdm/lightdm.conf.d"
+        lightdm.mkdir(parents=True, exist_ok=True)
+        (lightdm / "90-comatozze-qemu-test.conf").write_text(
+            "[Seat:*]\\nautologin-user=qemu-test\\nautologin-session=plasma\\n",
+            encoding="utf-8",
+        )
+
+        script_path = mountpoint / "usr/local/lib/comatozze-qemu-login-check.sh"
+        script_path.write_text(r'''#!/usr/bin/env bash
+set -Eeuo pipefail
+STATE=/var/lib/comatozze-qemu-test
+mkdir -p "$STATE"
+count=0
+if [[ -f "$STATE/boot-count" ]]; then count=$(cat "$STATE/boot-count"); fi
+[[ "$count" =~ ^[0-9]+$ ]] || exit 31
+count=$((count + 1))
+(( count <= 2 )) || exit 32
+printf '%s\\n' "$count" > "$STATE/boot-count"
+for _ in $(seq 1 120); do
+  if journalctl -b --no-pager -o cat 2>/dev/null | grep -Fq 'pam_unix(lightdm:session): session opened for user qemu-test'; then
+    printf 'COMATOZZE_QEMU_LOGIN boot=%s RESULT=PASS\\n' "$count" > /dev/ttyS0
+    if (( count == 1 )); then
+      sleep 15
+      systemctl reboot
+      exit 0
+    fi
+    rm -f /etc/lightdm/lightdm.conf.d/90-comatozze-qemu-test.conf
+    rm -f /etc/systemd/system/comatozze-qemu-login-check.service
+    rm -f /usr/local/lib/comatozze-qemu-login-check.sh
+    systemctl daemon-reload
+    sleep 15
+    systemctl poweroff
+    exit 0
+  fi
+  sleep 2
+done
+printf 'COMATOZZE_QEMU_LOGIN boot=%s RESULT=FAIL\\n' "$count" > /dev/ttyS0
+exit 33
+''', encoding="utf-8")
+        script_path.chmod(0o755)
+
+        unit_path = mountpoint / "etc/systemd/system/comatozze-qemu-login-check.service"
+        unit_path.write_text(
+            "[Unit]\\nDescription=Disposable Comatozze QEMU graphical login verification\\n"
+            "Wants=lightdm.service\\nAfter=lightdm.service\\n\\n"
+            "[Service]\\nType=oneshot\\nExecStart=/usr/local/lib/comatozze-qemu-login-check.sh\\n"
+            "TimeoutStartSec=5min\\nStandardOutput=journal\\nStandardError=journal\\n\\n"
+            "[Install]\\nWantedBy=multi-user.target\\n",
+            encoding="utf-8",
+        )
+        wants = mountpoint / "etc/systemd/system/multi-user.target.wants"
+        wants.mkdir(parents=True, exist_ok=True)
+        link = wants / "comatozze-qemu-login-check.service"
+        link.symlink_to("/etc/systemd/system/comatozze-qemu-login-check.service")
+    finally:
+        run(["umount", str(mountpoint)], check=False)
 
 
 def verify_installation(target: str) -> None:
