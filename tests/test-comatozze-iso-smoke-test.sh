@@ -32,6 +32,7 @@ monitor = next(a[5:].split(",")[0] for a in args if a.startswith("unix:"))
 pathlib.Path(serial).write_text(
     "Comatozze OS live environment\ncomatozze-live login: \n"
     "Started Light Display Manager.\n"
+    "Reached target Graphical Interface.\n"
     "pam_unix(lightdm:session): session opened for user comatozze(uid=1000)\n"
 )
 try: os.unlink(monitor)
