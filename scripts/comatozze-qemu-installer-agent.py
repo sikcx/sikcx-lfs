@@ -3,7 +3,7 @@
 
 The agent is inert unless QEMU supplies the exact fw_cfg test token. It will
 only target a disk whose QEMU-provided serial is exactly
-COMATOZZE-QEMU-INSTALL-TEST. It never searches for a fallback disk.
+CZ-QEMU-INSTALL-TEST. It never searches for a fallback disk.
 """
 from __future__ import annotations
 
