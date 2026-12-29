@@ -382,6 +382,7 @@ def install(c):
     (Path("/mnt/etc/skel/Desktop/Install-Comatozze-OS.desktop")).unlink(missing_ok=True)
     run(["arch-chroot", "/mnt", "systemctl", "enable", "NetworkManager", "lightdm",
          "bluetooth", "firewalld", "power-profiles-daemon", "systemd-timesyncd"])
+    run(["arch-chroot", "/mnt", "systemctl", "set-default", "graphical.target"])
     run(["arch-chroot", "/mnt", "grub-install", "--target=x86_64-efi",
          "--efi-directory=/boot", "--bootloader-id=Comatozze", "--removable", "--recheck"])
     run(["arch-chroot", "/mnt", "grub-mkconfig", "-o", "/boot/grub/grub.cfg"])
