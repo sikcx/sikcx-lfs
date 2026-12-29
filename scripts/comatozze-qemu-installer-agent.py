@@ -159,7 +159,7 @@ exit 33
             "Wants=lightdm.service\nAfter=lightdm.service\n\n"
             "[Service]\nType=oneshot\nExecStart=/usr/local/lib/comatozze-qemu-login-check.sh\n"
             "TimeoutStartSec=5min\nStandardOutput=journal\nStandardError=journal\n\n"
-            "[Install]\nWantedBy=multi-user.target\n",
+            "[Install]\nWantedBy=graphical.target\n",
             encoding="utf-8",
         )
         wants = mountpoint / "etc/systemd/system/graphical.target.wants"
