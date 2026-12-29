@@ -15,6 +15,7 @@ BUILDER="$ROOT/scripts/build-comatozze-iso.sh"
 }
 
 grep -Fq 'permissions:' "$WORKFLOW"
+grep -Fq 'cancel-in-progress: true' "$WORKFLOW" || { echo "Stale ISO builds must be cancelled for the latest source revision." >&2; exit 1; }
 grep -Fq 'contents: read' "$WORKFLOW"
 grep -Fq 'COMATOZZE_CHANNEL: nightly' "$WORKFLOW"
 grep -Fq 'verify-release-manifest.sh' "$WORKFLOW"
