@@ -33,14 +33,17 @@ def emit(message: str) -> None:
 
 
 def main() -> int:
-    if not FWCFG.is_file() or FWCFG.read_bytes().strip(b"\x00\n\r ") != TOKEN:
+    try:
+        if not FWCFG.is_file() or FWCFG.read_bytes().strip(b"\\x00\\n\\r ") != TOKEN:
+            return 0
+    except OSError:
         return 0
 
     emit("START")
-    sys.path.insert(0, str(ENGINE_DIR))
-    import installer_engine as engine
-
+    engine = None
     try:
+        sys.path.insert(0, str(ENGINE_DIR))
+        import installer_engine as engine
         data = engine.inventory()
         candidates = [
             disk for disk in data.get("blockdevices", [])
@@ -78,10 +81,11 @@ def main() -> int:
         emit("RESULT=FAIL")
         emit(f"ERROR {type(exc).__name__}: {exc}")
         traceback.print_exc()
-        try:
-            engine.cleanup_installer_mounts()
-        except Exception as cleanup_error:
-            emit(f"CLEANUP_ERROR {cleanup_error}")
+        if engine is not None:
+            try:
+                engine.cleanup_installer_mounts()
+            except Exception as cleanup_error:
+                emit(f"CLEANUP_ERROR {cleanup_error}")
         return 1
 
 
