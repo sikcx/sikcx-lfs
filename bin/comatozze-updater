@@ -41,7 +41,8 @@ case "$mode" in
   backup=""
   committed=0
   created=()
-  cleanup(){ rm -rf -- "$tmp"; }
+  temp_target=""
+  cleanup(){ [[ -z "$temp_target" ]] || rm -f -- "$temp_target"; rm -rf -- "$tmp"; }
   rollback(){
     local rc=$?
     if (( rc != 0 && committed == 0 )); then
@@ -61,11 +62,13 @@ case "$mode" in
   mkdir -p "$tmp/payload"
   while IFS= read -r -d '' file; do
     name="$(basename "$file")"
+    [[ "$name" =~ ^[A-Za-z0-9._+-]+$ ]] || die "Unsafe executable filename in downloaded source."
     [[ "$name" == "comatozze-installer" ]] && continue
     install -m 0755 "$file" "$tmp/payload/$name"
   done < <(find "$tmp/source/bin" -maxdepth 1 -type f -print0)
   while IFS= read -r -d '' file; do
     name="$(basename "$file")"
+    [[ "$name" =~ ^[A-Za-z0-9._+-]+$ ]] || die "Unsafe library filename in downloaded source."
     if [[ -x "$file" ]]; then install -m 0755 "$file" "$tmp/payload/lib-$name"
     else install -m 0644 "$file" "$tmp/payload/lib-$name"; fi
   done < <(find "$tmp/source/lib/comatozze" -maxdepth 1 -type f -print0)
@@ -125,6 +128,7 @@ DESKTOP
     temp_target="$(mktemp "$dir/.comatozze-update.XXXXXX")"
     install -m "$(stat -c '%a' "$staged")" "$staged" "$temp_target"
     mv -fT -- "$temp_target" "$target"
+    temp_target=""
   done
   printf '%s\n' "$fetched" > "$tmp/commit"
   install -m 0644 "$tmp/commit" "$STATE.tmp"
