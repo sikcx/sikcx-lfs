@@ -14,7 +14,7 @@ install, remove, or change anything.
 EOF
 }
 
-case "\${1:-}" in
+case "${1:-}" in
   -h|--help) usage; exit 0 ;;
   --json) output_format=json ;;
   "") output_format=text ;;
@@ -123,7 +123,7 @@ else
 fi
 
 if [[ "$output_format" == json ]]; then
-  printf '%s\n' "\${checks[@]}" | python3 -c '
+  printf '%s\n' "${checks[@]}" | python3 -c '
 import json, sys
 rows = []
 for line in sys.stdin:
