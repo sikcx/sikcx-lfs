@@ -122,7 +122,7 @@ UPDATE_DESKTOP
 install -d "$PROFILE/airootfs/etc/skel/.config/systemd/user/timers.target.wants"
 ln -sfn /usr/lib/systemd/user/comatozze-update-check.timer "$PROFILE/airootfs/etc/skel/.config/systemd/user/timers.target.wants/comatozze-update-check.timer"
 source_commit="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf unknown)"
-printf '%s\\n' "$source_commit" > "$PROFILE/airootfs/usr/share/comatozze/source-commit"
+printf '%s\n' "$source_commit" > "$PROFILE/airootfs/usr/share/comatozze/source-commit"
 install -m 0644 "$ROOT/customize/comatozze.css" "$PROFILE/airootfs/usr/share/gtk-4.0/comatozze.css"
 install -m 0755 "$ROOT/scripts/configure-cachyos-repos.sh" "$PROFILE/airootfs/usr/local/lib/comatozze/configure-cachyos-repos.sh"
 DESTDIR="$PROFILE/airootfs" bash "$ROOT/scripts/install-comatozze-artwork.sh"
