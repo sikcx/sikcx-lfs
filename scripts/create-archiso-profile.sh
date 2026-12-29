@@ -91,6 +91,7 @@ ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/s
 # pulls in the display-manager alias, which resolves to the selected DM.
 install -d "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants"
 ln -sfn /etc/systemd/system/display-manager.service "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/display-manager.service"
+ln -sfn /usr/lib/systemd/system/lightdm.service "$PROFILE/airootfs/etc/systemd/system/graphical.target.wants/lightdm.service"
 install -d "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
 # Archiso may boot into its own live target instead of following default.target.
 # Pull LightDM in as soon as systemd reaches basic.target so the graphical
@@ -201,7 +202,8 @@ systemctl --root=/ enable lightdm.service
 # Archiso's live boot may select multi-user.target directly. Reassert the
 # concrete unit dependency after systemctl enable so LightDM is pulled in
 # even when graphical.target is not selected by the bootloader.
-install -d -m 0755 /etc/systemd/system/multi-user.target.wants
+install -d -m 0755 /etc/systemd/system/graphical.target.wants /etc/systemd/system/multi-user.target.wants
+ln -sfn /usr/lib/systemd/system/lightdm.service /etc/systemd/system/graphical.target.wants/lightdm.service
 ln -sfn /usr/lib/systemd/system/lightdm.service /etc/systemd/system/multi-user.target.wants/lightdm.service
 test -x /usr/bin/lightdm
 test -f /usr/lib/systemd/system/lightdm.service
