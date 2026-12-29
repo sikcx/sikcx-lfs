@@ -70,6 +70,42 @@ else
   report WARN memory "free not found"
 fi
 
+if [[ -d /sys/firmware/efi ]]; then
+  report OK boot-mode "UEFI"
+else
+  report WARN boot-mode "Legacy BIOS or EFI runtime unavailable"
+fi
+
+if command -v findmnt >/dev/null 2>&1; then
+  root_fs="$(findmnt -n -o FSTYPE --target / 2>/dev/null || true)"
+  case "$root_fs" in
+    btrfs) report OK root-filesystem "Btrfs" ;;
+    ext4|xfs|f2fs) report OK root-filesystem "$root_fs" ;;
+    "") report WARN root-filesystem "could not identify root filesystem" ;;
+    *) report WARN root-filesystem "unrecognised filesystem: $root_fs" ;;
+  esac
+else
+  report WARN root-filesystem "findmnt not found"
+fi
+
+if [[ -r /sys/block/zram0/disksize ]]; then
+  zram_bytes="$(cat /sys/block/zram0/disksize 2>/dev/null || printf 0)"
+  if [[ "$zram_bytes" =~ ^[0-9]+$ ]] && (( zram_bytes > 0 )); then
+    zram_gib="$(awk -v n="$zram_bytes" 'BEGIN {printf "%.1f GiB", n/1073741824}')"
+    report OK zram "active device configured ($zram_gib)"
+  else
+    report WARN zram "device exists but has no configured capacity"
+  fi
+else
+  report WARN zram "not configured; compressed RAM swap is unavailable"
+fi
+
+if [[ -r /proc/pressure/memory ]]; then
+  report OK memory-pressure "Linux PSI metrics available"
+else
+  report WARN memory-pressure "memory pressure metrics unavailable"
+fi
+
 if command -v getent >/dev/null 2>&1 && getent ahosts archlinux.org >/dev/null 2>&1; then
   report OK network-dns "archlinux.org resolved"
 else
