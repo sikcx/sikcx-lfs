@@ -115,7 +115,7 @@ def prepare_installed_login_test(target: str) -> None:
         lightdm = mountpoint / "etc/lightdm/lightdm.conf.d"
         lightdm.mkdir(parents=True, exist_ok=True)
         (lightdm / "90-comatozze-qemu-test.conf").write_text(
-            "[Seat:*]\\nautologin-user=qemu-test\\nautologin-session=plasma\\n",
+            "[Seat:*]\nautologin-user=qemu-test\nautologin-session=plasma\n",
             encoding="utf-8",
         )
 
@@ -129,10 +129,10 @@ if [[ -f "$STATE/boot-count" ]]; then count=$(cat "$STATE/boot-count"); fi
 [[ "$count" =~ ^[0-9]+$ ]] || exit 31
 count=$((count + 1))
 (( count <= 2 )) || exit 32
-printf '%s\\n' "$count" > "$STATE/boot-count"
+printf '%s\n' "$count" > "$STATE/boot-count"
 for _ in $(seq 1 120); do
   if journalctl -b --no-pager -o cat 2>/dev/null | grep -Fq 'pam_unix(lightdm:session): session opened for user qemu-test'; then
-    printf 'COMATOZZE_QEMU_LOGIN boot=%s RESULT=PASS\\n' "$count" > /dev/ttyS0
+    printf 'COMATOZZE_QEMU_LOGIN boot=%s RESULT=PASS\n' "$count" > /dev/ttyS0
     if (( count == 1 )); then
       sleep 15
       systemctl reboot
@@ -148,18 +148,18 @@ for _ in $(seq 1 120); do
   fi
   sleep 2
 done
-printf 'COMATOZZE_QEMU_LOGIN boot=%s RESULT=FAIL\\n' "$count" > /dev/ttyS0
+printf 'COMATOZZE_QEMU_LOGIN boot=%s RESULT=FAIL\n' "$count" > /dev/ttyS0
 exit 33
 ''', encoding="utf-8")
         script_path.chmod(0o755)
 
         unit_path = mountpoint / "etc/systemd/system/comatozze-qemu-login-check.service"
         unit_path.write_text(
-            "[Unit]\\nDescription=Disposable Comatozze QEMU graphical login verification\\n"
-            "Wants=lightdm.service\\nAfter=lightdm.service\\n\\n"
-            "[Service]\\nType=oneshot\\nExecStart=/usr/local/lib/comatozze-qemu-login-check.sh\\n"
-            "TimeoutStartSec=5min\\nStandardOutput=journal\\nStandardError=journal\\n\\n"
-            "[Install]\\nWantedBy=multi-user.target\\n",
+            "[Unit]\nDescription=Disposable Comatozze QEMU graphical login verification\n"
+            "Wants=lightdm.service\nAfter=lightdm.service\n\n"
+            "[Service]\nType=oneshot\nExecStart=/usr/local/lib/comatozze-qemu-login-check.sh\n"
+            "TimeoutStartSec=5min\nStandardOutput=journal\nStandardError=journal\n\n"
+            "[Install]\nWantedBy=multi-user.target\n",
             encoding="utf-8",
         )
         wants = mountpoint / "etc/systemd/system/multi-user.target.wants"
