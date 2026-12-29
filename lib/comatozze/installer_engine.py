@@ -266,9 +266,14 @@ def install(c):
     if missing:
         raise InstallError("Live image is missing installer tools: " + ", ".join(missing))
     print(f"TARGET: {target} | {disk.get('model') or 'Unknown model'} | {int(disk['size'])/1024**3:.1f} GiB", flush=True)
-    # Revalidate immediately before the first destructive command.
-    validate_target(target, identity_kind, identity_value)
+    # Bind every destructive phase to the same kernel device identity. Re-scan
+    # lsblk and verify the live /dev node immediately before each write.
+    expected_major_minor = str(disk.get("maj:min") or "")
+    if not re.fullmatch(r"\\d+:\\d+", expected_major_minor):
+        raise InstallError("Kernel device identity is unavailable; refusing to erase this disk.")
+    revalidate_destructive_target(target, identity_kind, identity_value, expected_major_minor)
     run(["sgdisk", "--zap-all", target])
+    revalidate_destructive_target(target, identity_kind, identity_value, expected_major_minor)
     run(["sgdisk", "--clear", "--new=1:1MiB:+1GiB", "--typecode=1:EF00",
          "--change-name=1:Comatozze-EFI", "--new=2:0:0", "--typecode=2:8300",
          "--change-name=2:Comatozze-root", target])
@@ -278,7 +283,9 @@ def install(c):
         esp, root = target + "p1", target + "p2"
     else:
         esp, root = target + "1", target + "2"
+    revalidate_destructive_target(target, identity_kind, identity_value, expected_major_minor)
     run(["mkfs.fat", "-F32", "-n", "COMATOZZE_EFI", esp])
+    revalidate_destructive_target(target, identity_kind, identity_value, expected_major_minor)
     run(["mkfs.btrfs", "-f", "-L", "COMATOZZE", root])
     run(["mount", root, "/mnt"])
     global _INSTALLER_MOUNTED
