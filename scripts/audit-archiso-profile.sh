@@ -25,7 +25,7 @@ while IFS= read -r -d '' source_tool; do
   [[ -x "$BIN/$tool" && ! -L "$BIN/$tool" ]] || fail "Source CLI tool is missing or not executable in live image: $tool"
 done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0)
 [[ -s "$LIB/installer_plan.py" && ! -L "$LIB/installer_plan.py" ]] || fail "Missing installer planning library in live image"
-[[ -s "$LIB/qemu-installer-agent.py" && -x "$LIB/qemu-installer-agent.py" && ! -L "$LIB/qemu-installer-agent.py" ]] || fail "Missing opt-in QEMU installer test agent in live image"
+[[ -s "$PROFILE/airootfs/usr/local/lib/comatozze-qemu-installer-agent.py" && -x "$LIB/qemu-installer-agent.py" && ! -L "$LIB/qemu-installer-agent.py" ]] || fail "Missing opt-in QEMU installer test agent in live image"
 QEMU_TEST_UNIT="$PROFILE/airootfs/usr/lib/systemd/system/comatozze-qemu-installer-test.service"
 QEMU_TEST_WANTS="$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/comatozze-qemu-installer-test.service"
 [[ -s "$QEMU_TEST_UNIT" && ! -L "$QEMU_TEST_UNIT" ]] || fail "Missing QEMU installer test unit"
