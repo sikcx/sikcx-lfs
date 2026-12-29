@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
+# Transactional-ish updater for first-party Comatozze userland files.
 set -Eeuo pipefail
+umask 077
 REPO="https://github.com/sikcx/sikcx-lfs.git"
 BRANCH="cachyos-inspired"
 STATE="/usr/share/comatozze/source-commit"
 BACKUPS="/var/backups/comatozze-updates"
+LOCK="/run/lock/comatozze-source-update.lock"
 die(){ printf 'Comatozze updater: %s\n' "$*" >&2; exit 1; }
 need(){ command -v "$1" >/dev/null 2>&1 || die "Required command missing: $1"; }
 mode="${1:---check}"
 [[ $# -le 1 ]] || die "Usage: comatozze-updater [--check|--apply]"
 need git
+need awk
 latest="$(git ls-remote "$REPO" "refs/heads/$BRANCH" | awk 'NR==1 {print $1}')"
 [[ "$latest" =~ ^[0-9a-f]{40}$ ]] || die "Could not verify the latest official GitHub commit."
 installed="unknown"
@@ -21,49 +25,74 @@ case "$mode" in
   ;;
  --apply)
   [[ $EUID -eq 0 ]] || die "Run through sudo: sudo comatozze-updater --apply"
+  need flock; need tar; need find; need install
+  install -d /run/lock
+  exec 9>"$LOCK"
+  flock -n 9 || die "Another Comatozze source update is already running."
+  # Recheck under the lock to avoid applying a stale preview.
+  latest="$(git ls-remote "$REPO" "refs/heads/$BRANCH" | awk 'NR==1 {print $1}')"
+  [[ "$latest" =~ ^[0-9a-f]{40}$ ]] || die "Could not verify the latest official GitHub commit."
+  installed="unknown"; [[ ! -r "$STATE" ]] || installed="$(<"$STATE")"
   [[ "$installed" != "$latest" ]] || { echo "Comatozze files are already up to date."; exit 0; }
-  printf 'This updates only Comatozze-managed files from %s (%s).\n' "$REPO" "$latest"
+  printf 'This updates first-party Comatozze userland files from %s (%s).\n' "$REPO" "$latest"
   read -r -p 'Type COMATOZZE-SOURCE-UPDATE to continue: ' answer
   [[ "$answer" == COMATOZZE-SOURCE-UPDATE ]] || die "Cancelled."
-  need tar
   tmp="$(mktemp -d)"
-  trap 'rm -rf -- "$tmp"' EXIT
+  backup=""
+  committed=0
+  created=()
+  cleanup(){ rm -rf -- "$tmp"; }
+  rollback(){
+    local rc=$?
+    if (( rc != 0 && committed == 0 )); then
+      echo "Update failed; restoring the previous Comatozze files." >&2
+      if [[ -n "$backup" && -s "$backup" ]]; then tar -xzf "$backup" -C / || echo "WARNING: backup restore failed; backup remains at $backup" >&2; fi
+      for path in "${created[@]}"; do rm -f -- "/$path"; done
+    fi
+    cleanup
+    return "$rc"
+  }
+  trap rollback EXIT
   git clone --quiet --depth 1 --branch "$BRANCH" "$REPO" "$tmp/source"
   fetched="$(git -C "$tmp/source" rev-parse HEAD)"
   [[ "$fetched" == "$latest" ]] || die "GitHub branch changed during download; run the check again."
-  install -d "$BACKUPS" /usr/local/bin /usr/local/lib/comatozze /usr/share/applications /usr/share/gtk-4.0 /usr/share/comatozze
-  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-  backup="$BACKUPS/$stamp.tar.gz"
-  backup_paths=()
-  for path in /usr/local/bin/comatozze* /usr/local/lib/comatozze /usr/share/applications/comatozze-* /usr/share/gtk-4.0/comatozze.css /usr/share/comatozze/source-commit; do
-    [[ -e "$path" || -L "$path" ]] || continue
-    backup_paths+=("${path#/}")
-  done
-  (("${#backup_paths[@]}" > 0)) || die "No existing Comatozze files found to back up."
-  tar -czf "$backup" -C / "${backup_paths[@]}"
-  chmod 0600 "$backup"
+  [[ -d "$tmp/source/bin" && -d "$tmp/source/lib/comatozze" ]] || die "Downloaded source is missing required Comatozze directories."
+  # Build a strict allowlist. Repository scripts are never executed as root.
+  mkdir -p "$tmp/payload"
   while IFS= read -r -d '' file; do
     name="$(basename "$file")"
-    [[ "$name" != "comatozze-installer" ]] || continue
-    install -m 0755 "$file" "/usr/local/bin/$name"
+    [[ "$name" == "comatozze-installer" ]] && continue
+    install -m 0755 "$file" "$tmp/payload/$name"
   done < <(find "$tmp/source/bin" -maxdepth 1 -type f -print0)
-  install -d /usr/local/lib/comatozze
-  if [[ -d "$tmp/source/lib/comatozze" ]]; then
-    while IFS= read -r -d '' file; do
-      if [[ -x "$file" ]]; then install -m 0755 "$file" /usr/local/lib/comatozze/
-      else install -m 0644 "$file" /usr/local/lib/comatozze/
-      fi
-    done < <(find "$tmp/source/lib/comatozze" -maxdepth 1 -type f -print0)
-  fi
+  while IFS= read -r -d '' file; do
+    name="$(basename "$file")"
+    if [[ -x "$file" ]]; then install -m 0755 "$file" "$tmp/payload/lib-$name"
+    else install -m 0644 "$file" "$tmp/payload/lib-$name"; fi
+  done < <(find "$tmp/source/lib/comatozze" -maxdepth 1 -type f -print0)
   for helper in configure-cachyos-repos.sh install-comatozze-artwork.sh install-comatozze-identity.sh; do
-    [[ ! -f "$tmp/source/scripts/$helper" ]] || install -m 0755 "$tmp/source/scripts/$helper" "/usr/local/lib/comatozze/$helper"
+    [[ ! -f "$tmp/source/scripts/$helper" ]] || install -m 0755 "$tmp/source/scripts/$helper" "$tmp/payload/helper-$helper"
   done
-  [[ ! -f "$tmp/source/customize/comatozze.css" ]] || install -m 0644 "$tmp/source/customize/comatozze.css" /usr/share/gtk-4.0/comatozze.css
-  install -d /usr/lib/systemd/user
+  [[ ! -f "$tmp/source/customize/comatozze.css" ]] || install -m 0644 "$tmp/source/customize/comatozze.css" "$tmp/payload/comatozze.css"
   for unit in "$tmp/source"/systemd/user/comatozze-update-check.*; do
-    [[ -f "$unit" ]] && install -m 0644 "$unit" /usr/lib/systemd/user/
+    [[ -f "$unit" ]] || continue
+    install -m 0644 "$unit" "$tmp/payload/$(basename "$unit")"
   done
-  cat > /usr/share/applications/comatozze-update-center.desktop <<'DESKTOP'
+  # Fail before touching the system if the essential updater/CLI are missing.
+  [[ -s "$tmp/payload/comatozze" && -s "$tmp/payload/comatozze-updater" ]] || die "Downloaded update is missing the core CLI or updater."
+  # Map staged payload files to fixed destinations; no source-controlled destination paths.
+  declare -A targets=()
+  while IFS= read -r -d '' file; do
+    name="$(basename "$file")"
+    case "$name" in
+      lib-*) targets["$file"]="/usr/local/lib/comatozze/${name#lib-}" ;;
+      helper-*) targets["$file"]="/usr/local/lib/comatozze/${name#helper-}" ;;
+      comatozze.css) targets["$file"]="/usr/share/gtk-4.0/comatozze.css" ;;
+      comatozze-update-check.*) targets["$file"]="/usr/lib/systemd/user/$name" ;;
+      *) targets["$file"]="/usr/local/bin/$name" ;;
+    esac
+  done < <(find "$tmp/payload" -maxdepth 1 -type f -print0)
+  targets["$tmp/payload/comatozze-update-center.desktop"]="/usr/share/applications/comatozze-update-center.desktop"
+  cat > "$tmp/payload/comatozze-update-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Comatozze Update Center
@@ -73,11 +102,37 @@ Icon=system-software-update
 Terminal=false
 Categories=System;Settings;
 DESKTOP
-  while IFS= read -r -d '' file; do install -m 0644 "$file" /usr/share/applications/; done < <(find "$tmp/source" -maxdepth 3 -type f -path '*/applications/comatozze-*.desktop' -print0)
+  install -d "$BACKUPS" /usr/local/bin /usr/local/lib/comatozze /usr/share/applications /usr/share/gtk-4.0 /usr/share/comatozze /usr/lib/systemd/user
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  backup="$BACKUPS/$stamp.tar.gz"
+  backup_paths=()
+  for target in "${targets[@]}" "$STATE"; do
+    path="${target#/}"
+    [[ -e "$target" || -L "$target" ]] && backup_paths+=("$path") || created+=("$path")
+  done
+  if (("${#backup_paths[@]}" > 0)); then
+    tar -czf "$backup" -C / "${backup_paths[@]}"
+    tar -tzf "$backup" >/dev/null || die "Backup archive verification failed."
+    chmod 0600 "$backup"
+  else
+    backup=""
+  fi
+  # Install each file via a same-filesystem temporary file and atomic rename.
+  for staged in "${!targets[@]}"; do
+    target="${targets[$staged]}"
+    dir="$(dirname "$target")"
+    install -d "$dir"
+    temp_target="$(mktemp "$dir/.comatozze-update.XXXXXX")"
+    install -m "$(stat -c '%a' "$staged")" "$staged" "$temp_target"
+    mv -fT -- "$temp_target" "$target"
+  done
   printf '%s\n' "$fetched" > "$tmp/commit"
-  install -m 0644 "$tmp/commit" "$STATE"
-  printf 'Comatozze source update installed: %s\nBackup: %s\n' "$fetched" "$backup"
-  echo "Review the update log and reboot if core system components changed."
+  install -m 0644 "$tmp/commit" "$STATE.tmp"
+  mv -fT "$STATE.tmp" "$STATE"
+  committed=1
+  printf 'Comatozze source update installed: %s\n' "$fetched"
+  [[ -z "$backup" ]] || printf 'Backup: %s\n' "$backup"
+  echo "Source update complete. Arch package updates are a separate transaction."
   ;;
  *) die "Usage: comatozze-updater [--check|--apply]" ;;
 esac
