@@ -10,6 +10,11 @@ printf 'iso_name="fixture"\n' > "$PROFILE/profiledef.sh"
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
 tools=(comatozze comatozze-doctor comatozze-pkg comatozze-migrate comatozze-installer comatozze-install-plan comatozze-welcome comatozze-center comatozze-recovery comatozze-hardware comatozze-maintenance comatozze-first-boot comatozze-network comatozze-desktop comatozze-system-monitor comatozze-driver comatozze-gaming comatozze-theme comatozze-security comatozze-storage comatozze-audio comatozze-bluetooth comatozze-display comatozze-boot comatozze-logs comatozze-software)
 for tool in "${tools[@]}"; do printf '#!/bin/sh\nexit 0\n' > "$PROFILE/airootfs/usr/local/bin/$tool"; chmod 0755 "$PROFILE/airootfs/usr/local/bin/$tool"; done
+# Mirror create-archiso-profile.sh: stage every executable source CLI,
+# including tools added after the original fixture allowlist was written.
+while IFS= read -r -d '' source_tool; do
+  install -m 0755 "$source_tool" "$PROFILE/airootfs/usr/local/bin/$(basename "$source_tool")"
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
 printf '# installer module fixture\n' > "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
 printf '[Desktop Entry]\nExec=comatozze-center\n' > "$PROFILE/airootfs/usr/share/applications/comatozze-center.desktop"
 bash "$ROOT/scripts/audit-archiso-profile.sh" "$PROFILE"
