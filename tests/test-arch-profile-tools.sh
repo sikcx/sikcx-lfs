@@ -83,6 +83,7 @@ grep -Fq 'vm.swappiness = 100' "$TMP/profile/airootfs/etc/sysctl.d/99-comatozze-
 grep -Fq 'vm.page-cluster = 0' "$TMP/profile/airootfs/etc/sysctl.d/99-comatozze-memory.conf"
 grep -Fq 'vm.vfs_cache_pressure = 50' "$TMP/profile/airootfs/etc/sysctl.d/99-comatozze-memory.conf"
 grep -Fq 'cat > /etc/sysctl.d/99-comatozze-memory.conf' "$ROOT/scripts/create-archiso-profile.sh"
+grep -Fq '"$PROFILE/airootfs/etc/sysctl.d"' "$ROOT/scripts/create-archiso-profile.sh"
 ln -s /usr/lib/systemd/system/lightdm.service "$TMP/profile/airootfs/etc/systemd/system/display-manager.service"
 ln -s /usr/lib/systemd/system/graphical.target "$TMP/profile/airootfs/etc/systemd/system/default.target"
 install -d "$TMP/profile/airootfs/etc/systemd/system/graphical.target.wants"
