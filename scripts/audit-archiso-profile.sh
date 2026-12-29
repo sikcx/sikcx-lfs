@@ -32,7 +32,7 @@ QEMU_TEST_WANTS="$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/co
 [[ -s "$QEMU_TEST_UNIT" && ! -L "$QEMU_TEST_UNIT" ]] || fail "Missing QEMU installer test unit"
 [[ -L "$QEMU_TEST_WANTS" && "$(readlink "$QEMU_TEST_WANTS")" == "/usr/lib/systemd/system/comatozze-qemu-installer-test.service" ]] || fail "QEMU installer test unit is not enabled in the live profile"
 grep -Fq 'COMATOZZE-QEMU-INSTALL-TEST-v1' "$QEMU_TEST_AGENT" || fail "QEMU installer agent opt-in token is missing"
-grep -Fq 'COMATOZZE-QEMU-INSTALL-TEST' "$QEMU_TEST_AGENT" || fail "QEMU installer agent disk serial guard is missing"
+grep -Fq 'CZ-QEMU-INSTALL-TEST' "$QEMU_TEST_AGENT" || fail "QEMU installer agent disk serial guard is missing"
 [[ -f "$PROFILE/airootfs/root/customize_airootfs.sh" ]] || fail "Live-user customization script is missing."
 grep -Fq 'useradd --create-home' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "Live desktop account creation is missing."
 grep -Fq 'autologin-user=comatozze' "$PROFILE/airootfs/root/customize_airootfs.sh" || fail "LightDM live autologin is not configured."
