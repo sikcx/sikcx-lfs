@@ -79,6 +79,11 @@ jobs:
         run: bash tests/test-comatozze-doctor.sh
       - name: Test Comatozze native system-update boundary
         run: bash tests/test-comatozze-self-update.sh
+      - name: Static analysis of update scripts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          shellcheck -x bin/comatozze-updater bin/comatozze-update-check
       - name: Check scripts are not executable as root-only operations
         run: |
           grep -q 'EUID' scripts/build-toolchain-pass1.sh
