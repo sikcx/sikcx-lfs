@@ -178,6 +178,56 @@ class InstallerEngineSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(engine.InstallError, "disappeared"):
                 engine.verify_block_device_node("/dev/nvme0n1", "259:0")
 
+    def test_partition_node_must_belong_to_selected_disk(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            device = root / "devices" / "block" / "vda" / "vda1"
+            device.mkdir(parents=True)
+            (device / "partition").write_text("1")
+            (device.parent / "dev").write_text("8:0")
+            (root / "8:1").symlink_to(device)
+            node = type("StatResult", (), {
+                "st_mode": engine.stat.S_IFBLK,
+                "st_rdev": engine.os.makedev(8, 1)
+            })()
+            with mock.patch.object(engine.os, "stat", return_value=node):
+                self.assertEqual(
+                    engine.verify_partition_device_node("/dev/vda1", "8:0", 1, root),
+                    "8:1"
+                )
+
+    def test_partition_node_rejects_partition_from_another_disk(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            device = root / "devices" / "block" / "vdb" / "vdb1"
+            device.mkdir(parents=True)
+            (device / "partition").write_text("1")
+            (device.parent / "dev").write_text("8:16")
+            (root / "8:17").symlink_to(device)
+            node = type("StatResult", (), {
+                "st_mode": engine.stat.S_IFBLK,
+                "st_rdev": engine.os.makedev(8, 17)
+            })()
+            with mock.patch.object(engine.os, "stat", return_value=node):
+                with self.assertRaisesRegex(engine.InstallError, "does not belong to the selected disk"):
+                    engine.verify_partition_device_node("/dev/vdb1", "8:0", 1, root)
+
+    def test_partition_node_rejects_wrong_partition_number(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            device = root / "devices" / "block" / "vda" / "vda2"
+            device.mkdir(parents=True)
+            (device / "partition").write_text("2")
+            (device.parent / "dev").write_text("8:0")
+            (root / "8:2").symlink_to(device)
+            node = type("StatResult", (), {
+                "st_mode": engine.stat.S_IFBLK,
+                "st_rdev": engine.os.makedev(8, 2)
+            })()
+            with mock.patch.object(engine.os, "stat", return_value=node):
+                with self.assertRaisesRegex(engine.InstallError, "partition number changed"):
+                    engine.verify_partition_device_node("/dev/vda2", "8:0", 1, root)
+
     def test_username_validation(self):
         c = {"username":"valid_user","hostname":"comatozze","password":"long-password-123","timezone":"UTC"}
         self.assertEqual(engine.validate_config(c)[0], "valid_user")
