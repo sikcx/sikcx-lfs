@@ -38,8 +38,8 @@ done
 for cmd in qemu-system-x86_64 qemu-img sha256sum python3; do command -v "$cmd" >/dev/null 2>&1 || die "missing command: $cmd"; done
 
 find_first() { for candidate in "$@"; do [[ -f "$candidate" ]] && { printf '%s\n' "$candidate"; return 0; }; done; return 1; }
-CODE=$(find_first /usr/share/OVMF/OVMF_CODE.fd /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/edk2-ovmf/x64/OVMF_CODE.fd) || die "OVMF_CODE firmware not found"
-VARS_TEMPLATE=$(find_first /usr/share/OVMF/OVMF_VARS.fd /usr/share/edk2/x64/OVMF_VARS.4m.fd /usr/share/edk2-ovmf/x64/OVMF_VARS.fd) || die "OVMF_VARS template not found"
+CODE=$(find_first /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/edk2-ovmf/x64/OVMF_CODE.fd) || die "OVMF_CODE firmware not found"
+VARS_TEMPLATE=$(find_first /usr/share/OVMF/OVMF_VARS.fd /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/edk2/x64/OVMF_VARS.4m.fd /usr/share/edk2-ovmf/x64/OVMF_VARS.fd) || die "OVMF_VARS template not found"
 
 if [[ -n "$OUT" ]]; then
   [[ ! -e "$OUT" && ! -L "$OUT" ]] || die "output path already exists"
@@ -76,7 +76,7 @@ common=(
 )
 
 printf '[lab] booting actual ISO under UEFI; disposable disk=%s\n' "$DISK"
-qemu-system-x86_64 "${common[@]}" -D "$INSTALL_QEMU_LOG" -d guest_errors -serial "file:$INSTALL_LOG" -cdrom "$ISO" \
+qemu-system-x86_64 "${common[@]}" -D "$INSTALL_QEMU_LOG" -d guest_errors -serial "file:$INSTALL_LOG" -cdrom "$ISO" -boot order=d \
   -fw_cfg name=opt/comatozze/installer-test,string=COMATOZZE-QEMU-INSTALL-TEST-v1 &
 PID=$!
 deadline=$((SECONDS + INSTALL_TIMEOUT))
@@ -169,6 +169,8 @@ wait_for_login_marker 'COMATOZZE_QEMU_LOGIN boot=2 RESULT=PASS'
 capture_screenshot "$SCREEN2"
 wait "$PID" || true
 PID=""
+ISO_HASH_AFTER=$(sha256sum "$ISO" | awk '{print $1}')
+[[ "$ISO_HASH" == "$ISO_HASH_AFTER" ]] || die "ISO changed during QEMU testing"
 
 cat > "$OUT/result.txt" <<EOF
 Comatozze OS QEMU installer integration lab
