@@ -88,6 +88,7 @@ ln -s /usr/lib/systemd/system/lightdm.service "$TMP/profile/airootfs/etc/systemd
 ln -s /usr/lib/systemd/system/graphical.target "$TMP/profile/airootfs/etc/systemd/system/default.target"
 install -d "$TMP/profile/airootfs/etc/systemd/system/graphical.target.wants"
 ln -s /etc/systemd/system/display-manager.service "$TMP/profile/airootfs/etc/systemd/system/graphical.target.wants/display-manager.service"
+ln -s /usr/lib/systemd/system/lightdm.service "$TMP/profile/airootfs/etc/systemd/system/graphical.target.wants/lightdm.service"
 install -d "$TMP/profile/airootfs/etc/systemd/system/multi-user.target.wants"
 ln -s /usr/lib/systemd/system/lightdm.service "$TMP/profile/airootfs/etc/systemd/system/multi-user.target.wants/lightdm.service"
 install -d "$TMP/profile/airootfs/etc/systemd/system/basic.target.wants"
