@@ -6,7 +6,7 @@ The QEMU installer lab creates exactly one fresh qcow2 file in a new output
 directory and attaches that file as the only writable guest disk. The actual
 ISO is attached read-only as a virtual CD-ROM. QEMU is never given a host block
 device path. The disposable disk has the fixed serial
-`COMATOZZE-QEMU-INSTALL-TEST`; the in-guest test agent refuses to continue
+`CZ-QEMU-INSTALL-TEST`; the in-guest test agent refuses to continue
 unless exactly one whole disk has that exact serial.
 
 The destructive test agent is included in the live ISO but is inert unless the
