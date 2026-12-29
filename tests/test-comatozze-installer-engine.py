@@ -156,6 +156,28 @@ class InstallerEngineSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(engine.InstallError, "missing or duplicated"):
                 engine.validate_target("/dev/sda", "wwn", "duplicate")
 
+    def test_block_device_node_identity_matches_lsblk_major_minor(self):
+        node = mock.Mock(st_mode=engine.stat.S_IFBLK, st_rdev=engine.os.makedev(259, 0))
+        with mock.patch.object(engine.os, "stat", return_value=node):
+            self.assertEqual(engine.verify_block_device_node("/dev/nvme0n1", "259:0"), "259:0")
+
+    def test_block_device_node_rejects_regular_file(self):
+        node = mock.Mock(st_mode=engine.stat.S_IFREG, st_rdev=0)
+        with mock.patch.object(engine.os, "stat", return_value=node):
+            with self.assertRaisesRegex(engine.InstallError, "not a block-device node"):
+                engine.verify_block_device_node("/tmp/disk", "259:0")
+
+    def test_block_device_node_rejects_reassigned_device_path(self):
+        node = mock.Mock(st_mode=engine.stat.S_IFBLK, st_rdev=engine.os.makedev(259, 1))
+        with mock.patch.object(engine.os, "stat", return_value=node):
+            with self.assertRaisesRegex(engine.InstallError, "identity changed"):
+                engine.verify_block_device_node("/dev/nvme0n1", "259:0")
+
+    def test_block_device_node_fails_closed_when_missing(self):
+        with mock.patch.object(engine.os, "stat", side_effect=FileNotFoundError):
+            with self.assertRaisesRegex(engine.InstallError, "disappeared"):
+                engine.verify_block_device_node("/dev/nvme0n1", "259:0")
+
     def test_username_validation(self):
         c = {"username":"valid_user","hostname":"comatozze","password":"long-password-123","timezone":"UTC"}
         self.assertEqual(engine.validate_config(c)[0], "valid_user")
