@@ -242,16 +242,33 @@ CUSTOMIZE
 chmod 0755 "$PROFILE/airootfs/root/customize_airootfs.sh"
 bash "$ROOT/scripts/configure-comatozze-plymouth-profile.sh" "$PROFILE"
 # Mirror boot diagnostics to the QEMU serial console as well as the local display.
-# This lets automated VM checks distinguish a real live boot from a black screen.
+# GRUB and Syslinux carry kernel arguments on linux/APPEND lines. systemd-boot
+# Type #1 entries require the linux line to contain ONLY the kernel path;
+# all kernel arguments belong on the options line. Mixing these formats makes
+# systemd-boot reject the entry and show "No operating system boot entries found".
 while IFS= read -r -d '' boot_config; do
-  sed -E -i '/^[[:space:]]*(APPEND|options|linux|linuxefi)[[:space:]]/ {
-    /console=ttyS0/! s/$/ console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info/
-    /systemd\.unit=/ {
-      s/systemd\.unit=[^[:space:]]+/systemd.unit=graphical.target/
-      b
-    }
-    s/$/ systemd.unit=graphical.target/
-  }' "$boot_config"
+  case "$boot_config" in
+    */efiboot/loader/entries/*.conf)
+      sed -E -i '/^[[:space:]]*options[[:space:]]/ {
+        /console=ttyS0/! s/$/ console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info/
+        /systemd\.unit=/ {
+          s/systemd\.unit=[^[:space:]]+/systemd.unit=graphical.target/
+          b
+        }
+        s/$/ systemd.unit=graphical.target/
+      }' "$boot_config"
+      ;;
+    *)
+      sed -E -i '/^[[:space:]]*(APPEND|linux|linuxefi)[[:space:]]/ {
+        /console=ttyS0/! s/$/ console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info/
+        /systemd\.unit=/ {
+          s/systemd\.unit=[^[:space:]]+/systemd.unit=graphical.target/
+          b
+        }
+        s/$/ systemd.unit=graphical.target/
+      }' "$boot_config"
+      ;;
+  esac
 done < <(find "$PROFILE" -type f \
   \( -path '*/grub/*.cfg' -o -path '*/syslinux/*.cfg' -o -path '*/efiboot/loader/entries/*.conf' \) -print0)
 # Generic KDE applications keep their normal KDE menu categories.
