@@ -114,6 +114,8 @@ done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
 (( tool_count > 0 )) || { echo "No executable Comatozze CLI tools were found." >&2; exit 1; }
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
 install -m 0644 "$ROOT/lib/comatozze/installer_engine.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_engine.py"
+install -m 0644 "$ROOT/lib/comatozze/support_bundle.py" "$PROFILE/airootfs/usr/local/lib/comatozze/support_bundle.py"
+install -m 0755 "$ROOT/bin/comatozze-support-bundle" "$PROFILE/airootfs/usr/local/bin/comatozze-support-bundle"
 # The destructive QEMU test agent is inert unless a VM explicitly supplies
 # the matching fw_cfg token. It only accepts the uniquely serial-tagged test disk.
 install -m 0755 "$ROOT/scripts/comatozze-qemu-installer-agent.py" "$PROFILE/airootfs/usr/local/lib/comatozze-qemu-installer-agent.py"
@@ -410,6 +412,16 @@ Name=Comatozze Network Center
 Comment=Read-only connection and DNS diagnostics
 Exec=comatozze-network
 Icon=network-wired
+Terminal=false
+Categories=System;Monitor;
+DESKTOP
+cat > "$PROFILE/airootfs/usr/share/applications/comatozze-support-bundle.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Comatozze Support Bundle
+Comment=Create a local troubleshooting archive for support
+Exec=konsole --hold -e comatozze-support-bundle
+Icon=utilities-log-viewer
 Terminal=false
 Categories=System;Monitor;
 DESKTOP
