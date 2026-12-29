@@ -179,5 +179,34 @@ class InstallerEngineSafetyTests(unittest.TestCase):
         with self.assertRaises(engine.InstallError):
             engine.validate_config(c)
 
+    def test_main_preserves_install_and_cleanup_errors_and_removes_config(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = Path(temporary) / "installer.json"
+            config.write_text('{"username":"test"}')
+            argv = ["installer_engine.py", "--config", str(config)]
+            with mock.patch.object(engine.sys, "argv", argv), \
+                 mock.patch.object(engine, "install", side_effect=engine.InstallError("disk operation failed")), \
+                 mock.patch.object(engine, "cleanup_installer_mounts", side_effect=engine.InstallError("mount busy")), \
+                 mock.patch.object(engine.sys, "stderr") as stderr:
+                with self.assertRaises(SystemExit) as raised:
+                    engine.main()
+            self.assertEqual(raised.exception.code, 1)
+            self.assertFalse(config.exists())
+            output = "".join(call.args[0] for call in stderr.write.call_args_list)
+            self.assertIn("INSTALLATION FAILED: disk operation failed", output)
+            self.assertIn("INSTALLER CLEANUP FAILED: mount busy", output)
+
+    def test_main_removes_config_when_json_is_invalid(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = Path(temporary) / "installer.json"
+            config.write_text("{invalid")
+            argv = ["installer_engine.py", "--config", str(config)]
+            with mock.patch.object(engine.sys, "argv", argv), \
+                 mock.patch.object(engine, "cleanup_installer_mounts"), \
+                 mock.patch.object(engine.sys, "stderr"):
+                with self.assertRaises(SystemExit):
+                    engine.main()
+            self.assertFalse(config.exists())
+
 if __name__ == "__main__":
     unittest.main()
