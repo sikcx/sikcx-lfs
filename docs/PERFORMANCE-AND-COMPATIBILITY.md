@@ -50,4 +50,4 @@ Every profile must:
 
 ## Current status
 
-This document is policy and design, not implemented CPU detection, optimized repositories, kernel packaging, or tuning software. The first Archiso profile uses the standard Arch kernel until these systems are implemented and validated.
+The first Archiso profile uses the standard Arch kernel and balanced power policy. It now configures bounded Zstandard zram plus conservative zram-aware memory reclaim defaults (`vm.swappiness=100`, `vm.page-cluster=0`, `vm.vfs_cache_pressure=50`). These are general low-memory responsiveness settings, not a substitute for hardware benchmarks. CPU feature detection, optimized repositories, kernel packaging, and user-selectable reversible performance profiles remain unimplemented.
