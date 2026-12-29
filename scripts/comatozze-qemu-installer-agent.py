@@ -68,6 +68,7 @@ def main() -> int:
         engine.install(config)
         verify_installation(target)
         emit("RESULT=PASS")
+        subprocess.run(["systemctl", "poweroff"], check=False)
         return 0
     except Exception as exc:
         emit("RESULT=FAIL")
