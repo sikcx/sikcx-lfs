@@ -78,12 +78,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86 qemu-utils
-      - name: Boot the ISO and require LightDM autologin plus rendered desktop
+      - name: Test live graphical boot under low and normal memory
         run: |
           shopt -s nullglob
           isos=(out/iso/*.iso)
           (( ${#isos[@]} == 1 ))
-          bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 300 --memory 4096 --output out/boot-smoke
+          bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 300 --memory 2048 --output out/boot-smoke-2g
+          bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 300 --memory 4096 --output out/boot-smoke-4g
       - name: Run real UEFI installer integration lab on disposable qcow2
         run: |
           shopt -s nullglob
@@ -100,5 +101,16 @@ jobs:
             out/iso/*.iso
             out/iso/*.sha256
             out/iso/*.manifest.*.json
+            out/boot-smoke-2g/result.txt
+            out/boot-smoke-2g/serial.log
+            out/boot-smoke-2g/qemu.log
+            out/boot-smoke-2g/desktop.ppm
+            out/boot-smoke-4g/result.txt
+            out/boot-smoke-4g/serial.log
+            out/boot-smoke-4g/qemu.log
+            out/boot-smoke-4g/desktop.ppm
+            out/installer-lab/*.txt
+            out/installer-lab/*.log
+            out/installer-lab/*.ppm
           if-no-files-found: error
           retention-days: 14
