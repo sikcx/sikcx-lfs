@@ -29,6 +29,8 @@ jobs:
         run: bash tests/test-comatozze-install-plan.sh
       - name: Test Comatozze graphical installer safety boundary
         run: bash tests/test-comatozze-installer.sh
+      - name: Test Comatozze UEFI QEMU installer lab safety
+        run: bash tests/test-comatozze-qemu-installer-lab.sh
       - name: Test Comatozze release manifest validation
         run: bash tests/test-comatozze-release-manifest.sh
       - name: Test Comatozze Recovery Center
