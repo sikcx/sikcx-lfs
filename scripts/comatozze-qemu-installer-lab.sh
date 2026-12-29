@@ -73,7 +73,6 @@ common=(
   -drive "file=$DISK,format=qcow2,if=virtio,serial=COMATOZZE-QEMU-INSTALL-TEST"
   -netdev user,id=net0 -device virtio-net-pci,netdev=net0
   -display vnc=127.0.0.1:99 -monitor "unix:$MONITOR,server,nowait"
-  -no-reboot
 )
 
 printf '[lab] booting actual ISO under UEFI; disposable disk=%s\n' "$DISK"
@@ -99,13 +98,8 @@ wait "$PID" || true
 PID=""
 qemu-img check -q "$DISK" || die "installed qcow2 failed integrity check"
 
-boot_installed() {
-  local serial_log=$1 screenshot=$2 phase=$3 qemu_log=$4
-  rm -f -- "$MONITOR"
-  qemu-system-x86_64 "${common[@]}" -D "$qemu_log" -d guest_errors -serial "file:$serial_log" -boot order=c &
-  PID=$!
-  sleep 120
-  kill -0 "$PID" 2>/dev/null || die "$phase QEMU exited before screenshot"
+capture_screenshot() {
+  local screenshot=$1
   python3 - "$MONITOR" "$screenshot" <<'PY'
 import pathlib, socket, sys, time
 monitor, target = sys.argv[1:]
@@ -113,14 +107,14 @@ deadline = time.monotonic() + 30
 while time.monotonic() < deadline:
     try:
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); s.connect(monitor); break
-    except (OSError, ConnectionError): time.sleep(.25)
+    except OSError: time.sleep(.25)
 else: raise SystemExit("QEMU monitor unavailable")
 with s:
     s.settimeout(8)
     try: s.recv(4096)
     except OSError: pass
-    s.sendall(("screendump " + target + "\n").encode())
-    time.sleep(2)
+    s.sendall(("screendump " + target + "\\n").encode())
+    time.sleep(1)
     try: s.recv(4096)
     except OSError: pass
 p = pathlib.Path(target)
@@ -132,31 +126,49 @@ data=pathlib.Path(sys.argv[1]).read_bytes()
 if not data.startswith(b"P6"): raise SystemExit("not a PPM framebuffer")
 i=2; tokens=[]
 while len(tokens)<3:
-    while i<len(data) and data[i] in b" \t\r\n": i+=1
+    while i<len(data) and data[i] in b" \\t\\r\\n": i+=1
     if i<len(data) and data[i]==35:
-        while i<len(data) and data[i] not in b"\r\n": i+=1
+        while i<len(data) and data[i] not in b"\\r\\n": i+=1
         continue
     start=i
-    while i<len(data) and data[i] not in b" \t\r\n": i+=1
+    while i<len(data) and data[i] not in b" \\t\\r\\n": i+=1
     tokens.append(int(data[start:i]))
 w,h,m=tokens
 if i>=len(data): raise SystemExit("invalid PPM header")
-i += 2 if data[i:i+2]==b"\r\n" else 1
+i += 2 if data[i:i+2]==b"\\r\\n" else 1
 pixels=data[i:]
 if w<640 or h<480 or m!=255 or len(pixels)<w*h*3: raise SystemExit("invalid framebuffer data")
 sample=pixels[:w*h*3:max(3,(w*h*3)//50000)]
 if sum(v>12 for v in sample)/max(1,len(sample))<0.02: raise SystemExit("framebuffer appears blank")
 print(f"Captured nonblank {w}x{h} framebuffer")
 PY
-  kill "$PID" 2>/dev/null || true
-  wait "$PID" 2>/dev/null || true
-  PID=""
+}
+wait_for_login_marker() {
+  local marker=$1
+  local deadline=$((SECONDS + 360))
+  while ((SECONDS < deadline)); do
+    grep -Fq "$marker" "$BOOT1_LOG" 2>/dev/null && return 0
+    if grep -Fq 'COMATOZZE_QEMU_LOGIN' "$BOOT1_LOG" 2>/dev/null && grep -Fq 'RESULT=FAIL' "$BOOT1_LOG"; then
+      tail -n 160 "$BOOT1_LOG" >&2 || true
+      die "installed graphical login test failed"
+    fi
+    kill -0 "$PID" 2>/dev/null || { tail -n 120 "$BOOT1_LOG" >&2 || true; die "installed VM powered off before login verification"; }
+    sleep 2
+  done
+  tail -n 160 "$BOOT1_LOG" >&2 || true
+  die "timed out waiting for installed graphical login marker: $marker"
 }
 
-printf '[lab] first installed-system UEFI boot\n'
-boot_installed "$BOOT1_LOG" "$SCREEN1" "first installed boot" "$OUT/installed-boot1-qemu.log"
-printf '[lab] second installed-system UEFI boot\n'
-boot_installed "$BOOT2_LOG" "$SCREEN2" "second installed boot" "$OUT/installed-boot2-qemu.log"
+printf '[lab] booting installed system; verifying graphical autologin twice across reboot\\n'
+qemu-system-x86_64 "${common[@]}" -D "$OUT/installed-boots-qemu.log" -d guest_errors \\
+  -serial "file:$BOOT1_LOG" -boot order=c &
+PID=$!
+wait_for_login_marker 'COMATOZZE_QEMU_LOGIN boot=1 RESULT=PASS'
+capture_screenshot "$SCREEN1"
+wait_for_login_marker 'COMATOZZE_QEMU_LOGIN boot=2 RESULT=PASS'
+capture_screenshot "$SCREEN2"
+wait "$PID" || true
+PID=""
 
 cat > "$OUT/result.txt" <<EOF
 Comatozze OS QEMU installer integration lab
@@ -172,6 +184,6 @@ Verified by guest agent: GPT, EFI FAT32, Btrfs, @/@home/@log/@cache, fstab entri
 Installed-system boots: two
 Graphical framebuffer screenshots: two nonblank captures
 Host block devices attached: no
-Graphical user login: NOT AUTOMATED / NOT VERIFIED
+Graphical user login: two LightDM PAM autologin sessions verified across reboot
 EOF
 printf '[lab] PASS; evidence retained in %s\n' "$OUT"
