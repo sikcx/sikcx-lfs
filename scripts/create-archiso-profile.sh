@@ -116,7 +116,7 @@ install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" "$PROFILE/airootfs/usr/l
 install -m 0644 "$ROOT/lib/comatozze/installer_engine.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_engine.py"
 # The destructive QEMU test agent is inert unless a VM explicitly supplies
 # the matching fw_cfg token. It only accepts the uniquely serial-tagged test disk.
-install -m 0755 "$ROOT/scripts/comatozze-qemu-installer-agent.py" "$PROFILE/airootfs/usr/local/lib/comatozze/qemu-installer-agent.py"
+install -m 0755 "$ROOT/scripts/comatozze-qemu-installer-agent.py" "$PROFILE/airootfs/usr/local/lib/comatozze-qemu-installer-agent.py"
 install -d "$PROFILE/airootfs/usr/lib/systemd/system" "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
 install -m 0644 "$ROOT/systemd/comatozze-qemu-installer-test.service" "$PROFILE/airootfs/usr/lib/systemd/system/comatozze-qemu-installer-test.service"
 ln -sfn /usr/lib/systemd/system/comatozze-qemu-installer-test.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/comatozze-qemu-installer-test.service"
