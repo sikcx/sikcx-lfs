@@ -172,7 +172,7 @@ PID=""
 
 cat > "$OUT/result.txt" <<EOF
 Comatozze OS QEMU installer integration lab
-Result: INSTALLER_AND_TWO_BOOT_SCREENSHOTS_PASS
+Result: INSTALLER_TWO_GRAPHICAL_LOGINS_AND_REBOOT_PASS
 ISO: $(basename "$ISO")
 ISO SHA-256: $ISO_HASH
 Guest memory: $MEMORY MiB
