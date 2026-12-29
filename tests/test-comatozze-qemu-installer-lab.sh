@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory() as temporary:
     assert agent.main() == 0
 PY
 grep -Fq 'CZ-QEMU-INSTALL-TEST' "$AGENT"
+grep -Fq 'secrets.token_urlsafe(24)' "$AGENT"
+if grep -Fq 'Comatozze-QEMU-Test-2026!' "$AGENT"; then echo "QEMU agent must not embed a reusable password." >&2; exit 1; fi
 grep -Fq 'by_name/opt/comatozze/installer-test/raw' "$AGENT"
 grep -Fq 'Expected exactly one disposable QEMU disk' "$AGENT"
 grep -Fq 'engine.install(config)' "$AGENT"
