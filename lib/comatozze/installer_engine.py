@@ -364,20 +364,31 @@ def main():
     parser.add_argument("--config", required=True)
     args = parser.parse_args()
     path = Path(args.config)
+    failures = []
     try:
         c = json.loads(path.read_text())
         install(c)
     except (OSError, ValueError, InstallError, subprocess.SubprocessError) as exc:
-        print(f"INSTALLATION FAILED: {exc}", file=sys.stderr, flush=True)
-        sys.exit(1)
-    finally:
+        failures.append(("INSTALLATION FAILED", exc))
+    try:
         # Clean up only mounts created by this installer. Never unmount a
         # pre-existing /mnt supplied by the live session or another process.
         cleanup_installer_mounts()
+    except (OSError, InstallError, subprocess.SubprocessError) as exc:
+        failures.append(("INSTALLER CLEANUP FAILED", exc))
+    finally:
+        # Config may contain the account password; always attempt removal,
+        # even when installation and mount cleanup both fail.
         try:
             path.unlink()
-        except OSError:
+        except FileNotFoundError:
             pass
+        except OSError as exc:
+            failures.append(("SENSITIVE CONFIG CLEANUP FAILED", exc))
+    if failures:
+        for label, exc in failures:
+            print(f"{label}: {exc}", file=sys.stderr, flush=True)
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()
