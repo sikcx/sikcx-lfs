@@ -27,6 +27,11 @@ grep -Fq -- "-name 'work.backup*'" "$ROOT/scripts/build-comatozze-iso.sh"
 grep -q 'Removed stale Archiso work backup' "$ROOT/scripts/build-comatozze-iso.sh"
 grep -Fq "printf '%s\\n' \"\$source_commit\"" "$ROOT/scripts/create-archiso-profile.sh"
 grep -Fq '"$PROFILE/airootfs/usr/lib/systemd/user"' "$ROOT/scripts/create-archiso-profile.sh"
+[[ $(grep -Fc '# Put the installer directly on the live desktop' "$ROOT/scripts/create-archiso-profile.sh") -eq 1 ]]
+if grep -Fq ' "$PROFILE/pacman.conf" ||' "$ROOT/scripts/create-archiso-profile.sh"; then
+  echo "Archiso profile generator contains a stray duplicate tail." >&2
+  exit 1
+fi
 if grep -Fq -- 'mv -- "$path" "$backup"' "$ROOT/scripts/build-comatozze-iso.sh"; then
   echo "Clean builds must not preserve unbounded work backups." >&2
   exit 1
