@@ -110,7 +110,7 @@ while IFS= read -r -d '' tool_path; do
   tool="$(basename "$tool_path")"
   install -m 0755 "$tool_path" "$PROFILE/airootfs/usr/local/bin/$tool"
   ((tool_count += 1))
-done < <(find "$ROOT/bin" -maxdepth 1 -type f -print0 | sort -z)
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
 (( tool_count > 0 )) || { echo "No executable Comatozze CLI tools were found." >&2; exit 1; }
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
 install -m 0644 "$ROOT/lib/comatozze/installer_engine.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_engine.py"
