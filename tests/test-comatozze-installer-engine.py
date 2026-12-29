@@ -63,12 +63,17 @@ class InstallerEngineSafetyTests(unittest.TestCase):
         run_command.assert_not_called()
 
     def test_cleanup_unmounts_only_an_installer_owned_mount(self):
-        with mock.patch.object(engine, "_INSTALLER_MOUNTED", True), \
-             mock.patch.object(engine.shutil, "which", return_value="/usr/bin/tool"), \
-             mock.patch.object(engine.subprocess, "run") as run_command:
-            run_command.return_value.returncode = 0
-            engine.cleanup_installer_mounts()
-        self.assertEqual(run_command.call_args.args[0], ["umount", "-R", "/mnt"])
+        responses = [
+            mock.Mock(returncode=0, stdout="", stderr=""),
+            mock.Mock(returncode=0, stdout="", stderr=""),
+            mock.Mock(returncode=1, stdout="", stderr=""),
+        ]
+        with mock.patch.object(engine, "_INSTALLER_MOUNTED", True):
+            with mock.patch.object(engine.shutil, "which", return_value="/usr/bin/tool"):
+                with mock.patch.object(engine.subprocess, "run", side_effect=responses) as run_command:
+                    engine.cleanup_installer_mounts()
+        self.assertEqual(run_command.call_args_list[1].args[0], ["umount", "-R", "/mnt"])
+        self.assertEqual(run_command.call_count, 3)
 
     def test_cleanup_reports_failed_unmount_and_keeps_ownership_flag(self):
         responses = [
