@@ -114,6 +114,8 @@ jobs:
         run: bash tests/test-comatozze-boot.sh
       - name: Test Comatozze Log Center
         run: bash tests/test-comatozze-logs.sh
+      - name: Test Comatozze installer engine safety and cleanup
+        run: python tests/test-comatozze-installer-engine.py
       - name: Test Comatozze graphical installer planner
         run: bash tests/test-comatozze-installer.sh
       - name: Test disposable VM lab safety contract
