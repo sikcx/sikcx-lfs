@@ -25,6 +25,22 @@ CHECKS = {
         "description": "Current memory and swap availability.",
         "commands": [["free", "-h"]],
     },
+    "Boot and root filesystem": {
+        "description": "Kernel, firmware boot manager and root mount configuration.",
+        "commands": [["uname", "-r"], ["findmnt", "-no", "SOURCE,FSTYPE,OPTIONS", "/"], ["bootctl", "status", "--no-pager"]],
+    },
+    "Compressed memory": {
+        "description": "Inspect zram devices and kernel memory-pressure indicators.",
+        "commands": [["zramctl"], ["cat", "/proc/pressure/memory"]],
+    },
+    "Graphics devices": {
+        "description": "Inspect detected PCI devices and their bound kernel drivers.",
+        "commands": [["lspci", "-nnk"]],
+    },
+    "Power profile": {
+        "description": "Inspect active power profile and CPU frequency scaling driver.",
+        "commands": [["powerprofilesctl", "get"], ["cat", "/sys/devices/system/cpu/cpu0/cpufreq/scaling_driver"], ["cat", "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"]],
+    },
 }
 
 class MaintenanceCenter(Gtk.Application):
