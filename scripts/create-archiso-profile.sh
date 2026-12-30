@@ -208,7 +208,7 @@ printf '%s:%s\n' 'comatozze' 'comatozze' | chpasswd
 # The live-only installer can elevate only the fixed installer engine and config.
 # This rule is present in the live image only, never copied into installed systems.
 install -d -m 0755 /etc/sudoers.d
-printf 'comatozze ALL=(root) NOPASSWD: /usr/bin/python /usr/local/lib/comatozze/installer_engine.py --config /tmp/comatozze-installer-%s.json\n' "$(id -u comatozze)" > /etc/sudoers.d/90-comatozze-installer
+printf 'comatozze ALL=(root) NOPASSWD: /usr/bin/python3 /usr/local/lib/comatozze/installer_engine.py --config /tmp/comatozze-installer-%s.json\n' "$(id -u comatozze)" > /etc/sudoers.d/90-comatozze-installer
 chmod 0440 /etc/sudoers.d/90-comatozze-installer
 visudo -cf /etc/sudoers.d/90-comatozze-installer
 
