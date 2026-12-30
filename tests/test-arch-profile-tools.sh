@@ -119,6 +119,8 @@ while IFS= read -r -d '' source_tool; do
 done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0)
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze/installer_plan.py"
+install -m 0644 "$ROOT/lib/comatozze/support_bundle.py" \
+  "$TMP/profile/airootfs/usr/local/lib/comatozze/support_bundle.py"
 install -m 0755 "$ROOT/scripts/comatozze-qemu-installer-agent.py" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze-qemu-installer-agent.py"
 install -d "$TMP/profile/airootfs/usr/lib/systemd/system" \
