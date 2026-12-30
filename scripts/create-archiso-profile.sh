@@ -198,7 +198,7 @@ if ! id comatozze >/dev/null 2>&1; then
 else
   usermod --append --groups autologin comatozze
 fi
-passwd --lock comatozze
+printf '%s:%s\n' 'comatozze' 'comatozze' | chpasswd
 
 # The live-only installer can elevate only the fixed installer engine and config.
 # This rule is present in the live image only, never copied into installed systems.
