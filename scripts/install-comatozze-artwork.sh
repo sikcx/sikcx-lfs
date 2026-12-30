@@ -7,6 +7,7 @@ asset_root="$ROOT/images"
 wallpaper="$asset_root/wallpaper.png"
 lockscreen="$asset_root/lockscreen.png"
 bootscreen="$asset_root/bootscreen.png"
+portrait="$ROOT/customize/comatozze-portrait.txt"
 
 for asset in "$wallpaper" "$lockscreen" "$bootscreen"; do
   [[ -s "$asset" ]] || { printf 'ERROR: required artwork is missing: %s\n' "$asset" >&2; exit 1; }
@@ -26,6 +27,7 @@ install -m 0644 "$bootscreen" "$(target /usr/share/backgrounds/comatozze/image3.
 install -m 0644 "$wallpaper" "$(target /usr/share/backgrounds/comatozze/wallpaper.png)"
 install -m 0644 "$lockscreen" "$(target /usr/share/backgrounds/comatozze/lockscreen.png)"
 install -m 0644 "$bootscreen" "$(target /usr/share/plymouth/themes/comatozze/bootscreen.png)"
+install -m 0644 "$portrait" "$(target /usr/share/plymouth/themes/comatozze/portrait.txt)"
 
 cat > "$(target /usr/local/bin/comatozze-wallpaper-cycle)" <<'PYTHON'
 #!/usr/bin/env python3
@@ -143,12 +145,21 @@ ScriptFile=/usr/share/plymouth/themes/comatozze/comatozze.script
 PLYMOUTH
 
 cat > "$(target /usr/share/plymouth/themes/comatozze/comatozze.script)" <<'SCRIPT'
-splash_image = Image("bootscreen.png");
-splash_sprite = Sprite(splash_image);
-splash_sprite.SetX((Window.GetWidth() - splash_image.GetWidth()) / 2);
-splash_sprite.SetY((Window.GetHeight() - splash_image.GetHeight()) / 2);
-splash_sprite.SetZ(-10000);
+Window.SetBackgroundTopColor(0.012, 0.018, 0.035);
+Window.SetBackgroundBottomColor(0.012, 0.018, 0.035);
 SCRIPT
+line_number=0
+while IFS= read -r line || [[ -n "$line" ]]; do
+  escaped="${line//\\/\\\\}"
+  escaped="${escaped//\"/\\\"}"
+  printf 'portrait_image_%d = Image.Text("%s", 0.0, 0.82, 1.0);\n' "$line_number" "$escaped" >> "$(target /usr/share/plymouth/themes/comatozze/comatozze.script)"
+  printf 'portrait_sprite_%d = Sprite(portrait_image_%d);\n' "$line_number" "$line_number" >> "$(target /usr/share/plymouth/themes/comatozze/comatozze.script)"
+  printf 'portrait_sprite_%d.SetX((Window.GetWidth() - portrait_image_%d.GetWidth()) / 2);\n' "$line_number" "$line_number" >> "$(target /usr/share/plymouth/themes/comatozze/comatozze.script)"
+  printf 'portrait_sprite_%d.SetY((Window.GetHeight() - 576) / 2 + %d);\n' "$line_number" "$((line_number * 18))" >> "$(target /usr/share/plymouth/themes/comatozze/comatozze.script)"
+  printf 'portrait_sprite_%d.SetZ(10);\n' "$line_number" >> "$(target /usr/share/plymouth/themes/comatozze/comatozze.script)"
+  line_number=$((line_number + 1))
+done < "$portrait"
+[[ "$line_number" -eq 32 ]] || { echo "ERROR: expected 32 portrait rows, found $line_number" >&2; exit 1; }
 
 cat > "$(target /etc/plymouth/plymouthd.conf)" <<'PLYCONF'
 [Daemon]
