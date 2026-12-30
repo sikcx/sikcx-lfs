@@ -128,6 +128,10 @@ install -m 0644 "$ROOT/systemd/comatozze-qemu-installer-test.service" "$PROFILE/
 ln -sfn /usr/lib/systemd/system/comatozze-qemu-installer-test.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/comatozze-qemu-installer-test.service"
 install -d "$PROFILE/airootfs/usr/share/comatozze"
 install -m 0644 "$ROOT/iso/packages.x86_64" "$PROFILE/airootfs/usr/share/comatozze/packages.x86_64"
+# Give the live user a Comatozze Fastfetch logo instead of Arch's fallback.
+install -d "$PROFILE/airootfs/usr/share/comatozze" "$PROFILE/airootfs/etc/skel/.config/fastfetch"
+install -m 0644 "$ROOT/customize/fastfetch-logo.txt" "$PROFILE/airootfs/usr/share/comatozze/fastfetch-logo.txt"
+install -m 0644 "$ROOT/customize/fastfetch-config.jsonc" "$PROFILE/airootfs/etc/skel/.config/fastfetch/config.jsonc"
 install -m 0644 "$ROOT/systemd/user/comatozze-update-check.service" "$PROFILE/airootfs/usr/lib/systemd/user/comatozze-update-check.service"
 install -m 0644 "$ROOT/systemd/user/comatozze-update-check.timer" "$PROFILE/airootfs/usr/lib/systemd/user/comatozze-update-check.timer"
 cat > "$PROFILE/airootfs/usr/share/applications/comatozze-update-center.desktop" <<'UPDATE_DESKTOP'
