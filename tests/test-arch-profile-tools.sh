@@ -12,6 +12,7 @@ fi
 mkdir -p "$TMP/bin" "$TMP/profile/airootfs/usr/local/bin" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze" \
   "$TMP/profile/airootfs/usr/share/applications" \
+  "$TMP/profile/airootfs/etc/skel/Desktop" \
   "$TMP/profile/airootfs/usr/share/desktop-directories" \
   "$TMP/profile/airootfs/etc/xdg/menus/applications-merged"
 cat > "$TMP/bin/pacman" <<'PACMAN'
@@ -111,6 +112,7 @@ systemctl --root=/ enable power-profiles-daemon.service
 systemctl --root=/ enable firewalld.service
 systemctl --root=/ enable cups.service
 systemctl --root=/ enable systemd-timesyncd.service
+printf 'comatozze ALL=(root) NOPASSWD: /usr/bin/python3 /usr/local/lib/comatozze/installer_engine.py --config /tmp/comatozze-installer-1000.json\n' > /etc/sudoers.d/90-comatozze-installer
 CUSTOMIZE
 
 while IFS= read -r -d '' source_tool; do
@@ -119,6 +121,8 @@ while IFS= read -r -d '' source_tool; do
 done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0)
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze/installer_plan.py"
+install -m 0644 "$ROOT/lib/comatozze/installer_gui.py" \
+  "$TMP/profile/airootfs/usr/local/lib/comatozze/installer_gui.py"
 install -m 0644 "$ROOT/lib/comatozze/support_bundle.py" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze/support_bundle.py"
 install -m 0755 "$ROOT/scripts/comatozze-qemu-installer-agent.py" \
@@ -146,6 +150,18 @@ cat > "$TMP/profile/airootfs/etc/xdg/menus/applications-merged/comatozze.menu" <
   </Menu>
 </Menu>
 MENU
+cat > "$TMP/profile/airootfs/usr/share/applications/comatozze-installer.desktop" <<'INSTALLER'
+[Desktop Entry]
+Type=Application
+Name=Install Comatozze OS
+Exec=comatozze-installer
+INSTALLER
+cat > "$TMP/profile/airootfs/etc/skel/Desktop/Install-Comatozze-OS.desktop" <<'INSTALLER_SHORTCUT'
+[Desktop Entry]
+Type=Application
+Name=Install Comatozze OS
+Exec=comatozze-installer
+INSTALLER_SHORTCUT
 cat > "$TMP/profile/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
