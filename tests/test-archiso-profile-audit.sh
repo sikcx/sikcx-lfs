@@ -4,7 +4,7 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 PROFILE="$TMP/profile"
-mkdir -p "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/comatozze" "$PROFILE/airootfs/usr/share/applications"
+mkdir -p "$PROFILE/airootfs/usr/local/bin" "$PROFILE/airootfs/usr/local/lib/comatozze" "$PROFILE/airootfs/usr/share/applications" "$PROFILE/airootfs/etc/skel/Desktop"
 printf 'iso_name="fixture"\n' > "$PROFILE/profiledef.sh"
 : > "$PROFILE/pacman.conf"
 cp "$ROOT/iso/packages.x86_64" "$PROFILE/packages.x86_64"
@@ -16,6 +16,9 @@ while IFS= read -r -d '' source_tool; do
   install -m 0755 "$source_tool" "$PROFILE/airootfs/usr/local/bin/$(basename "$source_tool")"
 done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
 printf '# installer module fixture\n' > "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
+install -m 0644 "$ROOT/lib/comatozze/installer_gui.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_gui.py"
+printf '[Desktop Entry]\nExec=comatozze-installer\n' > "$PROFILE/airootfs/usr/share/applications/comatozze-installer.desktop"
+printf '[Desktop Entry]\nExec=comatozze-installer\n' > "$PROFILE/airootfs/etc/skel/Desktop/Install-Comatozze-OS.desktop"
 # Stage the real opt-in QEMU agent and its systemd unit exactly as the
 # profile builder does; the audit verifies both files and the enablement link.
 install -D -m 0755 "$ROOT/scripts/comatozze-qemu-installer-agent.py" \
