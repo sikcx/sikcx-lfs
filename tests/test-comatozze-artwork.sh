@@ -31,10 +31,21 @@ cmp "$ROOT/images/bootscreen.png" "$TMP/root/usr/share/plymouth/themes/comatozze
 python3 -m py_compile "$CYCLE"
 # New images dropped into the wallpaper directory are discovered automatically.
 cp "$ROOT/images/wallpaper.png" "$BG/image4.png"
+: > "$BG/empty.png"
+ln -s "$BG/image4.png" "$BG/linked.png"
 LIST="$(python3 "$CYCLE" --directory "$BG" --list)"
 grep -q "$BG/image4.png" <<<"$LIST"
 [[ "$(printf '%s\\n' "$LIST" | wc -l)" -ge 4 ]]
-python3 "$CYCLE" --directory "$BG" --once --dry-run >/dev/null
+! grep -q "$BG/empty.png" <<<"$LIST"
+! grep -q "$BG/linked.png" <<<"$LIST"
+! grep -q "$BG/lockscreen.png" <<<"$LIST"
+python3 "$CYCLE" --directory "$BG" --once --dry-run --seed 42 >/dev/null
+EMPTY="$TMP/empty-library"
+mkdir -p "$EMPTY"
+if python3 "$CYCLE" --directory "$EMPTY" --once --dry-run >/dev/null 2>&1; then
+  echo "Wallpaper manager accepted an empty library" >&2
+  exit 1
+fi
 if python3 "$CYCLE" --directory "$BG" --interval 0 --once --dry-run >/dev/null 2>&1; then
   echo "Wallpaper manager accepted an invalid interval" >&2
   exit 1
