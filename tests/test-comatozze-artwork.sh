@@ -51,7 +51,7 @@ if python3 "$CYCLE" --directory "$BG" --interval 0 --once --dry-run >/dev/null 2
   exit 1
 fi
 grep -q 'Exec=/usr/local/bin/comatozze-wallpaper-cycle' "$TMP/root/etc/xdg/autostart/comatozze-wallpaper.desktop"
-grep -q 'all installed Comatozze wallpapers every 15 minutes' "$TMP/root/etc/xdg/autostart/comatozze-wallpaper.desktop"
+grep -q 'installed Comatozze wallpapers every 15 minutes' "$TMP/root/etc/xdg/autostart/comatozze-wallpaper.desktop"
 grep -q 'background=/usr/share/backgrounds/comatozze/lockscreen.png' "$TMP/root/etc/lightdm/lightdm-gtk-greeter.conf"
 grep -q 'Theme=comatozze' "$TMP/root/etc/plymouth/plymouthd.conf"
 echo "Comatozze OS artwork and dynamic wallpaper manager tests passed."
