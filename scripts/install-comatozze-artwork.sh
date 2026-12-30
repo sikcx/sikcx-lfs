@@ -9,7 +9,7 @@ lockscreen="$asset_root/lockscreen.png"
 bootscreen="$asset_root/bootscreen.png"
 portrait="$ROOT/customize/comatozze-portrait.txt"
 
-for asset in "$wallpaper" "$lockscreen" "$bootscreen"; do
+for asset in "$wallpaper" "$lockscreen" "$bootscreen" "$portrait"; do
   [[ -s "$asset" ]] || { printf 'ERROR: required artwork is missing: %s\n' "$asset" >&2; exit 1; }
 done
 
