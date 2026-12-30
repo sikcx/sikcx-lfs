@@ -20,18 +20,19 @@ install -d "$(target /usr/share/backgrounds/comatozze)" \
   "$(target /etc/plymouth)" \
   "$(target /usr/local/bin)"
 
-# The three supplied artworks are also the three desktop wallpaper choices.
+# Keep the original three assets and compatibility paths.
 install -m 0644 "$wallpaper" "$(target /usr/share/backgrounds/comatozze/image1.png)"
 install -m 0644 "$lockscreen" "$(target /usr/share/backgrounds/comatozze/image2.png)"
 install -m 0644 "$bootscreen" "$(target /usr/share/backgrounds/comatozze/image3.png)"
-# Keep the original wallpaper path for compatibility with existing configs.
 install -m 0644 "$wallpaper" "$(target /usr/share/backgrounds/comatozze/wallpaper.png)"
 install -m 0644 "$lockscreen" "$(target /usr/share/backgrounds/comatozze/lockscreen.png)"
 install -m 0644 "$bootscreen" "$(target /usr/share/plymouth/themes/comatozze/bootscreen.png)"
 
 cat > "$(target /usr/local/bin/comatozze-wallpaper-cycle)" <<'PYTHON'
 #!/usr/bin/env python3
-"""Randomly rotate the three Comatozze wallpapers without immediate repeats."""
+"""Manage Comatozze wallpapers and rotate them without immediate repeats."""
+import argparse
+import os
 import random
 import shutil
 import subprocess
@@ -39,14 +40,23 @@ import sys
 import time
 from pathlib import Path
 
-WALLPAPERS = tuple(
-    Path("/usr/share/backgrounds/comatozze") / f"image{i}.png"
-    for i in range(1, 4)
-)
-INTERVAL = 900  # 15 minutes
+DEFAULT_DIRECTORY = Path("/usr/share/backgrounds/comatozze")
+DEFAULT_INTERVAL = 900
 
 
-def apply(path: Path) -> None:
+def discover(directory: Path) -> list[Path]:
+    supported = {".png", ".jpg", ".jpeg", ".webp"}
+    return sorted(
+        path for path in directory.iterdir()
+        if path.is_file() and path.suffix.lower() in supported
+        and path.name != "lockscreen.png"
+    )
+
+
+def apply(path: Path, dry_run: bool = False) -> None:
+    if dry_run:
+        print(f"Would apply {path}")
+        return
     command = shutil.which("plasma-apply-wallpaperimage")
     if not command:
         raise RuntimeError("plasma-apply-wallpaperimage is not installed")
@@ -54,25 +64,49 @@ def apply(path: Path) -> None:
 
 
 def main() -> int:
-    if not all(path.is_file() and path.stat().st_size for path in WALLPAPERS):
-        print("Comatozze wallpaper set is incomplete.", file=sys.stderr)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--directory", type=Path, default=DEFAULT_DIRECTORY)
+    parser.add_argument("--interval", type=int, default=int(
+        os.environ.get("COMATOZZE_WALLPAPER_INTERVAL", DEFAULT_INTERVAL)
+    ), help="rotation interval in seconds (default: 900)")
+    parser.add_argument("--once", action="store_true", help="apply one random wallpaper and exit")
+    parser.add_argument("--list", action="store_true", help="list available wallpapers and exit")
+    parser.add_argument("--dry-run", action="store_true", help="show the selected wallpaper without applying it")
+    args = parser.parse_args()
+
+    if args.interval < 1:
+        parser.error("--interval must be at least one second")
+    if not args.directory.is_dir():
+        print(f"Wallpaper directory does not exist: {args.directory}", file=sys.stderr)
         return 1
+    wallpapers = discover(args.directory)
+    if not wallpapers:
+        print(f"No supported wallpapers found in {args.directory}", file=sys.stderr)
+        return 1
+    if args.list:
+        print("\\n".join(str(path) for path in wallpapers))
+        return 0
+
     rng = random.SystemRandom()
     previous = None
     while True:
-        choices = [path for path in WALLPAPERS if path != previous]
+        choices = [path for path in wallpapers if path != previous] or wallpapers
         current = rng.choice(choices)
         try:
-            apply(current)
-            print(f"Applied {current.name}", flush=True)
+            apply(current, args.dry_run)
             previous = current
         except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
             print(f"Wallpaper rotation failed: {exc}", file=sys.stderr, flush=True)
-        time.sleep(INTERVAL)
+        if args.once:
+            return 0
+        time.sleep(args.interval)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        raise SystemExit(130)
 PYTHON
 chmod 0755 "$(target /usr/local/bin/comatozze-wallpaper-cycle)"
 
@@ -80,7 +114,7 @@ cat > "$(target /etc/xdg/autostart/comatozze-wallpaper.desktop)" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Comatozze OS Wallpaper
-Comment=Randomly rotate the three Comatozze wallpapers every 15 minutes
+Comment=Randomly rotate all installed Comatozze wallpapers every 15 minutes
 Exec=/usr/local/bin/comatozze-wallpaper-cycle
 OnlyShowIn=KDE;
 X-KDE-autostart-after=panel
@@ -116,5 +150,6 @@ cat > "$(target /etc/plymouth/plymouthd.conf)" <<'PLYCONF'
 Theme=comatozze
 PLYCONF
 
-printf 'Installed three Comatozze wallpapers with random 15-minute rotation, LightDM greeter background, and Plymouth theme into %s\\n' "${DESTDIR:-/}"
+printf 'Installed Comatozze artwork and a dynamic wallpaper manager into %s\\n' "${DESTDIR:-/}"
+printf 'Add any PNG, JPG, JPEG, or WebP wallpaper to /usr/share/backgrounds/comatozze; it is discovered automatically.\\n'
 printf 'Plymouth activation in the initramfs and bootloader remains an explicit boot-configuration step.\\n'
