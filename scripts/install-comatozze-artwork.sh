@@ -9,7 +9,7 @@ lockscreen="$asset_root/lockscreen.png"
 bootscreen="$asset_root/bootscreen.png"
 
 for asset in "$wallpaper" "$lockscreen" "$bootscreen"; do
-  [[ -s "$asset" ]] || { printf 'ERROR: required artwork is missing: %s\\n' "$asset" >&2; exit 1; }
+  [[ -s "$asset" ]] || { printf 'ERROR: required artwork is missing: %s\n' "$asset" >&2; exit 1; }
 done
 
 target() { printf '%s%s' "$DESTDIR" "$1"; }
@@ -93,7 +93,7 @@ def main() -> int:
             if not wallpapers:
                 raise RuntimeError(f"no supported wallpapers found in {args.directory}")
             if args.list:
-                print("\\n".join(str(path) for path in wallpapers))
+                print("\n".join(str(path) for path in wallpapers))
                 return 0
             choices = [path for path in wallpapers if path != previous] or wallpapers
             current = rng.choice(choices)
@@ -155,6 +155,6 @@ cat > "$(target /etc/plymouth/plymouthd.conf)" <<'PLYCONF'
 Theme=comatozze
 PLYCONF
 
-printf 'Installed Comatozze artwork and dynamic wallpaper manager into %s\\n' "${DESTDIR:-/}"
-printf 'New PNG, JPG, JPEG, and WebP files are discovered on every rotation.\\n'
-printf 'Plymouth activation in the initramfs and bootloader remains an explicit boot-configuration step.\\n'
+printf 'Installed Comatozze artwork and dynamic wallpaper manager into %s\n' "${DESTDIR:-/}"
+printf 'New PNG, JPG, JPEG, and WebP files are discovered on every rotation.\n'
+printf 'Plymouth activation in the initramfs and bootloader remains an explicit boot-configuration step.\n'
