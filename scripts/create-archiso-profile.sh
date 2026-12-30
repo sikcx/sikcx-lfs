@@ -105,6 +105,10 @@ ln -sfn /usr/lib/systemd/system/NetworkManager.service "$PROFILE/airootfs/etc/sy
 
 # Copy every executable CLI tool from the repository. This avoids a stale
 # hard-coded allowlist silently omitting newly added Comatozze applications.
+# Repair executable bits in the working checkout before staging. Git normally preserves
+# these modes, but ZIP extracts, copied trees and some filesystems can lose them.
+find "$ROOT/bin" -maxdepth 1 -type f -name 'comatozze-*' -exec chmod 0755 {} +
+
 tool_count=0
 while IFS= read -r -d '' tool_path; do
   tool="$(basename "$tool_path")"
