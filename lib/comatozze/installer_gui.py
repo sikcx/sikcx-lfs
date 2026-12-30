@@ -606,7 +606,7 @@ class Installer(Gtk.Application):
         config["password"] = ""
 
         def worker():
-            command = ["sudo", "-n", "/usr/bin/python",
+            command = ["sudo", "-n", "/usr/bin/python3",
                        "/usr/local/lib/comatozze/installer_engine.py",
                        "--config", str(config_path)]
             try:
