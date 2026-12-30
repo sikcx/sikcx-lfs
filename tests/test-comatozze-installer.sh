@@ -3,11 +3,13 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-APP="$ROOT/bin/comatozze-installer"
+APP="$ROOT/lib/comatozze/installer_gui.py"
+LAUNCHER="$ROOT/bin/comatozze-installer"
 ENGINE="$ROOT/lib/comatozze/installer_engine.py"
-[[ -x "$APP" ]] || { echo "Comatozze installer GUI must be executable." >&2; exit 1; }
+[[ -x "$LAUNCHER" ]] || { echo "Comatozze installer launcher must be executable." >&2; exit 1; }
+[[ -s "$APP" ]] || { echo "Comatozze GTK installer application is missing." >&2; exit 1; }
 [[ -f "$ENGINE" ]] || { echo "Comatozze installation engine is missing." >&2; exit 1; }
-PYTHONPYCACHEPREFIX="$TMP/pycache" python -m py_compile "$APP" "$ENGINE"
+PYTHONPYCACHEPREFIX="$TMP/pycache" python -m py_compile "$APP" "$LAUNCHER" "$ENGINE"
 python "$ROOT/tests/test-comatozze-install-plan.py"
 python "$ROOT/tests/test-comatozze-installer-engine.py"
 grep -q 'class Installer(Gtk.Application)' "$APP"
@@ -21,6 +23,10 @@ grep -q 'installer_engine.py' "$APP"
 grep -Fq 'os.O_EXCL | os.O_NOFOLLOW' "$APP"
 grep -Fq 'config_path.unlink(missing_ok=True)' "$APP"
 grep -Fq 'config["password"] = ""' "$APP"
+grep -Fq '"/usr/bin/python3"' "$APP"
+grep -Fq 'installer_gui.py' "$LAUNCHER"
+grep -Fq 'installer.log' "$LAUNCHER"
+grep -Fq 'kdialog' "$LAUNCHER"
 grep -q 'sgdisk' "$ENGINE"
 grep -q 'mkfs.fat' "$ENGINE"
 grep -q 'mkfs.btrfs' "$ENGINE"
