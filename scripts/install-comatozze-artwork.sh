@@ -20,7 +20,6 @@ install -d "$(target /usr/share/backgrounds/comatozze)" \
   "$(target /etc/plymouth)" \
   "$(target /usr/local/bin)"
 
-# Keep the original three assets and compatibility paths.
 install -m 0644 "$wallpaper" "$(target /usr/share/backgrounds/comatozze/image1.png)"
 install -m 0644 "$lockscreen" "$(target /usr/share/backgrounds/comatozze/image2.png)"
 install -m 0644 "$bootscreen" "$(target /usr/share/backgrounds/comatozze/image3.png)"
@@ -30,7 +29,7 @@ install -m 0644 "$bootscreen" "$(target /usr/share/plymouth/themes/comatozze/boo
 
 cat > "$(target /usr/local/bin/comatozze-wallpaper-cycle)" <<'PYTHON'
 #!/usr/bin/env python3
-"""Manage Comatozze wallpapers and rotate them without immediate repeats."""
+"""Discover and rotate Comatozze wallpapers, safely handling changing libraries."""
 import argparse
 import os
 import random
@@ -42,15 +41,20 @@ from pathlib import Path
 
 DEFAULT_DIRECTORY = Path("/usr/share/backgrounds/comatozze")
 DEFAULT_INTERVAL = 900
+SUPPORTED = {".png", ".jpg", ".jpeg", ".webp"}
 
 
 def discover(directory: Path) -> list[Path]:
-    supported = {".png", ".jpg", ".jpeg", ".webp"}
-    return sorted(
-        path for path in directory.iterdir()
-        if path.is_file() and path.suffix.lower() in supported
-        and path.name != "lockscreen.png"
-    )
+    try:
+        return sorted(
+            path for path in directory.iterdir()
+            if path.is_file() and not path.is_symlink()
+            and path.suffix.lower() in SUPPORTED
+            and path.name.lower() != "lockscreen.png"
+            and path.stat().st_size > 0
+        )
+    except OSError as exc:
+        raise RuntimeError(f"cannot read wallpaper directory {directory}: {exc}") from exc
 
 
 def apply(path: Path, dry_run: bool = False) -> None:
@@ -71,7 +75,8 @@ def main() -> int:
     ), help="rotation interval in seconds (default: 900)")
     parser.add_argument("--once", action="store_true", help="apply one random wallpaper and exit")
     parser.add_argument("--list", action="store_true", help="list available wallpapers and exit")
-    parser.add_argument("--dry-run", action="store_true", help="show the selected wallpaper without applying it")
+    parser.add_argument("--dry-run", action="store_true", help="show the selection without applying it")
+    parser.add_argument("--seed", type=int, help="optional deterministic seed for testing")
     args = parser.parse_args()
 
     if args.interval < 1:
@@ -79,24 +84,25 @@ def main() -> int:
     if not args.directory.is_dir():
         print(f"Wallpaper directory does not exist: {args.directory}", file=sys.stderr)
         return 1
-    wallpapers = discover(args.directory)
-    if not wallpapers:
-        print(f"No supported wallpapers found in {args.directory}", file=sys.stderr)
-        return 1
-    if args.list:
-        print("\\n".join(str(path) for path in wallpapers))
-        return 0
 
-    rng = random.SystemRandom()
+    rng = random.Random(args.seed) if args.seed is not None else random.SystemRandom()
     previous = None
     while True:
-        choices = [path for path in wallpapers if path != previous] or wallpapers
-        current = rng.choice(choices)
         try:
+            wallpapers = discover(args.directory)
+            if not wallpapers:
+                raise RuntimeError(f"no supported wallpapers found in {args.directory}")
+            if args.list:
+                print("\\n".join(str(path) for path in wallpapers))
+                return 0
+            choices = [path for path in wallpapers if path != previous] or wallpapers
+            current = rng.choice(choices)
             apply(current, args.dry_run)
             previous = current
         except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
             print(f"Wallpaper rotation failed: {exc}", file=sys.stderr, flush=True)
+            if args.once or args.list:
+                return 1
         if args.once:
             return 0
         time.sleep(args.interval)
@@ -114,7 +120,7 @@ cat > "$(target /etc/xdg/autostart/comatozze-wallpaper.desktop)" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Comatozze OS Wallpaper
-Comment=Randomly rotate all installed Comatozze wallpapers every 15 minutes
+Comment=Randomly rotate installed Comatozze wallpapers every 15 minutes
 Exec=/usr/local/bin/comatozze-wallpaper-cycle
 OnlyShowIn=KDE;
 X-KDE-autostart-after=panel
@@ -137,7 +143,6 @@ ScriptFile=/usr/share/plymouth/themes/comatozze/comatozze.script
 PLYMOUTH
 
 cat > "$(target /usr/share/plymouth/themes/comatozze/comatozze.script)" <<'SCRIPT'
-# Static branded splash. The image remains centered on all display sizes.
 splash_image = Image("bootscreen.png");
 splash_sprite = Sprite(splash_image);
 splash_sprite.SetX((Window.GetWidth() - splash_image.GetWidth()) / 2);
@@ -150,6 +155,6 @@ cat > "$(target /etc/plymouth/plymouthd.conf)" <<'PLYCONF'
 Theme=comatozze
 PLYCONF
 
-printf 'Installed Comatozze artwork and a dynamic wallpaper manager into %s\\n' "${DESTDIR:-/}"
-printf 'Add any PNG, JPG, JPEG, or WebP wallpaper to /usr/share/backgrounds/comatozze; it is discovered automatically.\\n'
+printf 'Installed Comatozze artwork and dynamic wallpaper manager into %s\\n' "${DESTDIR:-/}"
+printf 'New PNG, JPG, JPEG, and WebP files are discovered on every rotation.\\n'
 printf 'Plymouth activation in the initramfs and bootloader remains an explicit boot-configuration step.\\n'
