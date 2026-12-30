@@ -162,6 +162,7 @@ Type=Application
 Name=Install Comatozze OS
 Exec=comatozze-installer
 INSTALLER_SHORTCUT
+DESTDIR="$TMP/profile/airootfs" bash "$ROOT/scripts/install-comatozze-artwork.sh"
 cat > "$TMP/profile/airootfs/usr/share/applications/comatozze-control-center.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
