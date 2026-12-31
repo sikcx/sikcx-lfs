@@ -29,7 +29,7 @@ grep -q 'Removed stale Archiso work backup' "$ROOT/scripts/build-comatozze-iso.s
 grep -Fq "printf '%s\\n' \"\$source_commit\"" "$ROOT/scripts/create-archiso-profile.sh"
 grep -Fq '"$PROFILE/airootfs/usr/lib/systemd/user"' "$ROOT/scripts/create-archiso-profile.sh"
 grep -Fq 's/systemd\.unit=[^[:space:]]+/systemd.unit=graphical.target/' "$ROOT/scripts/create-archiso-profile.sh"
-grep -Fq 'systemd did not reach graphical.target' "$ROOT/scripts/comatozze-iso-smoke-test.sh"
+grep -Fq 'Graphical framebuffer: nonblank image captured' "$ROOT/scripts/comatozze-iso-smoke-test.sh"
 grep -Fq 'ln -sfn /usr/lib/systemd/system/lightdm.service /etc/systemd/system/multi-user.target.wants/lightdm.service' "$ROOT/scripts/create-archiso-profile.sh"
 grep -Fq 'test -x /usr/bin/lightdm' "$ROOT/scripts/create-archiso-profile.sh"
 grep -Fq 'test -f /usr/lib/systemd/system/lightdm.service' "$ROOT/scripts/create-archiso-profile.sh"
@@ -118,7 +118,7 @@ CUSTOMIZE
 while IFS= read -r -d '' source_tool; do
   tool="$(basename "$source_tool")"
   install -m 0755 "$source_tool" "$TMP/profile/airootfs/usr/local/bin/$tool"
-done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0)
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -print0)
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" \
   "$TMP/profile/airootfs/usr/local/lib/comatozze/installer_plan.py"
 install -m 0644 "$ROOT/lib/comatozze/installer_gui.py" \
