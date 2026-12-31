@@ -14,7 +14,7 @@ for tool in "${tools[@]}"; do printf '#!/bin/sh\nexit 0\n' > "$PROFILE/airootfs/
 # including tools added after the original fixture allowlist was written.
 while IFS= read -r -d '' source_tool; do
   install -m 0755 "$source_tool" "$PROFILE/airootfs/usr/local/bin/$(basename "$source_tool")"
-done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -print0 | sort -z)
 printf '# installer module fixture\n' > "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
 install -m 0644 "$ROOT/lib/comatozze/installer_gui.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_gui.py"
 printf '[Desktop Entry]\nExec=comatozze-installer\n' > "$PROFILE/airootfs/usr/share/applications/comatozze-installer.desktop"
