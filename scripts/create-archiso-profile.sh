@@ -105,16 +105,17 @@ ln -sfn /usr/lib/systemd/system/NetworkManager.service "$PROFILE/airootfs/etc/sy
 
 # Copy every executable CLI tool from the repository. This avoids a stale
 # hard-coded allowlist silently omitting newly added Comatozze applications.
-# Repair executable bits in the working checkout before staging. Git normally preserves
-# these modes, but ZIP extracts, copied trees and some filesystems can lose them.
-find "$ROOT/bin" -maxdepth 1 -type f -name 'comatozze-*' -exec chmod 0755 {} +
+# Repair executable bits for every regular CLI file before staging. This also
+# handles archives, copied working trees and filesystems that discard Git modes.
+# Do not filter on the old mode: that is exactly what fails after a ZIP extract.
+find "$ROOT/bin" -maxdepth 1 -type f -exec chmod 0755 {} +
 
 tool_count=0
 while IFS= read -r -d '' tool_path; do
   tool="$(basename "$tool_path")"
   install -m 0755 "$tool_path" "$PROFILE/airootfs/usr/local/bin/$tool"
   ((tool_count += 1))
-done < <(find "$ROOT/bin" -maxdepth 1 -type f -perm /111 -print0 | sort -z)
+done < <(find "$ROOT/bin" -maxdepth 1 -type f -print0 | sort -z)
 (( tool_count > 0 )) || { echo "No executable Comatozze CLI tools were found." >&2; exit 1; }
 install -m 0644 "$ROOT/lib/comatozze/installer_plan.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_plan.py"
 install -m 0644 "$ROOT/lib/comatozze/installer_gui.py" "$PROFILE/airootfs/usr/local/lib/comatozze/installer_gui.py"
