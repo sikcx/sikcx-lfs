@@ -52,7 +52,7 @@ trap cleanup EXIT INT TERM
 ISO_HASH_BEFORE=$(sha256sum -- "$ISO" | awk '{print $1}')
 qemu-img create -q -f qcow2 "$DISK" 16G
 qemu-system-x86_64 \
-  -machine pc -accel tcg,thread=multi -m "$MEMORY" -smp 2 \
+  -machine pc -accel tcg,thread=multi -m "$MEMORY" -smp 2 -vga std \
   -display vnc=127.0.0.1:99 -serial "file:$SERIAL_LOG" \
   -monitor "unix:$MONITOR,server,nowait" -no-reboot -boot order=d \
   -cdrom "$ISO" -drive "file=$DISK,format=qcow2,if=virtio" \
