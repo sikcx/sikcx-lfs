@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Comatozze OS GTK4 control center. All system changes are delegated to explicit CLI tools."""
+"""Comatozze OS Control Center — responsive launcher and live system dashboard."""
+import json
 import shutil
 import subprocess
+import threading
 from pathlib import Path
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gio, Gtk
+from gi.repository import Gio, GLib, Gtk, Gdk
 
 
 class ComatozzeCenter(Gtk.Application):
@@ -15,159 +17,244 @@ class ComatozzeCenter(Gtk.Application):
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.output = None
         self.css_provider = None
+        self.health_label = None
+        self.result_count = None
+        self.grid = None
+        self.search_entry = None
+        self.actions = []
+        self._request_id = 0
 
     def do_activate(self):
         window = Gtk.ApplicationWindow(application=self, title="Comatozze OS Control Center")
-        window.set_default_size(900, 660)
+        window.set_default_size(1040, 760)
+        window.set_size_request(680, 520)
         css_path = Path("/usr/share/gtk-4.0/comatozze.css")
         if css_path.is_file():
             self.css_provider = Gtk.CssProvider()
-            self.css_provider.load_from_path(str(css_path))
-            Gtk.StyleContext.add_provider_for_display(
-                window.get_display(), self.css_provider,
-                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-            )
-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        outer.set_margin_top(18)
-        outer.set_margin_bottom(18)
-        outer.set_margin_start(18)
-        outer.set_margin_end(18)
+            try:
+                self.css_provider.load_from_path(str(css_path))
+                Gtk.StyleContext.add_provider_for_display(
+                    window.get_display(), self.css_provider,
+                    Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            except GLib.Error:
+                self.css_provider = None
 
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        outer.set_margin_top(22); outer.set_margin_bottom(22)
+        outer.set_margin_start(24); outer.set_margin_end(24)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        identity = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
         title = Gtk.Label(label="Comatozze OS", xalign=0)
         title.add_css_class("title-1")
-        subtitle = Gtk.Label(
-            label="System tools • package management • performance • compatibility",
-            xalign=0
-        )
+        subtitle = Gtk.Label(label="Control Center  ·  System, devices and maintenance", xalign=0)
         subtitle.add_css_class("dim-label")
-        outer.append(title)
-        outer.append(subtitle)
+        identity.append(title); identity.append(subtitle)
+        header.append(identity)
+        spacer = Gtk.Box(hexpand=True); header.append(spacer)
+        refresh = Gtk.Button(label="Refresh overview")
+        refresh.connect("clicked", self.refresh_health)
+        header.append(refresh)
+        outer.append(header)
 
-        search_label = Gtk.Label(label="Find a tool", xalign=0)
-        search_label.add_css_class("heading")
-        outer.append(search_label)
+        dashboard = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        dashboard.add_css_class("card")
+        health_heading = Gtk.Label(label="SYSTEM HEALTH", xalign=0)
+        health_heading.add_css_class("heading")
+        dashboard.append(health_heading)
+        self.health_label = Gtk.Label(
+            label="Health overview has not been refreshed yet.", xalign=0, wrap=True)
+        self.health_label.set_selectable(True)
+        dashboard.append(self.health_label)
+        outer.append(dashboard)
+
+        search_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Search tools, diagnostics, packages…")
+        self.search_entry.set_placeholder_text("Search tools and system features…")
         self.search_entry.set_hexpand(True)
         self.search_entry.connect("search-changed", self.filter_actions)
-        outer.append(self.search_entry)
-
+        search_row.append(self.search_entry)
+        outer.append(search_row)
         self.result_count = Gtk.Label(xalign=0)
         self.result_count.add_css_class("dim-label")
         outer.append(self.result_count)
 
-        self.grid = Gtk.Grid(column_spacing=10, row_spacing=10)
-        grid = self.grid
+        self.grid = Gtk.FlowBox()
+        self.grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        self.grid.set_homogeneous(True)
+        self.grid.set_max_children_per_line(3)
+        self.grid.set_min_children_per_line(1)
+        self.grid.set_column_spacing(8)
+        self.grid.set_row_spacing(8)
+        self.grid.set_vexpand(False)
         self.actions = [
             ("System overview", self.show_info),
+            ("Live system status", self.show_status),
+            ("Diagnostics", self.show_diagnostics),
             ("Hardware Center", lambda *_: self.open_terminal(["comatozze-hardware"])),
+            ("System Monitor", lambda *_: self.open_terminal(["comatozze-system-monitor"])),
             ("Maintenance Center", lambda *_: self.open_terminal(["comatozze-maintenance"])),
             ("First Boot Assistant", lambda *_: self.open_terminal(["comatozze-first-boot"])),
             ("Network Center", lambda *_: self.open_terminal(["comatozze-network"])),
-            ("Desktop Experience Center", lambda *_: self.open_terminal(["comatozze-desktop"])),
-            ("System Monitor", lambda *_: self.open_terminal(["comatozze-system-monitor"])),
-            ("Driver Center", lambda *_: self.open_terminal(["comatozze-driver"])),
-            ("Gaming Center", lambda *_: self.open_terminal(["comatozze-gaming"])),
-            ("Theme Studio", lambda *_: self.open_terminal(["comatozze-theme"])),
-            ("Security Center", lambda *_: self.open_terminal(["comatozze-security"])),
-            ("Storage Center", lambda *_: self.open_terminal(["comatozze-storage"])),
+            ("Display Center", lambda *_: self.open_terminal(["comatozze-display"])),
             ("Audio Center", lambda *_: self.open_terminal(["comatozze-audio"])),
             ("Bluetooth Center", lambda *_: self.open_terminal(["comatozze-bluetooth"])),
-            ("Display Center", lambda *_: self.open_terminal(["comatozze-display"])),
+            ("Driver Center", lambda *_: self.open_terminal(["comatozze-driver"])),
+            ("Storage Center", lambda *_: self.open_terminal(["comatozze-storage"])),
+            ("Security Center", lambda *_: self.open_terminal(["comatozze-security"])),
             ("Boot Center", lambda *_: self.open_terminal(["comatozze-boot"])),
             ("Log Center", lambda *_: self.open_terminal(["comatozze-logs"])),
-            ("Live system status", self.show_status),
-            ("Diagnostics", self.show_diagnostics),
+            ("Gaming Center", lambda *_: self.open_terminal(["comatozze-gaming"])),
+            ("Theme Studio", lambda *_: self.open_terminal(["comatozze-theme"])),
+            ("Desktop Experience", lambda *_: self.open_terminal(["comatozze-desktop"])),
             ("Software Center", lambda *_: self.open_terminal(["comatozze-software"])),
-            ("Native package CLI", lambda *_: self.open_terminal(["comatozze-pkg"])),
-            ("Debian environment", lambda *_: self.open_terminal(["comatozze-deb"])),
-            ("Repository compatibility", lambda *_: self.open_terminal(["comatozze-cachyos"])),
-            ("Graphical installer", lambda *_: self.open_terminal(["comatozze-installer"])),
-            ("Backup verification", lambda *_: self.open_terminal(["comatozze-migrate", "verify"])),
-            ("Comatozze migration / backup", lambda *_: self.open_terminal(["comatozze-migrate", "help"])),
-            ("Comatozze Update Center", lambda *_: self.open_terminal(["comatozze", "update", "--check"])),
-            ("Kernel information", lambda *_: self.open_terminal(["comatozze", "kernels"])),
-            ("Backup scheduling", lambda *_: self.open_terminal(["comatozze", "backup"])),
+            ("Package Manager", lambda *_: self.open_terminal(["comatozze-pkg"])),
+            ("Update Center", lambda *_: self.open_gui(["comatozze-update-center"])),
+            ("Backup and Migration", lambda *_: self.open_terminal(["comatozze-migrate", "help"])),
             ("Recovery Center", lambda *_: self.open_gui(["comatozze-recovery"])),
-            ("Recovery inspection", lambda *_: self.open_terminal(["comatozze", "recovery", "inspect"])),
-            ("Create support report", lambda *_: self.open_terminal(["comatozze", "support-bundle"])),
+            ("Installer", lambda *_: self.open_gui(["comatozze-installer"])),
+            ("Debian Environment", lambda *_: self.open_terminal(["comatozze-deb"])),
+            ("Repository Compatibility", lambda *_: self.open_terminal(["comatozze-cachyos"])),
+            ("Support Report", lambda *_: self.open_terminal(["comatozze", "support-bundle"])),
+            ("Kernel Information", lambda *_: self.open_terminal(["comatozze", "kernels"])),
+            ("Backup Scheduling", lambda *_: self.open_terminal(["comatozze", "backup"])),
         ]
         self.render_actions(self.actions)
-        outer.append(grid)
+        action_scroll = Gtk.ScrolledWindow()
+        action_scroll.set_min_content_height(220)
+        action_scroll.set_max_content_height(340)
+        action_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        action_scroll.set_child(self.grid)
+        outer.append(action_scroll)
 
-        profile_label = Gtk.Label(label="Power profile (reversible)", xalign=0)
-        profile_label.add_css_class("heading")
-        outer.append(profile_label)
-        profiles = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        power_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        power_heading = Gtk.Label(label="Power profile", xalign=0)
+        power_heading.add_css_class("heading")
+        power_box.append(power_heading)
         for profile in ("power-saver", "balanced", "performance"):
             button = Gtk.Button(label=profile.replace("-", " ").title())
             button.connect("clicked", self.set_power_profile, profile)
-            profiles.append(button)
-        outer.append(profiles)
+            power_box.append(button)
+        outer.append(power_box)
 
-        output_label = Gtk.Label(label="Output", xalign=0)
-        output_label.add_css_class("heading")
-        outer.append(output_label)
-        self.output = Gtk.TextView()
-        self.output.set_editable(False)
-        self.output.set_cursor_visible(False)
-        self.output.set_monospace(True)
-        self.output.get_buffer().set_text(
-            "Welcome to Comatozze OS. Choose a tool above to inspect your system.\n"
-            "Package and repository changes always open in a terminal for review."
-        )
-        scroller = Gtk.ScrolledWindow()
-        scroller.set_vexpand(True)
-        scroller.set_child(self.output)
-        outer.append(scroller)
+        output_header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        output_title = Gtk.Label(label="Activity and command output", xalign=0)
+        output_title.add_css_class("heading")
+        output_header.append(output_title)
+        output_spacer = Gtk.Box(hexpand=True); output_header.append(output_spacer)
+        copy_button = Gtk.Button(label="Copy output")
+        copy_button.connect("clicked", self.copy_output)
+        output_header.append(copy_button)
+        outer.append(output_header)
+        self.output = Gtk.TextView(editable=False, cursor_visible=True, monospace=True,
+                                   wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        self.output.set_left_margin(10); self.output.set_right_margin(10)
+        self.output.set_top_margin(8); self.output.set_bottom_margin(8)
+        output_scroll = Gtk.ScrolledWindow(vexpand=True)
+        output_scroll.set_min_content_height(100)
+        output_scroll.set_child(self.output)
+        outer.append(output_scroll)
 
         footer = Gtk.Label(
-            label="Experimental build • test in a virtual machine before installing",
-            xalign=0
-        )
+            label="System changes require explicit actions and confirmation. Diagnostics are read-only.",
+            xalign=0, wrap=True)
         footer.add_css_class("dim-label")
         outer.append(footer)
         window.set_child(outer)
         window.present()
         self.show_info()
+        self.refresh_health()
 
     def render_actions(self, actions):
-        while self.grid.get_first_child() is not None:
-            self.grid.remove(self.grid.get_first_child())
-        for index, (label, callback) in enumerate(actions):
+        if self.grid is None:
+            return
+        child = self.grid.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            self.grid.remove(child)
+            child = nxt
+        for label, callback in actions:
             button = Gtk.Button(label=label)
             button.set_hexpand(True)
+            button.set_tooltip_text("Open " + label)
             button.connect("clicked", callback)
-            self.grid.attach(button, index % 2, index // 2, 1, 1)
+            self.grid.append(button)
         count = len(actions)
         self.result_count.set_text(
-            f"{count} tool{'s' if count != 1 else ''} available"
-            if count else "No matching tools. Try a different search."
-        )
+            f"{count} tools available" if count else "No matching tools. Try another search.")
 
     def filter_actions(self, entry):
         query = entry.get_text().strip().casefold()
-        matches = [
-            action for action in self.actions
-            if query in action[0].casefold()
-        ] if query else self.actions
+        matches = [item for item in self.actions if query in item[0].casefold()] if query else self.actions
         self.render_actions(matches)
 
-    def write_output(self, text):
+    def write_output(self, value):
         if self.output is not None:
-            self.output.get_buffer().set_text(text)
+            self.output.get_buffer().set_text(str(value).strip() or "(No output)")
 
     def run_readonly(self, argv):
-        try:
-            result = subprocess.run(argv, text=True, capture_output=True, timeout=20, check=False)
-            output = result.stdout
-            if result.stderr:
-                output += "\n" + result.stderr
-            if result.returncode:
-                output += f"\nCommand exited with status {result.returncode}."
-            self.write_output(output or "(No output)")
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            self.write_output(f"Could not run {' '.join(argv)}: {exc}")
+        self._request_id += 1
+        request_id = self._request_id
+        self.write_output("Running: " + " ".join(argv) + "\nPlease wait…")
+
+        def worker():
+            try:
+                result = subprocess.run(argv, text=True, capture_output=True,
+                                        timeout=35, check=False)
+                output = result.stdout
+                if result.stderr:
+                    output += "\n" + result.stderr
+                if result.returncode:
+                    output += f"\nCommand exited with status {result.returncode}."
+                output = output or "(No output)"
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                output = f"Could not run {' '.join(argv)}: {exc}"
+            GLib.idle_add(self._finish_output, request_id, output)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _finish_output(self, request_id, output):
+        if request_id == self._request_id:
+            self.write_output(output)
+        return GLib.SOURCE_REMOVE
+
+    def refresh_health(self, *_):
+        self.health_label.set_text("Checking system health…")
+
+        def worker():
+            try:
+                result = subprocess.run(["comatozze-doctor", "--json"],
+                                        text=True, capture_output=True,
+                                        timeout=30, check=False)
+                data = json.loads(result.stdout)
+                summary = data.get("summary", {})
+                ok = int(summary.get("ok", 0))
+                warnings = int(summary.get("warnings", 0))
+                failures = int(summary.get("failures", 0))
+                status = f"{ok} healthy  ·  {warnings} warnings  ·  {failures} failures"
+                details = []
+                for item in data.get("checks", []):
+                    if item.get("status") in ("warning", "failure", "failed"):
+                        details.append(f"{item.get('name', item.get('id', 'Check'))}: "
+                                       f"{item.get('message', item.get('detail', item.get('status')))}")
+                if details:
+                    status += "\n" + "\n".join(details[:4])
+                elif failures == 0 and warnings == 0:
+                    status += "  ·  No issues reported"
+            except (OSError, subprocess.SubprocessError, ValueError, TypeError, json.JSONDecodeError) as exc:
+                status = f"Health report unavailable: {exc}"
+            GLib.idle_add(self.health_label.set_text, status)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def copy_output(self, *_):
+        if self.output is None:
+            return
+        buffer = self.output.get_buffer()
+        start, end = buffer.get_bounds()
+        display = Gdk.Display.get_default()
+        if display:
+            display.get_clipboard().set_text(buffer.get_text(start, end, True))
 
     def show_info(self, *_):
         self.run_readonly(["comatozze", "info"])
@@ -176,7 +263,7 @@ class ComatozzeCenter(Gtk.Application):
         self.run_readonly(["comatozze", "status"])
 
     def show_diagnostics(self, *_):
-        self.run_readonly(["comatozze", "diagnostics"])
+        self.run_readonly(["comatozze", "doctor"])
 
     def set_power_profile(self, _button, profile):
         self.run_readonly(["comatozze", "performance", "set", profile])
@@ -192,15 +279,16 @@ class ComatozzeCenter(Gtk.Application):
             self.write_output(f"Could not open application: {exc}")
 
     def open_terminal(self, argv):
-        if not shutil.which("konsole"):
-            self.write_output("Konsole is not installed; run this command from a terminal: "
-                              + " ".join(argv))
+        terminal = next((name for name in ("konsole", "kgx", "xterm") if shutil.which(name)), None)
+        if not terminal:
+            self.write_output("No supported terminal is installed. Run: " + " ".join(argv))
             return
+        args = [terminal, "--hold", "-e", *argv] if terminal == "konsole" else [terminal, "-e", *argv]
         try:
-            subprocess.Popen(["konsole", "--hold", "-e", *argv])
-            self.write_output("Opened a terminal for: " + " ".join(argv))
+            subprocess.Popen(args)
+            self.write_output("Opened: " + " ".join(argv))
         except OSError as exc:
-            self.write_output(f"Could not open terminal: {exc}")
+            self.write_output(f"Could not open application: {exc}")
 
 
 if __name__ == "__main__":
