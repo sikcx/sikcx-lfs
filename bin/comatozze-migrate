@@ -162,6 +162,7 @@ backup_system() {
     cd "$backup_dir"
     find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
   )
+  verify_backup "$backup_dir" >/dev/null || { rm -rf -- "$backup_dir"; die "Backup failed its post-creation integrity verification."; }
   chmod -R go-rwx "$backup_dir"
   rm -rf -- "$tmp"
   trap - EXIT
