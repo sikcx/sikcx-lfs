@@ -20,6 +20,12 @@ grep -Fq 'contents: read' "$WORKFLOW"
 grep -Fq 'COMATOZZE_CHANNEL: nightly' "$WORKFLOW"
 grep -Fq 'verify-release-manifest.sh' "$WORKFLOW"
 grep -Fq 'sha256sum --check' "$WORKFLOW"
+grep -Fq 'Refusing unsafe checksum destination' "$BUILDER"
+grep -Fq 'mv -f -- "$checksum_tmp" "$ISO.sha256"' "$BUILDER"
+if grep -Fq 'Checksum output already exists' "$BUILDER"; then
+  echo "ERROR: a previous checksum must not block rebuilding the same ISO filename." >&2
+  exit 1
+fi
 grep -Fq 'NOPASSWD: /usr/bin/mkarchiso' "$WORKFLOW"
 grep -Fq 'visudo -cf' "$WORKFLOW"
 grep -Fq 'multilib' "$WORKFLOW"
