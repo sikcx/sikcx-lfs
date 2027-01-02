@@ -7,7 +7,7 @@ trap 'rm -rf -- "$TMP"' EXIT
 bash -n "$APP"
 help="$(bash "$APP" --help)"
 grep -q 'nonblank graphical framebuffer' <<<"$help"
-grep -q 'nonblank framebuffer' <<<"$help"
+grep -q 'Display-manager journal wording is not a boot gate' <<<"$help"
 grep -q 'VNC' <<<"$help"
 ! grep -q 'pam_unix' "$APP"
 grep -Fq 'dump_boot_diagnostics' "$APP"
