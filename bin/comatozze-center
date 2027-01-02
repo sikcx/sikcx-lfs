@@ -23,6 +23,8 @@ class ComatozzeCenter(Gtk.Application):
         self.search_entry = None
         self.actions = []
         self._request_id = 0
+        self.metric_labels = {}
+        self._cpu_previous = None
 
     def do_activate(self):
         window = Gtk.ApplicationWindow(application=self, title="Comatozze OS Control Center")
@@ -56,6 +58,22 @@ class ComatozzeCenter(Gtk.Application):
         refresh.connect("clicked", self.refresh_health)
         header.append(refresh)
         outer.append(header)
+
+        metrics = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        metrics.set_homogeneous(True)
+        for key, heading in (("cpu", "PROCESSOR"), ("memory", "MEMORY"), ("storage", "ROOT STORAGE")):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+            card.add_css_class("card")
+            name = Gtk.Label(label=heading, xalign=0)
+            name.add_css_class("caption-heading")
+            value = Gtk.Label(label="Measuring…", xalign=0)
+            value.add_css_class("title-3")
+            detail = Gtk.Label(label="Live system metric", xalign=0)
+            detail.add_css_class("dim-label")
+            card.append(name); card.append(value); card.append(detail)
+            metrics.append(card)
+            self.metric_labels[key] = (value, detail)
+        outer.append(metrics)
 
         dashboard = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         dashboard.add_css_class("card")
@@ -164,6 +182,8 @@ class ComatozzeCenter(Gtk.Application):
         window.present()
         self.show_info()
         self.refresh_health()
+        self.refresh_metrics()
+        GLib.timeout_add_seconds(4, self.refresh_metrics)
 
     def render_actions(self, actions):
         if self.grid is None:
@@ -217,6 +237,48 @@ class ComatozzeCenter(Gtk.Application):
         if request_id == self._request_id:
             self.write_output(output)
         return GLib.SOURCE_REMOVE
+
+    def refresh_metrics(self):
+        try:
+            with open("/proc/stat", encoding="ascii") as stream:
+                fields = stream.readline().split()[1:]
+            values = [int(value) for value in fields]
+            idle = values[3] + (values[4] if len(values) > 4 else 0)
+            total = sum(values)
+            cpu_text = "—"
+            if self._cpu_previous is not None:
+                old_total, old_idle = self._cpu_previous
+                delta_total, delta_idle = total - old_total, idle - old_idle
+                if delta_total > 0:
+                    cpu_text = "{:.0f}%".format(100 * (delta_total - delta_idle) / delta_total)
+            self._cpu_previous = (total, idle)
+            self.metric_labels["cpu"][0].set_text(cpu_text)
+            self.metric_labels["cpu"][1].set_text("Usage · updates every 4 seconds")
+
+            memory = {}
+            with open("/proc/meminfo", encoding="ascii") as stream:
+                for line in stream:
+                    key, _, rest = line.partition(":")
+                    if key in ("MemTotal", "MemAvailable"):
+                        memory[key] = int(rest.split()[0]) * 1024
+            total_mem = memory.get("MemTotal", 0)
+            available = memory.get("MemAvailable", 0)
+            used = max(0, total_mem - available)
+            if total_mem:
+                self.metric_labels["memory"][0].set_text("{:.0f}%".format(100 * used / total_mem))
+                self.metric_labels["memory"][1].set_text("{:.1f} / {:.1f} GiB used".format(used / 1024**3, total_mem / 1024**3))
+            else:
+                self.metric_labels["memory"][0].set_text("Unavailable")
+                self.metric_labels["memory"][1].set_text("Memory metrics not found")
+
+            usage = shutil.disk_usage("/")
+            used_disk = usage.total - usage.free
+            self.metric_labels["storage"][0].set_text("{:.0f}%".format(100 * used_disk / usage.total))
+            self.metric_labels["storage"][1].set_text("{:.1f} / {:.1f} GiB used".format(used_disk / 1024**3, usage.total / 1024**3))
+        except (OSError, ValueError, ZeroDivisionError) as exc:
+            self.metric_labels["cpu"][0].set_text("Unavailable")
+            self.metric_labels["cpu"][1].set_text(str(exc))
+        return GLib.SOURCE_CONTINUE
 
     def refresh_health(self, *_):
         self.health_label.set_text("Checking system health…")
