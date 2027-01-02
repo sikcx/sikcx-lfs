@@ -26,8 +26,11 @@ grep -Fq 'multilib' "$WORKFLOW"
 grep -Fq 'if ! grep -Fxq "[multilib]"' "$WORKFLOW"
 grep -Fq '/etc/pacman.d/mirrorlist' "$WORKFLOW"
 grep -Fq 'sudo mkarchiso' "$BUILDER"
-grep -Fq -- '--memory 2048' "$WORKFLOW" || { echo "ISO workflow must test low-memory graphical startup." >&2; exit 1; }
-grep -Fq -- '--memory 4096' "$WORKFLOW" || { echo "ISO workflow must test normal-memory graphical startup." >&2; exit 1; }
+grep -Fq -- '--memory 4096' "$WORKFLOW" || { echo "ISO workflow must test KDE startup with realistic guest memory." >&2; exit 1; }
+if grep -Fq -- '--memory 2048' "$WORKFLOW"; then
+  echo "ERROR: do not gate the supported KDE desktop on an undersized 2 GiB CI guest." >&2
+  exit 1
+fi
 grep -Fq 'comatozze-qemu-installer-lab.sh' "$WORKFLOW" || { echo "ISO workflow must run the real installer integration lab." >&2; exit 1; }
 grep -Fq 'out/installer-lab/*.ppm' "$WORKFLOW" || { echo "Installer screenshots must be retained as CI artifacts." >&2; exit 1; }
 grep -Fq 'if: always()' "$WORKFLOW" || { echo "VM diagnostics must upload even when a test fails." >&2; exit 1; }
