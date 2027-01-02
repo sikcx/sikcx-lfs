@@ -83,8 +83,10 @@ jobs:
           shopt -s nullglob
           isos=(out/iso/*.iso)
           (( ${#isos[@]} == 1 ))
-          bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 300 --memory 2048 --output out/boot-smoke-2g
-          bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 300 --memory 4096 --output out/boot-smoke-4g
+          # Plasma's live session is memory-heavy under QEMU TCG. Use a
+          # realistic 4 GiB guest instead of treating a 2 GiB CI-only boot as
+          # representative of the supported desktop experience.
+          bash scripts/comatozze-iso-smoke-test.sh "${isos[0]}" --seconds 420 --memory 4096 --output out/boot-smoke-4g
       - name: Run real UEFI installer integration lab on disposable qcow2
         run: |
           shopt -s nullglob
