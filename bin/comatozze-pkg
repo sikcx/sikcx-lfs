@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+usage() {
+  cat <<'EOF'
+Comatozze OS package helper
+
+Native repositories (pacman/ALPM):
+  comatozze-pkg search QUERY
+  comatozze-pkg info PACKAGE
+  comatozze-pkg install PACKAGE...
+  comatozze-pkg remove PACKAGE...
+  comatozze-pkg update
+
+AUR source builds (community-maintained; review before building):
+  comatozze-pkg aur-search QUERY
+  comatozze-pkg aur-info PACKAGE
+  comatozze-pkg aur-install PACKAGE
+
+AUR packages are not official Comatozze OS packages. PKGBUILDs execute build
+instructions as your user; inspect every build and install script first.
+EOF
+}
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "Required command not found: $1"; }
+valid_pkg() { [[ "$1" =~ ^[a-zA-Z0-9@._+-]+$ ]]; }
+[[ $EUID -ne 0 ]] || die "Run this helper as your normal user, never as root."
+
+cmd="${1:-help}"
+[[ $# -gt 0 ]] && shift || true
+case "$cmd" in
+  help|-h|--help) usage ;;
+  search)
+    [[ $# -ge 1 ]] || die "Usage: comatozze-pkg search QUERY"
+    need pacman; pacman -Ss -- "$@"
+    ;;
+  info)
+    [[ $# -eq 1 ]] && valid_pkg "$1" || die "Usage: comatozze-pkg info PACKAGE"
+    need pacman; pacman -Si "$1"
+    ;;
+  install)
+    [[ $# -ge 1 ]] || die "Usage: comatozze-pkg install PACKAGE..."
+    need pacman; need sudo
+    for p in "$@"; do valid_pkg "$p" || die "Invalid package name: $p"; done
+    sudo pacman -S --needed -- "$@"
+    ;;
+  remove)
+    [[ $# -ge 1 ]] || die "Usage: comatozze-pkg remove PACKAGE..."
+    need pacman; need sudo
+    for p in "$@"; do valid_pkg "$p" || die "Invalid package name: $p"; done
+    sudo pacman -Rns -- "$@"
+    ;;
+  update)
+    [[ $# -eq 0 ]] || die "Usage: comatozze-pkg update"
+    need pacman; need sudo; sudo pacman -Syu
+    ;;
+  aur-search|aur-info)
+    [[ $# -ge 1 ]] || die "Usage: comatozze-pkg $cmd QUERY"
+    need python
+    python - "$cmd" "$@" <<'PY'
+import json, sys, urllib.parse, urllib.request
+mode, *terms = sys.argv[1:]
+query = " ".join(terms)
+endpoint = "search" if mode == "aur-search" else "info"
+url = "https://aur.archlinux.org/rpc/v5/" + endpoint + "/" + urllib.parse.quote(query)
+try:
+    with urllib.request.urlopen(url, timeout=20) as response:
+        payload = json.load(response)
+except Exception as exc:
+    raise SystemExit(f"AUR request failed: {exc}")
+if payload.get("type") == "error":
+    raise SystemExit(payload.get("error", "AUR returned an error"))
+for item in payload.get("results", []):
+    print(f"{item.get('Name','?')}  {item.get('Version','')}  votes={item.get('NumVotes',0)}")
+    if item.get("Description"):
+        print("  " + item["Description"])
+PY
+    ;;
+  aur-install)
+    [[ $# -eq 1 ]] && valid_pkg "$1" || die "Usage: comatozze-pkg aur-install PACKAGE"
+    need git; need makepkg
+    pkg="$1"
+    cache="${XDG_CACHE_HOME:-$HOME/.cache}/comatozze/aur"
+    mkdir -p "$cache"
+    work="$cache/$pkg"
+    [[ ! -e "$work" ]] || die "Build directory already exists: $work. Review/remove it manually before retrying."
+    git clone --depth 1 "https://aur.archlinux.org/$pkg.git" "$work"
+    [[ -f "$work/PKGBUILD" ]] || die "AUR checkout did not contain PKGBUILD"
+    origin="$(git -C "$work" remote get-url origin)"
+    [[ "$origin" == "https://aur.archlinux.org/$pkg.git" ]] || die "Unexpected Git origin: $origin"
+    printf '\n===== Review complete PKGBUILD: %s =====\n' "$pkg"
+    cat "$work/PKGBUILD"
+    shopt -s nullglob
+    install_scripts=("$work"/*.install)
+    for f in "${install_scripts[@]}"; do
+      printf '\n===== Review install script: %s =====\n' "$(basename "$f")"
+      cat "$f"
+    done
+    printf '\nThis community recipe is not reviewed or endorsed by Comatozze OS.\n'
+    read -r -p "Build and install this PKGBUILD as your user? Type BUILD to continue: " answer
+    [[ "$answer" == "BUILD" ]] || die "Build cancelled. Source checkout retained at $work"
+    (cd "$work" && makepkg --verifysource && makepkg --syncdeps --cleanbuild --install)
+    printf '\nBuild directory retained for inspection: %s\n' "$work"
+    ;;
+  *) usage; die "Unknown command: $cmd" ;;
+esac

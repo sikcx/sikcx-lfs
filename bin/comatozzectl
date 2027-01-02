@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+usage() {
+  cat <<'EOF'
+Comatozze OS system utility
+
+  comatozzectl info                    Show OS, kernel, CPU and memory summary
+  comatozzectl cpu-tier                Detect safe x86-64 capability tier
+  comatozzectl diagnostics             Check core desktop and package-manager commands
+  comatozzectl doctor                  Run read-only system health checks
+  comatozzectl performance             Show available power profiles
+  comatozzectl performance set PROFILE Set balanced, power-saver or performance
+  comatozzectl update                  Request an interactive full system update
+EOF
+}
+case "${1:-help}" in
+  help|-h|--help) usage ;;
+  info)
+    printf 'Comatozze OS\n'
+    [[ -r /etc/os-release ]] && . /etc/os-release && printf 'OS: %s\n' "${PRETTY_NAME:-unknown}"
+    printf 'Kernel: %s\n' "$(uname -r)"
+    printf 'Architecture: %s\n' "$(uname -m)"
+    if command -v lscpu >/dev/null 2>&1; then lscpu | grep -E '^(Model name|CPU\(s\)|Architecture):' || true; fi
+    if command -v free >/dev/null 2>&1; then free -h; fi
+    ;;
+  cpu-tier)
+    SCRIPT="$(dirname -- "$(readlink -f -- "$0")")/comatozze-detect-cpu-tier"
+    [[ -x "$SCRIPT" ]] || { echo "CPU detector is not installed." >&2; exit 1; }
+    "$SCRIPT"
+    ;;
+  diagnostics)
+    for cmd in pacman systemctl NetworkManager nmcli podman makepkg; do
+      if command -v "$cmd" >/dev/null 2>&1; then printf 'OK      %s\n' "$cmd"; else printf 'MISSING %s\n' "$cmd"; fi
+    done
+    systemctl is-active --quiet NetworkManager && echo "OK      NetworkManager active" || echo "WARN    NetworkManager not active"
+    ;;
+  doctor)
+    SCRIPT="$(dirname -- "$(readlink -f -- "$0")")/comatozze-doctor"
+    [[ -x "$SCRIPT" ]] || { echo "comatozze-doctor is not installed." >&2; exit 1; }
+    exec "$SCRIPT" "${@:2}"
+    ;;
+  performance)
+    shift || true
+    if [[ "${1:-}" == "set" ]]; then
+      [[ $# -eq 2 ]] || { echo "Usage: comatozzectl performance set balanced|power-saver|performance" >&2; exit 2; }
+      case "$2" in balanced|power-saver|performance) ;; *) echo "Invalid profile: $2" >&2; exit 2 ;; esac
+      command -v powerprofilesctl >/dev/null 2>&1 || { echo "power-profiles-daemon is not installed." >&2; exit 1; }
+      exec powerprofilesctl set "$2"
+    fi
+    [[ $# -eq 0 ]] || { echo "Usage: comatozzectl performance [set PROFILE]" >&2; exit 2; }
+    command -v powerprofilesctl >/dev/null 2>&1 || { echo "power-profiles-daemon is not installed." >&2; exit 1; }
+    powerprofilesctl get
+    powerprofilesctl list
+    ;;
+  update)
+    command -v comatozze-pkg >/dev/null 2>&1 || { echo "comatozze-pkg is not installed." >&2; exit 1; }
+    exec comatozze-pkg update
+    ;;
+  *) usage; exit 2 ;;
+esac

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+SCRIPT="/usr/local/lib/comatozze/configure-cachyos-repos.sh"
+[[ -x "$SCRIPT" ]] || { echo "CachyOS repository configurator is not installed." >&2; exit 1; }
+case "${1:-}" in
+  enable)
+    echo "This changes /etc/pacman.conf after checking CPU features, keyring and mirrorlist."
+    echo "It does not migrate packages or replace pacman."
+    read -r -p "Type ENABLE to proceed: " answer
+    [[ "$answer" == "ENABLE" ]] || { echo "Cancelled."; exit 1; }
+    exec sudo "$SCRIPT" enable
+    ;;
+  disable)
+    read -r -p "Type DISABLE to remove the Comatozze-managed repository configuration: " answer
+    [[ "$answer" == "DISABLE" ]] || { echo "Cancelled."; exit 1; }
+    exec sudo "$SCRIPT" disable
+    ;;
+  *)
+    echo "Usage: comatozze-cachyos enable|disable"
+    exit 2
+    ;;
+esac

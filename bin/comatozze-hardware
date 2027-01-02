@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Comatozze OS Hardware Center — read-only system inventory."""
+import shutil
+import subprocess
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, Gtk
+
+COMMANDS = {
+    "Overview": [["inxi", "-Fxxxz"], ["uname", "-srmo"], ["hostnamectl", "status"]],
+    "Processor": [["lscpu"]],
+    "Memory": [["free", "-h"]],
+    "Graphics": [["lspci", "-nnk"], ["vulkaninfo", "--summary"], ["vainfo"]],
+    "Storage devices": [["lsblk", "-e7", "-o", "NAME,PATH,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL"]],
+    "Storage health discovery": [["smartctl", "--scan"], ["nvme", "list"]],
+    "USB devices": [["lsusb", "-t"]],
+    "Network": [["nmcli", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"], ["iw", "dev"]],
+    "Audio": [["wpctl", "status"], ["aplay", "-l"]],
+    "Battery and power": [["upower", "-d"], ["powerprofilesctl", "get"], ["powerprofilesctl", "list"]],
+    "Thermals and fans": [["sensors"]],
+}
+
+class HardwareCenter(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.comatozze.HardwareCenter",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.output = None
+        self.status = None
+        self.selector = None
+
+    def do_activate(self):
+        window = Gtk.ApplicationWindow(application=self, title="Comatozze Hardware Center")
+        window.set_default_size(1040, 720)
+        window.set_size_request(760, 560)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        root.set_margin_top(24)
+        root.set_margin_bottom(24)
+        root.set_margin_start(28)
+        root.set_margin_end(28)
+        heading = Gtk.Label(label="Hardware Center", xalign=0)
+        heading.add_css_class("title-1")
+        subtitle = Gtk.Label(
+            label="A live, read-only view of hardware, battery, thermals, USB devices and storage health discovery. No firmware, drivers or disks are changed.",
+            xalign=0, wrap=True
+        )
+        subtitle.add_css_class("dim-label")
+        root.append(heading)
+        root.append(subtitle)
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.selector = Gtk.DropDown.new_from_strings(list(COMMANDS))
+        self.selector.set_hexpand(True)
+        self.selector.connect("notify::selected", self.on_selection)
+        toolbar.append(self.selector)
+        refresh = Gtk.Button(label="Refresh")
+        refresh.connect("clicked", self.refresh)
+        toolbar.append(refresh)
+        root.append(toolbar)
+        self.output = Gtk.TextView()
+        self.output.set_editable(False)
+        self.output.set_cursor_visible(False)
+        self.output.set_monospace(True)
+        self.output.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_vexpand(True)
+        scroll.set_child(self.output)
+        root.append(scroll)
+        self.status = Gtk.Label(
+            label="READ-ONLY: no disk writes, partition changes, firmware updates, driver installs or power-setting changes.",
+            xalign=0, wrap=True
+        )
+        self.status.add_css_class("dim-label")
+        root.append(self.status)
+        window.set_child(root)
+        window.present()
+        self.refresh()
+
+    def on_selection(self, *_):
+        self.refresh()
+
+    def refresh(self, *_):
+        section = list(COMMANDS)[self.selector.get_selected()]
+        output = []
+        for argv in COMMANDS[section]:
+            if not shutil.which(argv[0]):
+                output.append(f"$ {' '.join(argv)}\nNot installed: {argv[0]}\n")
+                continue
+            try:
+                result = subprocess.run(
+                    argv, capture_output=True, text=True, timeout=12, check=False
+                )
+                body = result.stdout.strip()
+                if result.stderr.strip():
+                    body += "\n" + result.stderr.strip()
+                if result.returncode:
+                    body += f"\nCommand exited with status {result.returncode}."
+                output.append(f"$ {' '.join(argv)}\n{body or '(No output)'}\n")
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                output.append(f"$ {' '.join(argv)}\nInspection failed: {exc}\n")
+        self.output.get_buffer().set_text("\n".join(output))
+        self.status.set_text(f"{section} · read-only inspection · refresh to update")
+
+if __name__ == "__main__":
+    HardwareCenter().run([])

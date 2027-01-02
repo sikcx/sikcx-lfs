@@ -1,0 +1,150 @@
+name: Validate Comatozze OS Arch edition and CachyOS migration
+
+on:
+  push:
+    branches: [cachyos-inspired]
+  pull_request:
+    branches: [cachyos-inspired]
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check shell syntax
+        run: |
+          bash -n scripts/setup-arch-test-host.sh
+          bash -n tests/test-setup-arch-test-host.sh
+          bash -n scripts/check-arch-host.sh
+          bash -n scripts/validate-arch-profile.sh
+          bash -n scripts/create-archiso-profile.sh
+          bash -n scripts/build-comatozze-iso.sh
+          bash -n scripts/check-package-resolution.sh
+          bash -n scripts/audit-archiso-profile.sh
+          bash -n scripts/verify-iso.sh
+          bash -n scripts/create-release-manifest.sh
+          bash -n scripts/verify-release-manifest.sh
+          bash -n tests/test-comatozze-release-manifest.sh
+          bash -n scripts/configure-cachyos-repos.sh
+          bash -n scripts/install-comatozze-artwork.sh
+          bash -n scripts/install-comatozze-identity.sh
+          bash -n tests/test-comatozze-identity.sh
+          bash -n tests/test-comatozze-status.sh
+          bash -n scripts/configure-comatozze-plymouth-profile.sh
+          bash -n tests/test-comatozze-plymouth-profile.sh
+          bash -n tests/test-comatozze-artwork.sh
+          bash -n tests/test-comatozze-google-shortcut.sh
+          bash -n bin/comatozze
+          bash -n tests/test-comatozze-self-update.sh
+          bash -n bin/comatozze-doctor
+          bash -n tests/test-comatozze-toolkit.sh
+          bash -n bin/comatozze-pkg
+          bash -n bin/comatozze-deb
+          bash -n bin/comatozzectl
+          bash -n bin/comatozze-cachyos
+          bash -n bin/comatozze-install
+          python -m py_compile bin/comatozze-installer bin/comatozze-welcome bin/comatozze-hardware bin/comatozze-maintenance bin/comatozze-first-boot bin/comatozze-network bin/comatozze-desktop bin/comatozze-system-monitor bin/comatozze-driver bin/comatozze-gaming bin/comatozze-theme bin/comatozze-security bin/comatozze-storage bin/comatozze-audio bin/comatozze-bluetooth bin/comatozze-display bin/comatozze-boot bin/comatozze-logs bin/comatozze-center bin/comatozze-install-plan lib/comatozze/installer_plan.py tests/test-comatozze-install-plan.py
+          bash -n tests/test-comatozze-installer.sh
+          bash -n scripts/comatozze-vm-lab.sh
+          bash -n scripts/comatozze-iso-smoke-test.sh
+          bash -n scripts/test-comatozze-live.sh
+          bash -n tests/test-comatozze-iso-smoke-test.sh
+          bash -n tests/test-comatozze-vm-lab.sh
+          bash -n tests/test-comatozze-vm-lab-verifier.sh
+          python -m py_compile scripts/verify-comatozze-vm-lab.py
+          bash -n tests/test-comatozze-welcome.sh
+          bash -n tests/test-comatozze-hardware.sh
+          bash -n tests/test-comatozze-maintenance.sh
+          bash -n tests/test-comatozze-first-boot.sh
+          bash -n tests/test-comatozze-network.sh
+          bash -n tests/test-comatozze-desktop.sh
+          bash -n tests/test-comatozze-system-monitor.sh
+          bash -n bin/comatozze-migrate
+          bash -n tests/test-migration.sh
+          bash -n scripts/install-comatozze-desktop.sh
+          bash -n bin/comatozze-detect-cpu-tier
+          python -m py_compile bin/comatozze-center
+          bash -n tests/test-arch-profile-tools.sh
+          bash -n tests/test-comatozze-tools.sh
+          bash -n tests/test-cachyos-configurator.sh
+          bash -n tests/test-comatozze-branding.sh
+      - name: Test Arch/CachyOS host setup helper CLI
+        run: bash tests/test-setup-arch-test-host.sh
+      - name: Audit Comatozze OS branding
+        run: bash tests/test-comatozze-branding.sh
+      - name: Validate Archiso package profile
+        run: bash scripts/validate-arch-profile.sh
+      - name: Test signed release metadata format and artifact integrity
+        run: bash tests/test-comatozze-release-manifest.sh
+      - name: Test ISO build driver help
+        run: bash scripts/build-comatozze-iso.sh --help
+      - name: Test profile helper scripts
+        run: bash tests/test-arch-profile-tools.sh
+      - name: Test Comatozze Control Center
+        run: bash tests/test-comatozze-center.sh
+      - name: Test Comatozze welcome hub
+        run: bash tests/test-comatozze-welcome.sh
+      - name: Test Comatozze Hardware Center
+        run: bash tests/test-comatozze-hardware.sh
+      - name: Test Comatozze Maintenance Center
+        run: bash tests/test-comatozze-maintenance.sh
+      - name: Test Comatozze First Boot Assistant
+        run: bash tests/test-comatozze-first-boot.sh
+      - name: Test Comatozze Network Center
+        run: bash tests/test-comatozze-network.sh
+      - name: Test Comatozze Desktop Experience Center
+        run: bash tests/test-comatozze-desktop.sh
+      - name: Test Comatozze System Monitor
+        run: bash tests/test-comatozze-system-monitor.sh
+      - name: Test Comatozze Driver Center
+        run: bash tests/test-comatozze-driver.sh
+      - name: Test Comatozze Gaming Center
+        run: bash tests/test-comatozze-gaming.sh
+      - name: Test Comatozze Theme Studio
+        run: bash tests/test-comatozze-theme.sh
+      - name: Test Comatozze Security Center
+        run: bash tests/test-comatozze-security.sh
+      - name: Test Comatozze Storage Center
+        run: bash tests/test-comatozze-storage.sh
+      - name: Test Comatozze Audio Center
+        run: bash tests/test-comatozze-audio.sh
+      - name: Test Comatozze Bluetooth Center
+        run: bash tests/test-comatozze-bluetooth.sh
+      - name: Test Comatozze Display Center
+        run: bash tests/test-comatozze-display.sh
+      - name: Test Comatozze Boot Center
+        run: bash tests/test-comatozze-boot.sh
+      - name: Test Comatozze Log Center
+        run: bash tests/test-comatozze-logs.sh
+      - name: Test Comatozze installer engine safety and cleanup
+        run: python tests/test-comatozze-installer-engine.py
+      - name: Test Comatozze graphical installer planner
+        run: bash tests/test-comatozze-installer.sh
+      - name: Test disposable VM lab safety contract
+        run: bash tests/test-comatozze-vm-lab.sh
+      - name: Test disposable VM lab integrity verifier
+        run: bash tests/test-comatozze-vm-lab-verifier.sh
+      - name: Test disposable QEMU ISO smoke-test safety contract
+        run: bash tests/test-comatozze-iso-smoke-test.sh
+      - name: Test Comatozze live ISO test launcher
+        run: bash scripts/test-comatozze-live.sh --help
+      - name: Test Comatozze OS live identity staging
+        run: bash tests/test-comatozze-identity.sh
+      - name: Test Comatozze OS status and support reports
+        run: bash tests/test-comatozze-status.sh
+      - name: Test Comatozze OS artwork staging
+        run: bash tests/test-comatozze-artwork.sh
+      - name: Test Comatozze OS Google global shortcut
+        run: bash tests/test-comatozze-google-shortcut.sh
+      - name: Test Comatozze OS Plymouth boot profile
+        run: bash tests/test-comatozze-plymouth-profile.sh
+      - name: Test Comatozze OS utilities without root or network access
+        run: bash tests/test-comatozze-tools.sh
+      - name: Test CachyOS configurator in isolated temporary paths
+        run: bash tests/test-cachyos-configurator.sh
+      - name: Test Comatozze native system-update boundary
+        run: bash tests/test-comatozze-self-update.sh
+      - name: Test Comatozze system toolkit
+        run: bash tests/test-comatozze-toolkit.sh
+      - name: Test CachyOS migration backup and staged restore
+        run: bash tests/test-migration.sh

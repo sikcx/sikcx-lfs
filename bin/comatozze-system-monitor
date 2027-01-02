@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Comatozze System Monitor: read-only live resource and process overview."""
+import os
+import shutil
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, GLib, Gtk
+
+
+def read_text(path, default=""):
+    try:
+        return Path(path).read_text(errors="replace")
+    except (OSError, PermissionError):
+        return default
+
+
+def memory_info():
+    values = {}
+    for line in read_text("/proc/meminfo").splitlines():
+        parts = line.split()
+        if len(parts) >= 2:
+            try:
+                values[parts[0].rstrip(":")] = int(parts[1]) * 1024
+            except ValueError:
+                pass
+    total = values.get("MemTotal", 0)
+    available = values.get("MemAvailable", values.get("MemFree", 0))
+    return total, max(0, total - available), values.get("SwapTotal", 0), values.get("SwapFree", 0)
+
+
+def cpu_ticks():
+    fields = read_text("/proc/stat").splitlines()
+    if not fields or not fields[0].startswith("cpu "):
+        return None
+    try:
+        nums = [int(x) for x in fields[0].split()[1:]]
+        idle = nums[3] + (nums[4] if len(nums) > 4 else 0)
+        return sum(nums), idle
+    except (ValueError, IndexError):
+        return None
+
+
+def cpu_percent(previous, current):
+    if not previous or not current:
+        return None
+    total = current[0] - previous[0]
+    idle = current[1] - previous[1]
+    if total <= 0:
+        return None
+    return max(0.0, min(100.0, 100.0 * (total - idle) / total))
+
+
+def processes(limit=12):
+    rows = []
+    page = os.sysconf("SC_PAGE_SIZE")
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        stat = read_text(entry / "stat")
+        try:
+            # comm is parenthesized and may itself contain spaces.
+            tail = stat[stat.rfind(")") + 2:].split()
+            rss_pages = int(tail[21])
+            rss = rss_pages * page
+            cmdline = read_text(entry / "cmdline").replace("\0", " ").strip()
+            name = cmdline or stat[stat.find("(") + 1:stat.rfind(")")]
+            rows.append((rss, int(entry.name), name[:100]))
+        except (ValueError, IndexError, OSError):
+            continue
+    return sorted(rows, reverse=True)[:limit]
+
+
+def fmt_bytes(value):
+    if value >= 1024 ** 3:
+        return f"{value / 1024**3:.1f} GiB"
+    if value >= 1024 ** 2:
+        return f"{value / 1024**2:.0f} MiB"
+    return f"{value / 1024:.0f} KiB"
+
+
+def hardware_sensors():
+    readings = []
+    for card in sorted(Path("/sys/class/drm").glob("card[0-9]")):
+        busy = read_text(card / "device/gpu_busy_percent").strip()
+        if busy.isdigit():
+            readings.append(f"{card.name} GPU: {busy}%")
+    for sensor in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+        for temp in sorted(sensor.glob("temp*_input")):
+            raw = read_text(temp).strip()
+            if raw.isdigit():
+                label_path = temp.with_name(temp.name.replace("_input", "_label"))
+                label = read_text(label_path).strip() or temp.stem
+                value = int(raw) / 1000
+                if -20 <= value <= 150:
+                    readings.append(f"{label}: {value:.1f} °C")
+    return readings[:8]
+
+
+class SystemMonitor(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.comatozze.SystemMonitor",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.previous_cpu = None
+        self.output = None
+        self.summary = None
+
+    def do_activate(self):
+        window = Gtk.ApplicationWindow(application=self, title="Comatozze System Monitor")
+        window.set_default_size(860, 680)
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        for side in ("top", "bottom", "start", "end"):
+            getattr(outer, f"set_margin_{side}")(18)
+        heading = Gtk.Label(label="System Monitor", xalign=0)
+        heading.add_css_class("title-1")
+        outer.append(heading)
+        note = Gtk.Label(label="Live, read-only resource and process overview. "
+                              "No processes are stopped and no settings are changed.",
+                         xalign=0, wrap=True)
+        note.add_css_class("dim-label")
+        outer.append(note)
+        self.summary = Gtk.Label(xalign=0, wrap=True)
+        self.summary.add_css_class("card")
+        outer.append(self.summary)
+        process_heading = Gtk.Label(label="Top processes by resident memory", xalign=0)
+        process_heading.add_css_class("heading")
+        outer.append(process_heading)
+        self.output = Gtk.TextView()
+        self.output.set_editable(False)
+        self.output.set_cursor_visible(False)
+        self.output.set_monospace(True)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_vexpand(True)
+        scroll.set_child(self.output)
+        outer.append(scroll)
+        refresh = Gtk.Button(label="Refresh now")
+        refresh.connect("clicked", lambda *_: self.refresh())
+        outer.append(refresh)
+        window.set_child(outer)
+        window.present()
+        self.refresh()
+        GLib.timeout_add_seconds(2, self.refresh_timer)
+
+    def refresh_timer(self):
+        self.refresh()
+        return GLib.SOURCE_CONTINUE
+
+    def refresh(self):
+        current = cpu_ticks()
+        cpu = cpu_percent(self.previous_cpu, current)
+        self.previous_cpu = current
+        total, used, swap_total, swap_free = memory_info()
+        try:
+            disk = shutil.disk_usage("/")
+            disk_line = f"Root filesystem: {fmt_bytes(disk.used)} used / {fmt_bytes(disk.total)} total"
+        except OSError:
+            disk_line = "Root filesystem: unavailable"
+        cpu_line = "CPU usage: sampling…" if cpu is None else f"CPU usage: {cpu:.1f}%"
+        mem_line = f"Memory: {fmt_bytes(used)} used / {fmt_bytes(total)} total"
+        swap_line = f"Swap: {fmt_bytes(swap_total - swap_free)} used / {fmt_bytes(swap_total)} total"
+        sensor_lines = hardware_sensors()
+        summary_lines = [cpu_line, mem_line, swap_line, disk_line]
+        summary_lines.extend(sensor_lines if sensor_lines else ["GPU/temperature sensors: unavailable"])
+        self.summary.set_text("\n".join(summary_lines))
+        lines = ["PID      RSS       PROCESS", "-" * 76]
+        for rss, pid, name in processes():
+            lines.append(f"{pid:<8} {fmt_bytes(rss):<9} {name}")
+        self.output.get_buffer().set_text("\n".join(lines))
+
+
+if __name__ == "__main__":
+    SystemMonitor().run([])

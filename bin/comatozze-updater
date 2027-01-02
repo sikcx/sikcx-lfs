@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# Transactional updater for first-party Comatozze userland files.
+set -Eeuo pipefail
+umask 077
+REPO="https://github.com/sikcx/sikcx-lfs.git"
+BRANCH="cachyos-inspired"
+STATE="/usr/share/comatozze/source-commit"
+BACKUPS="/var/backups/comatozze-updates"
+LOCK="/run/lock/comatozze-source-update.lock"
+die(){ printf 'Comatozze updater: %s\n' "$*" >&2; exit 1; }
+need(){ command -v "$1" >/dev/null 2>&1 || die "Required command missing: $1"; }
+mode="${1:---check}"
+[[ $# -le 1 ]] || die "Usage: comatozze-updater [--check|--apply]"
+need git
+need awk
+need timeout
+latest="$(timeout 30s git ls-remote "$REPO" "refs/heads/$BRANCH" | awk 'NR==1 {print $1}')"
+[[ "$latest" =~ ^[0-9a-f]{40}$ ]] || die "Could not verify the latest official GitHub commit."
+installed="unknown"
+[[ -r "$STATE" ]] && installed="$(<"$STATE")"
+case "$mode" in
+ --check)
+  printf 'Comatozze source commit installed: %s\nLatest GitHub commit:          %s\n' "$installed" "$latest"
+  if [[ "$installed" == "$latest" ]]; then echo "Comatozze files are up to date."
+  else echo "A Comatozze source update is available."; fi
+  ;;
+ --apply)
+  [[ $EUID -eq 0 ]] || die "Run through sudo: sudo comatozze-updater --apply"
+  need flock; need tar; need find; need install
+  install -d /run/lock
+  exec 9>"$LOCK"
+  flock -n 9 || die "Another Comatozze source update is already running."
+  # Recheck under the lock to avoid applying a stale preview.
+  latest="$(timeout 30s git ls-remote "$REPO" "refs/heads/$BRANCH" | awk 'NR==1 {print $1}')"
+  [[ "$latest" =~ ^[0-9a-f]{40}$ ]] || die "Could not verify the latest official GitHub commit."
+  installed="unknown"; [[ ! -r "$STATE" ]] || installed="$(<"$STATE")"
+  [[ "$installed" != "$latest" ]] || { echo "Comatozze files are already up to date."; exit 0; }
+  printf 'This updates first-party Comatozze userland files from %s (%s).\n' "$REPO" "$latest"
+  read -r -p 'Type COMATOZZE-SOURCE-UPDATE to continue: ' answer
+  [[ "$answer" == COMATOZZE-SOURCE-UPDATE ]] || die "Cancelled."
+  tmp="$(mktemp -d)"
+  backup=""
+  committed=0
+  created=()
+  temp_target=""
+  state_temp=""
+  backup_ready=0
+  cleanup(){
+    [[ -z "$temp_target" ]] || rm -f -- "$temp_target"
+    [[ -z "$state_temp" ]] || rm -f -- "$state_temp"
+    if (( backup_ready == 0 )) && [[ -n "$backup" ]]; then rm -f -- "$backup"; fi
+    rm -rf -- "$tmp"
+  }
+  rollback(){
+    local rc=$?
+    local restored=1
+    if (( rc != 0 && committed == 0 )); then
+      echo "Update failed; restoring the previous Comatozze files." >&2
+      if [[ -n "$backup" && -s "$backup" ]]; then
+        if ! tar -xzf "$backup" -C /; then
+          restored=0
+          echo "WARNING: backup restore failed; backup remains at $backup" >&2
+          echo "Newly-created paths were preserved for manual recovery." >&2
+        fi
+      fi
+      if (( restored )); then
+        for path in "${created[@]}"; do rm -f -- "/$path"; done
+      fi
+    fi
+    cleanup
+    return "$rc"
+  }
+  trap rollback EXIT
+  timeout 180s git clone --quiet --depth 1 --branch "$BRANCH" "$REPO" "$tmp/source"
+  fetched="$(git -C "$tmp/source" rev-parse HEAD)"
+  [[ "$fetched" == "$latest" ]] || die "GitHub branch changed during download; run the check again."
+  [[ -d "$tmp/source/bin" && -d "$tmp/source/lib/comatozze" ]] || die "Downloaded source is missing required Comatozze directories."
+  # Explicit allowlist: new repository executables are never installed implicitly.
+  mkdir -p "$tmp/payload"
+  executables=(
+    comatozze comatozze-audio comatozze-backup comatozze-bluetooth comatozze-boot
+    comatozze-cachyos comatozze-center comatozze-deb comatozze-desktop
+    comatozze-detect-cpu-tier comatozze-display comatozze-doctor comatozze-driver
+    comatozze-first-boot comatozze-gaming comatozze-hardware comatozze-install
+    comatozze-install-plan comatozze-logs comatozze-maintenance comatozze-migrate
+    comatozze-network comatozze-pkg comatozze-recovery comatozze-security
+    comatozze-software comatozze-storage comatozze-system-monitor comatozze-theme
+    comatozze-update-center comatozze-update-check comatozze-updater comatozze-welcome
+    comatozzectl
+  )
+  for name in "${executables[@]}"; do
+    file="$tmp/source/bin/$name"
+    [[ -f "$file" && ! -L "$file" ]] || die "Required allowlisted executable is missing or unsafe: $name"
+    install -m 0755 "$file" "$tmp/payload/$name"
+  done
+  for name in installer_engine.py installer_plan.py; do
+    file="$tmp/source/lib/comatozze/$name"
+    [[ -f "$file" && ! -L "$file" ]] || die "Required allowlisted library is missing or unsafe: $name"
+    install -m 0644 "$file" "$tmp/payload/lib-$name"
+  done
+  for helper in configure-cachyos-repos.sh install-comatozze-artwork.sh install-comatozze-identity.sh; do
+    [[ ! -f "$tmp/source/scripts/$helper" ]] || install -m 0755 "$tmp/source/scripts/$helper" "$tmp/payload/helper-$helper"
+  done
+  [[ ! -f "$tmp/source/customize/comatozze.css" ]] || install -m 0644 "$tmp/source/customize/comatozze.css" "$tmp/payload/comatozze.css"
+  for unit in "$tmp/source"/systemd/user/comatozze-update-check.*; do
+    [[ -f "$unit" ]] || continue
+    install -m 0644 "$unit" "$tmp/payload/$(basename "$unit")"
+  done
+  # Fail before touching the system if the essential updater/CLI are missing.
+  [[ -s "$tmp/payload/comatozze" && -s "$tmp/payload/comatozze-updater" ]] || die "Downloaded update is missing the core CLI or updater."
+  # Map staged payload files to fixed destinations; no source-controlled destination paths.
+  declare -A targets=()
+  while IFS= read -r -d '' file; do
+    name="$(basename "$file")"
+    case "$name" in
+      lib-*) targets["$file"]="/usr/local/lib/comatozze/${name#lib-}" ;;
+      helper-*) targets["$file"]="/usr/local/lib/comatozze/${name#helper-}" ;;
+      comatozze.css) targets["$file"]="/usr/share/gtk-4.0/comatozze.css" ;;
+      comatozze-update-check.*) targets["$file"]="/usr/lib/systemd/user/$name" ;;
+      *) targets["$file"]="/usr/local/bin/$name" ;;
+    esac
+  done < <(find "$tmp/payload" -maxdepth 1 -type f -print0)
+  targets["$tmp/payload/comatozze-update-center.desktop"]="/usr/share/applications/comatozze-update-center.desktop"
+  cat > "$tmp/payload/comatozze-update-center.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Comatozze Update Center
+Comment=Check and install Comatozze and Arch updates
+Exec=comatozze-update-center
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;
+DESKTOP
+  install -d "$BACKUPS" /usr/local/bin /usr/local/lib/comatozze /usr/share/applications /usr/share/gtk-4.0 /usr/share/comatozze /usr/lib/systemd/user
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  backup="$(mktemp "$BACKUPS/$stamp.XXXXXX.tar.gz")"
+  backup_paths=()
+  for target in "${targets[@]}" "$STATE"; do
+    path="${target#/}"
+    [[ -e "$target" || -L "$target" ]] && backup_paths+=("$path") || created+=("$path")
+  done
+  if (("${#backup_paths[@]}" > 0)); then
+    tar -czf "$backup" -C / "${backup_paths[@]}"
+    tar -tzf "$backup" >/dev/null || die "Backup archive verification failed."
+    chmod 0600 "$backup"
+    backup_ready=1
+  else
+    backup=""
+  fi
+  # Install each file via a same-filesystem temporary file and atomic rename.
+  for staged in "${!targets[@]}"; do
+    target="${targets[$staged]}"
+    dir="$(dirname "$target")"
+    install -d "$dir"
+    temp_target="$(mktemp "$dir/.comatozze-update.XXXXXX")"
+    install -m "$(stat -c '%a' "$staged")" "$staged" "$temp_target"
+    mv -fT -- "$temp_target" "$target"
+    temp_target=""
+  done
+  printf '%s\n' "$fetched" > "$tmp/commit"
+  state_temp="$(mktemp "$(dirname "$STATE")/.source-commit.XXXXXX")"
+  install -m 0644 "$tmp/commit" "$state_temp"
+  mv -fT "$state_temp" "$STATE"
+  state_temp=""
+  committed=1
+  printf 'Comatozze source update installed: %s\n' "$fetched"
+  [[ -z "$backup" ]] || printf 'Backup: %s\n' "$backup"
+  echo "Source update complete. Arch package updates are a separate transaction."
+  ;;
+ *) die "Usage: comatozze-updater [--check|--apply]" ;;
+esac

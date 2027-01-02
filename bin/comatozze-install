@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+cat >&2 <<'EOF'
+Comatozze OS installer is not available yet.
+
+This build intentionally has no disk-writing installer. The graphical
+Comatozze Installer is a read-only drive inspector and dry-run planner.
+No Archinstall handoff, partitioning, formatting, bootloader installation,
+or operating-system installation is supported by this build.
+
+Do not use this prototype to install onto a real computer.
+EOF
+exit 2
