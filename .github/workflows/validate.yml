@@ -77,6 +77,8 @@ jobs:
         run: bash tests/test-comatozze-status.sh
       - name: Audit Comatozze OS branding
         run: bash tests/test-comatozze-branding.sh
+      - name: Test Comatozze Control Center
+        run: bash tests/test-comatozze-center.sh
       - name: Run Comatozze doctor tests
         run: bash tests/test-comatozze-doctor.sh
       - name: Test Comatozze native system-update boundary
