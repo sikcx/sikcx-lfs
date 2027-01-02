@@ -1,18 +1,29 @@
 # Comatozze OS visual identity
 
-A strictly SFW, high-contrast AMOLED desktop identity with a paired-orbit motif.
+A strictly SFW, premium desktop identity built around quiet confidence, precise
+geometry, and the paired-orbit motif.
 
-- Direction: dark cyberpunk / minimal retro-futurist
-- Base: true AMOLED black (#000000), with near-black charcoal surfaces
-- Primary accent: vivid electric green
-- Secondary accent: signal red
-- Text: soft white with muted grey-green secondary labels
-- Surfaces: restrained charcoal panels; avoid purple, violet, cyan, and magenta
-- Typography: clean geometric sans-serif; monospace for terminal elements
-- Icons: consistent monochrome set; green active states and restrained red warnings
-- Boot/login: minimal Comatozze wordmark with paired orbital shapes, no people or adult imagery
-- Wallpaper: original abstract paired-orbit artwork in green, red, and black; no performer likenesses
-- Panel: compact, uncluttered, readable system tray and application launcher
-- Accessibility: maintain text contrast, keyboard navigation, and reduced-motion support
+## Design language
 
-Keep the theme fully SFW and the artwork original. Do not use third-party photographs, logos, or likenesses without permission.
+- Direction: premium minimalism with subtle retro-futurist / aerospace details
+- Foundation: deep obsidian (#080B10), layered graphite surfaces, never flat grey
+- Primary accent: cool ice-cyan (#79D9F2), used for focus and selected states
+- Supporting accent: brushed-silver highlights; avoid loud multicolour gradients
+- Text: soft porcelain white with calm blue-grey secondary labels
+- Surfaces: consistent 8/12/18 px visual rhythm, restrained borders, generous breathing room
+- Typography: clean system sans-serif; monospace only for technical values and logs
+- Icons: Breeze-compatible, consistent symbolic icons; avoid emoji as interface icons
+- Motion: short, subtle transitions; honour reduced-motion preferences
+- Boot/login: quiet, centred Comatozze identity with paired orbital geometry
+- Wallpaper: original dark abstract artwork with a restrained cyan light source
+- Panel: balanced spacing, compact status area, no redundant widgets
+
+## Quality bar
+
+Every first-party screen should share the same spacing, typography, surface,
+focus, and status conventions. Prefer clear hierarchy over decoration. Use
+cyan sparingly so important actions stand out. Keep text contrast high,
+keyboard navigation complete, and warning/error states unmistakable.
+
+Keep the theme fully SFW and artwork original. Do not use third-party
+photographs, logos, or likenesses without permission.
