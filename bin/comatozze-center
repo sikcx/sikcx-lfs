@@ -234,9 +234,9 @@ class ComatozzeCenter(Gtk.Application):
                 status = f"{ok} healthy  ·  {warnings} warnings  ·  {failures} failures"
                 details = []
                 for item in data.get("checks", []):
-                    if item.get("status") in ("warning", "failure", "failed"):
-                        details.append(f"{item.get('name', item.get('id', 'Check'))}: "
-                                       f"{item.get('message', item.get('detail', item.get('status')))}")
+                    if str(item.get("status", "")).upper() in ("WARN", "FAIL", "WARNING", "FAILURE"):
+                        details.append(f"{item.get('check', item.get('name', item.get('id', 'Check')))}: "
+                                       f"{item.get('detail', item.get('message', item.get('status')))}")
                 if details:
                     status += "\n" + "\n".join(details[:4])
                 elif failures == 0 and warnings == 0:
