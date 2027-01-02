@@ -111,11 +111,16 @@ ISO="${fresh_isos[-1]}"
 [[ -f "$ISO" && ! -L "$ISO" && -s "$ISO" ]] || fail "ISO output is missing, symlinked, or empty: $ISO"
 
 bash "$ROOT/scripts/verify-iso.sh" "$ISO"
-[[ ! -e "$ISO.sha256" && ! -L "$ISO.sha256" ]] || fail "Checksum output already exists: $ISO.sha256"
+# A rebuild intentionally reuses the ISO filename. Refresh its checksum
+# atomically after the new ISO has passed verification; never leave a stale
+# checksum blocking the next build or describing the previous image.
+if [[ -e "$ISO.sha256" || -L "$ISO.sha256" ]]; then
+  [[ -f "$ISO.sha256" && ! -L "$ISO.sha256" ]] || fail "Refusing unsafe checksum destination: $ISO.sha256"
+fi
 checksum_tmp="$(mktemp "$ISO.sha256.tmp.XXXXXX")"
 trap 'rm -f -- "$checksum_tmp"' EXIT
 (cd -- "$(dirname -- "$ISO")" && sha256sum -- "$(basename -- "$ISO")") > "$checksum_tmp"
-mv -- "$checksum_tmp" "$ISO.sha256"
+mv -f -- "$checksum_tmp" "$ISO.sha256"
 trap - EXIT
 MANIFEST="$ISO.manifest.$(date -u +%Y%m%dT%H%M%SZ).json"
 bash "$ROOT/scripts/create-release-manifest.sh" "$ISO" "$MANIFEST"
